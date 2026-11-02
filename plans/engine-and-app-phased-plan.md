@@ -220,24 +220,24 @@ model BatchAudit {
 **Input columns (standard Shopify export):**  
 `Handle`, `Title`, `Body (HTML)`, `Vendor`, `Product Category`, `Type`, `Tags`, `Image Src`, `Image Alt Text`, `Variant SKU`, `Variant Price`
 
-**Output columns (added by our engine):**  
-All original columns preserved, plus:
-* `Metafield: equipment_spec.certifications_sanitation [list.single_line_text_field]`
-* `Metafield: equipment_spec.certifications_safety [list.single_line_text_field]`
-* `Metafield: equipment_spec.power_source [single_line_text_field]`
-* `Metafield: equipment_spec.voltage [single_line_text_field]`
-* `Metafield: equipment_spec.electrical_phase [single_line_text_field]`
-* `Metafield: equipment_spec.plug_type_nema [single_line_text_field]`
-* `Metafield: equipment_spec.gas_btu [number_integer]`
-* `Metafield: equipment_spec.dimensions_wxdxh [single_line_text_field]`
-* `Metafield: equipment_spec.capacity [single_line_text_field]`
-* `Metafield: equipment_spec.refrigerant [single_line_text_field]`
+**Output columns (Pure Native Shopify Format):**  
+All original columns preserved, plus native Shopify metafield columns (strictly dropping third-party bracketed syntax like `[single_line_text_field]` used by Matrixify so merchants can import directly using Shopify's free built-in CSV importer):
+* `equipment_spec.certifications_sanitation`
+* `equipment_spec.certifications_safety`
+* `equipment_spec.power_source`
+* `equipment_spec.voltage`
+* `equipment_spec.electrical_phase`
+* `equipment_spec.plug_type_nema`
+* `equipment_spec.gas_btu`
+* `equipment_spec.dimensions_wxdxh`
+* `equipment_spec.capacity`
+* `equipment_spec.refrigerant`
 
 Plus PPE sub-schema columns (when applicable):
-* `Metafield: ppe_spec.ansi_rating [single_line_text_field]`
-* `Metafield: ppe_spec.astm_cut_level [single_line_text_field]`
-* `Metafield: ppe_spec.osha_compliant [boolean]`
-* `Metafield: ppe_spec.chemical_resistance [list.single_line_text_field]`
+* `ppe_spec.ansi_rating`
+* `ppe_spec.astm_cut_level`
+* `ppe_spec.osha_compliant`
+* `ppe_spec.chemical_resistance`
 
 ---
 
@@ -282,6 +282,30 @@ Our extraction and optimization methodology relies on three foundational pillars
 // shared/schema/base.ts
 import { z } from "zod";
 
+// Field-level evidence object powering Rakshitha's Polaris Diff Drawer citations
+export const EvidenceSchema = <T extends z.ZodTypeAny>(valueSchema: T) =>
+  z.object({
+    value: valueSchema,
+    source: z.enum(["PRODUCT_TEXT", "PDF_SPEC_SHEET", "UNVERIFIED"]),
+    quote: z.string().describe("Exact snippet or table row confirming this specification"),
+  });
+
+// Variant-level overrides for multi-model appliances (e.g. 1-door 115V vs 3-door 208V)
+export const VariantOverrideSchema = z.object({
+  variant_id: z.string().nullable(),
+  sku: z.string().nullable(),
+  title: z.string().nullable(),
+  voltage: EvidenceSchema(z.string().nullable()).optional(),
+  electrical_phase: EvidenceSchema(z.enum(["1-Phase", "3-Phase"]).nullable()).optional(),
+  plug_type_nema: EvidenceSchema(z.string().nullable()).optional(),
+  dimensions_wxdxh: z.object({
+    width_in: z.number().nullable(),
+    depth_in: z.number().nullable(),
+    height_in: z.number().nullable(),
+  }).optional(),
+  capacity: z.string().nullable().optional(),
+});
+
 export const BaseProductSchema = z.object({
   clean_title: z.string().describe("Standardized GEO title"),
   brand: z.string().nullable(),
@@ -296,30 +320,31 @@ export const BaseProductSchema = z.object({
   image_alt_text: z.string().describe("SEO/accessibility descriptive text"),
   readiness_score: z.number().min(0).max(100),
   missing_critical_specs: z.array(z.string()),
-  confidence_score: z.number().min(0).max(1)
+  confidence_score: z.number().min(0).max(1),
+  variants: z.array(VariantOverrideSchema).optional().describe("Variant-level specs when sizes/voltages differ"),
 });
 
 // shared/schema/kitchen.ts
 export const KitchenEquipmentSchema = BaseProductSchema.extend({
   vertical: z.literal("KITCHEN_EQUIPMENT"),
-  sanitation_certifications: z.array(z.string()).describe("NSF-4, NSF-7, ETL-Sanitation, CSA"),
-  electrical_safety_certifications: z.array(z.string()).describe("UL, cULus, ETL, CE"),
-  power_source: z.enum(["Electric", "Natural Gas", "Liquid Propane", "Dual Fuel", "Manual"]),
-  voltage: z.string().nullable().describe("e.g. 115V, 208V, 240V, 480V"),
-  electrical_phase: z.enum(["1-Phase", "3-Phase"]).nullable(),
-  plug_type_nema: z.string().nullable().describe("e.g. NEMA 5-15P, NEMA 6-20P, Hardwired"),
-  gas_rating_btu: z.number().int().nullable(),
-  refrigerant_type: z.string().nullable().describe("e.g. R290 Hydrocarbon, R404A"),
+  sanitation_certifications: EvidenceSchema(z.array(z.string())).describe("NSF-4, NSF-7, ETL-Sanitation, CSA"),
+  electrical_safety_certifications: EvidenceSchema(z.array(z.string())).describe("UL, cULus, ETL, CE"),
+  power_source: EvidenceSchema(z.enum(["Electric", "Natural Gas", "Liquid Propane", "Dual Fuel", "Manual"])),
+  voltage: EvidenceSchema(z.string().nullable()).describe("e.g. 115V, 208V, 240V, 480V"),
+  electrical_phase: EvidenceSchema(z.enum(["1-Phase", "3-Phase"]).nullable()),
+  plug_type_nema: EvidenceSchema(z.string().nullable()).describe("e.g. NEMA 5-15P, NEMA 6-20P, Hardwired"),
+  gas_rating_btu: EvidenceSchema(z.number().int().nullable()),
+  refrigerant_type: EvidenceSchema(z.string().nullable()).describe("e.g. R290 Hydrocarbon, R404A"),
 });
 
 // shared/schema/ppe.ts
 export const PPESafetySchema = BaseProductSchema.extend({
   vertical: z.literal("PPE_SAFETY"),
-  ansi_rating: z.string().nullable().describe("e.g. ANSI Z87.1, ANSI Z89.1, ANSI/ISEA 105"),
-  astm_cut_level: z.string().nullable().describe("e.g. A1 through A9"),
-  osha_compliant: z.boolean().nullable(),
-  chemical_resistance: z.array(z.string()),
-  en_standard: z.string().nullable().describe("e.g. EN 388, EN 166"),
+  ansi_rating: EvidenceSchema(z.string().nullable()).describe("e.g. ANSI Z87.1, ANSI Z89.1, ANSI/ISEA 105"),
+  astm_cut_level: EvidenceSchema(z.string().nullable()).describe("e.g. A1 through A9"),
+  osha_compliant: EvidenceSchema(z.boolean().nullable()),
+  chemical_resistance: EvidenceSchema(z.array(z.string())),
+  en_standard: EvidenceSchema(z.string().nullable()).describe("e.g. EN 388, EN 166"),
   protection_type: z.string().nullable().describe("Eye, Respiratory, Hand, Head, Foot"),
 });
 ```
@@ -408,46 +433,95 @@ $$\text{Score} = \underbrace{W_{\text{cert}} \cdot S_{\text{cert}}}_{30} + \unde
 
 ---
 
+### Deterministic Source Verification (Truth Filter: `engine/ai/verifier.ts`)
+
+#### Why Zod Alone Is Not Enough
+* **Zod validates structure, NOT truth:** If an LLM hallucinates `"sanitation_certifications": { "value": ["NSF-4"], ... }` on an uncertified stove, Zod passes it because it matches the schema type.
+* **The Deterministic Truth Filter:** Dev 1 introduces a dedicated verification module (`engine/ai/verifier.ts`) that runs immediately after the LLM output:
+  1. It performs exact and case-insensitive substring/regex matches of extracted values and evidence quotes against the raw product description HTML and extracted PDF text.
+  2. If an extracted certification (e.g., `NSF-4`) or critical electrical spec does not appear in the source text or PDF buffer, the verifier **automatically nullifies the field** (`value: null`, `source: "UNVERIFIED"`), logs an alert `[HALLUCINATION BLOCKED]`, and docks the product's readiness score.
+  3. This guarantees that **zero fabricated safety claims** ever reach the merchant's live store or Sprint CSV.
+
+---
+
+### LLM Provider Decoupling: Adapter Pattern (`engine/ai/adapter.ts`)
+
+#### Eliminating Vendor Lock-in & Outage Vulnerability
+To prevent reliance on a single AI vendor and insulate against API rate limits or outages, Dev 1 implements the **Provider Adapter Pattern**:
+
+```typescript
+// engine/ai/adapter.ts
+export interface ExtractionProvider {
+  name: string;
+  extract(title: string, bodyHtml: string, pdfBuffer?: Buffer): Promise<any>;
+}
+
+// Primary: Google Gemini 2.0 Flash (Native PDF multimodal, sub-cent token pricing)
+export class GeminiFlashProvider implements ExtractionProvider { ... }
+
+// Fallback: OpenAI GPT-4o-mini (Strict structured outputs, drop-in replacement)
+export class OpenAIProvider implements ExtractionProvider { ... }
+```
+* **Primary Path:** `GeminiFlashProvider` handles 100% of standard production runs due to native multimodal PDF table parsing and sub-$0.01 per product economics.
+* **Circuit Breaker Fallback:** If Google API returns HTTP 429/500 errors, the engine seamlessly routes text requests to `OpenAIProvider` without requiring any changes to Dev 2's Polaris UI or server routes.
+
+---
+
+### Merchant Trust Guardrails: Safe Undo & Quota Protection
+
+#### 1. Safe Undo Isolation (`app/services/rollback.server.ts`)
+* **The Risk:** If a merchant manually edits a product's price, inventory, or promotional banner after our engine runs, a naive "Undo" would overwrite their manual work.
+* **The Policy:** Our rollback logic strictly reverts **only the fields our engine touched** (`equipment_spec.*` metafields and the generated HTML technical spec table). All core merchant fields (prices, variants, SKUs, inventory quantities, images) remain 100% untouched.
+
+#### 2. Processing Allowances & Plan Quotas
+* **The Risk:** An uncapped bulk run could blow past merchant tier limits or cause run-away LLM token costs.
+* **The Policy:** Dev 2 gates catalog scans at the Polaris UI and API level:
+  * The app queries the merchant's current billing tier and monthly usage count in Prisma *before* calling Dev 1's engine.
+  * If a merchant on the Free Tier attempts to process an 11th product, the scan button is disabled and displays an upgrade modal (*"Upgrade to Starter for $49/mo to process 500 products"*).
+
+---
+
 ## V. Parallel Engineering Plan (Weeks 1–4)
 
 ---
 
 ### WEEK 1: Foundation, Scaffold & Demand Validation
-*Theme: Dev 1 establishes the AI pipeline and outreach audit tool; Dev 2 establishes the Shopify embedded app foundation and UI shell.*
+*Theme: Dev 1 establishes the AI pipeline and outreach audit tool; Dev 2 establishes the Shopify embedded app foundation, dev store, and UI shell.*
 
 | Day | Dev 1 (Engine) Tasks | Dev 2 (App & Platform) Tasks | Handshake & Deliverables |
 | :--- | :--- | :--- | :--- |
-| **Day 1** | • Initialize TypeScript monorepo (`package.json`).<br/>• Create `shared/schema/` (Zod schemas for Base, Kitchen, PPE).<br/>• Write `shared/scoring/readiness.ts` (0–100 formula). | • Run `shopify app init` using official React Router + Vite template.<br/>• Configure Shopify Partner Dashboard, dev store & OAuth.<br/>• Set up shared Git repo & branch protection rules. | Shared repo initialized. Dev 1 and Dev 2 share `shared/schema` types. |
-| **Day 2** | • Build `engine/cli/audit.ts` (Micro-Audit CLI).<br/>• Fetch public Shopify product JSON (`<store>/products/<handle>.json`).<br/>• Connect Gemini 2.0 Flash text extraction with Zod schema. | • Configure Shopify App Bridge 4.0 session token auth.<br/>• Build `app/services/shopify-graphql.server.ts` to query live store products.<br/>• Set up Prisma ORM and create `Session` table. | Audit CLI works on 1 product. Dev 2 verifies clean OAuth handshake. |
-| **Day 3** | • Harden audit CLI for edge cases (missing descriptions, passworded stores).<br/>• Generate 10 test HTML audit reports from stores in Finn's notes.<br/>• Hand audit template to PM for cold outreach. | • Build Polaris dashboard layout shell (`app/routes/app._index.tsx`).<br/>• Render product data table with mock readiness score badges (🔴/🟡/🟢).<br/>• Add empty states and loading skeletons. | PM starts sending 20 audit emails. Dev 2's dashboard displays mock catalog health. |
-| **Day 4** | • Build `engine/cli/enrich-csv.ts` (text-only parser).<br/>• Ingest standard Shopify CSV; append metafield columns.<br/>• Add token and dollar cost tracking per SKU to `cost-log.csv`. | • Build product list pagination and status filter tabs (*All, Critical Gaps, Ready*).<br/>• Implement search/filter bar by product title and SKU in Polaris.<br/>• Create Prisma schema for `ProductSnapshot`. | CSV enricher runs on a 10-row CSV. Polaris product list supports filtering. |
-| **Day 5** | • Stress-test CSV enrichment on 50 scraped equipment products.<br/>• Log token costs and identify prompt edge cases.<br/>• Tune system prompt for dual-voltage and Chinese-standard items. | • Wire live GraphQL product read into the Polaris table (replacing mock data).<br/>• Display real merchant product counts and initial mock scores.<br/>• **Evaluate Demand Gate with PM:** check email reply status. | **Demand Validation Gate:** PM checks replies from 20 audits (target ≥3). |
+| **Day 1** | • Initialize TypeScript monorepo (`package.json`).<br/>• Create `shared/schema/` with `EvidenceSchema` and `VariantOverrideSchema`.<br/>• Write `shared/scoring/readiness.ts` (0–100 formula). | • Create Shopify Partner Account & Dev Store (`restaurant-ppe-sandbox.myshopify.com`).<br/>• Run `shopify app init` using official React Router + Vite template.<br/>• Configure OAuth credentials & App Bridge 4.0.<br/>• Set up shared Git repo & branch protection. | **Milestone 1A:** Dev store live, shared repo initialized, schemas locked. |
+| **Day 2** | • Build `engine/cli/audit.ts` (Micro-Audit CLI).<br/>• Fetch public Shopify product JSON (`<store>/products/<handle>.json`).<br/>• Connect Gemini 2.0 Flash text extraction with Zod schema. | • Build `app/services/shopify-graphql.server.ts` to query live store products.<br/>• Set up Prisma ORM and create `Session` and `ProductSnapshot` tables.<br/>• Verify session token exchange inside Shopify Admin. | Audit CLI works on 1 product. Dev 2 verifies clean OAuth handshake. |
+| **Day 3** | • Harden audit CLI for edge cases (missing descriptions, passworded stores).<br/>• Generate 10 test HTML audit reports from stores in Finn's notes.<br/>• Hand audit template to PM for cold outreach. | • Build Polaris dashboard layout shell (`app/routes/app._index.tsx`).<br/>• Render product data table querying live store products with mock readiness badges (🔴/🟡/🟢).<br/>• Add empty states and loading skeletons. | **Milestone 1B:** Polaris table lists store products with status badges. PM starts sending 20 audits. |
+| **Day 4** | • Build `engine/cli/enrich-csv.ts` with **Pure Native Shopify headers** (`equipment_spec.voltage`, etc.).<br/>• Build `engine/ai/verifier.ts` (Deterministic Source Verifier to block hallucinations).<br/>• Add token/cost logging to `cost-log.csv`. | • Build product list pagination and status filter tabs (*All, Critical Gaps, Ready*).<br/>• Implement search/filter bar by product title and SKU in Polaris.<br/>• Test native CSV import compatibility on dev store. | Native CSV enricher runs on test CSV. Polaris product list supports filtering. |
+| **Day 5** | • Stress-test CSV enrichment on 50 scraped equipment products.<br/>• Log token costs and verify source verifier catches edge cases.<br/>• Tune system prompt for dual-voltage and Chinese-standard items. | • Build the **Side-by-Side Diff Drawer** in Polaris (`app/components/DiffDrawer.tsx`) using mock schema JSON.<br/>• Display evidence citations and variant specs in Diff Drawer.<br/>• **Evaluate Demand Gate with PM:** check email reply status. | **Milestone 1C Complete:** Working dev app displaying products and interactive Diff Drawer. PM checks 20 audit replies. |
 
 **Week 1 Milestone Check:**
 - [ ] Dev 1: `npm run audit -- <url>` generates clean 1-page compliance audit HTML.
-- [ ] Dev 1: `npm run enrich -- input.csv output.csv` outputs Shopify-compatible CSV.
-- [ ] Dev 2: Shopify app installs cleanly on dev store, embedded via App Bridge with zero auth bugs.
-- [ ] Dev 2: Polaris table displays real store products with status badges.
+- [ ] Dev 1: `npm run enrich -- input.csv output.csv` outputs Pure Native Shopify CSV (no Matrixify syntax).
+- [ ] Dev 1: `engine/ai/verifier.ts` deterministically strips unbacked claims.
+- [ ] Dev 2: Shopify app installed on `restaurant-ppe-sandbox`, embedded via App Bridge with zero auth bugs.
+- [ ] Dev 2: Polaris table displays products; clicking a product opens the Side-by-Side Diff Drawer with evidence tooltips.
 - [ ] PM: Sent ≥ 20 audits to prospect stores.
 
 ---
 
 ### WEEK 2: Intelligence & Approval Queue (State Rollback)
-*Theme: Dev 1 adds PDF multimodal intelligence and benchmarks accuracy; Dev 2 builds the core merchant trust engine: Side-by-Side Diff & 1-Click Undo.*
+*Theme: Dev 1 adds PDF multimodal intelligence and benchmarks accuracy; Dev 2 builds the core merchant trust engine: Selective 1-Click Undo and live GraphQL writebacks.*
 
 | Day | Dev 1 (Engine) Tasks | Dev 2 (App & Platform) Tasks | Handshake & Deliverables |
 | :--- | :--- | :--- | :--- |
-| **Day 6** | • Assemble 25-item Golden Test Set from Uncle Wiener's, Restaurant Warehouse, Voltage Coffee, Russo Power.<br/>• Save raw product payloads in `engine/data/golden-raw.json`. | • Build the **Side-by-Side Diff Drawer** in Polaris (`app/components/DiffDrawer.tsx`).<br/>• Show current title vs. suggested GEO title side-by-side.<br/>• Display current empty metafields vs. proposed extracted specs. | Golden test data locked. Polaris diff drawer UI functional with mock diffs. |
-| **Day 7** | • Manually research official manufacturer spec sheets for ground truth.<br/>• Record verified specs in `engine/data/golden-truth.json`. | • Connect Prisma `ProductSnapshot` table to store pre-change product states.<br/>• Implement snapshot capture routine before any write action executes.<br/>• Add `status` tracking (`PENDING`, `APPLIED`, `REVERTED`). | Ground truth dataset verified. Snapshot DB model ready for state logging. |
-| **Day 8** | • Build `engine/cli/benchmark.ts` to test extraction accuracy.<br/>• Implement exact-match scoring on hard constraints (NSF, UL, ANSI).<br/>• Run first baseline benchmark (target ≥90%). | • Implement Shopify GraphQL `productUpdate` mutation (writes clean title and formatted spec table to `bodyHtml`).<br/>• Implement `metafieldsSet` mutation (writes to `equipment_spec.*`). | Automated benchmark CLI working. Writeback mutations verified on dev store. |
-| **Day 9** | • Add PDF spec sheet ingestion (`engine/parsers/pdf-reader.ts`).<br/>• Detect PDF links, fetch buffer, send as `inlineData` to Gemini 2.0 Flash.<br/>• Re-run benchmark to evaluate PDF accuracy lift (target ≥95%). | • Build the **1-Click Undo Reversion Engine** (`app/services/rollback.server.ts`).<br/>• Read `ProductSnapshot` record; execute reverse mutations to restore exact previous state.<br/>• Add Polaris toast notification: *"Changes reverted successfully."* | PDF spec extraction operational. 1-Click Undo tested on dev store with zero data corruption. |
-| **Day 10** | • Tune prompts to eliminate misclassifications (e.g., NSF-4 vs. NSF-7).<br/>• Finalize Sprint CSV output format with verified metafield headers.<br/>• Confirm enriched CSV imports cleanly into Shopify dev store. | • Wire Diff Drawer approval buttons: `Approve & Apply`, `Edit Manually`, `Skip`.<br/>• Build bulk-selection action: *"Approve 10 Selected Products"*, saving batch snapshots.<br/>• Verify full loop: Apply diff $\rightarrow$ Live store changes $\rightarrow$ Undo reverts. | **Sprint Production Ready:** Dev 1 has CSV engine ready for Sprint #1; Dev 2 has approval/undo engine running. |
+| **Day 6** | • Assemble 25-item Golden Test Set from Uncle Wiener's, Restaurant Warehouse, Voltage Coffee, Russo Power.<br/>• Save raw product payloads in `engine/data/golden-raw.json`. | • Connect Prisma `ProductSnapshot` table to store pre-change product states.<br/>• Implement snapshot capture routine before any write action executes.<br/>• Add `status` tracking (`PENDING`, `APPLIED`, `REVERTED`). | Golden test data locked. Snapshot DB model ready for state logging. |
+| **Day 7** | • Manually research official manufacturer spec sheets for ground truth.<br/>• Record verified specs in `engine/data/golden-truth.json`. | • Implement Shopify GraphQL `productUpdate` mutation (writes clean title and formatted spec table to `bodyHtml`).<br/>• Implement `metafieldsSet` mutation (writes to `equipment_spec.*`). | Ground truth dataset verified. Writeback mutations verified on dev store. |
+| **Day 8** | • Build `engine/cli/benchmark.ts` to test extraction accuracy.<br/>• Implement exact-match scoring on hard constraints (NSF, UL, ANSI).<br/>• Run first baseline benchmark (target ≥90%). | • Wire Diff Drawer approval buttons: `Approve & Apply`, `Edit Manually`, `Skip`.<br/>• Build bulk-selection action: *"Approve 10 Selected Products"*, saving batch snapshots. | Automated benchmark CLI working. Approval actions execute GraphQL mutations. |
+| **Day 9** | • Add PDF spec sheet ingestion (`engine/parsers/pdf-reader.ts`).<br/>• Build `engine/ai/adapter.ts` with `GeminiFlashProvider` (primary) and `OpenAIProvider` (fallback).<br/>• Re-run benchmark to evaluate PDF accuracy lift (target ≥95%). | • Build the **1-Click Undo Reversion Engine** (`app/services/rollback.server.ts`).<br/>• Implement **Selective Reversion**: revert only `equipment_spec.*` metafields and spec table, preserving manual price/inventory edits.<br/>• Add Polaris toast notification: *"Changes reverted successfully."* | PDF spec extraction operational with fallback adapter. 1-Click Undo tested on dev store with zero data corruption. |
+| **Day 10** | • Tune prompts to eliminate misclassifications (e.g., NSF-4 vs. NSF-7).<br/>• Finalize Sprint CSV output format with verified native metafield headers.<br/>• Confirm enriched CSV imports cleanly into Shopify dev store. | • Test full interactive loop on dev store: Scan product $\rightarrow$ Review Diff Drawer with citations $\rightarrow$ Apply to live store $\rightarrow$ Click Undo $\rightarrow$ Confirm state matches original.<br/>• Implement plan quota check before scan button. | **Sprint & Approval Production Ready:** Dev 1 has CSV engine ready for Sprint #1; Dev 2 has approval and selective undo running. |
 
 **Week 2 Milestone Check:**
 - [ ] Dev 1: Golden Test Set (25 items) achieves ≥95% exact-match on certifications with 0 hallucinations.
-- [ ] Dev 1: Gemini multimodal extracts technical specs directly from manufacturer PDF spec sheets.
-- [ ] Dev 2: Polaris Diff Drawer displays clear Before vs. After comparison for any product.
-- [ ] Dev 2: 1-Click Undo successfully rolls back titles and metafields to previous state.
+- [ ] Dev 1: Gemini multimodal extracts technical specs directly from manufacturer PDF spec sheets with OpenAI fallback adapter.
+- [ ] Dev 2: Polaris Diff Drawer displays clear Before vs. After comparison with field citations.
+- [ ] Dev 2: Selective 1-Click Undo successfully rolls back titles and metafields while preserving manual edits.
 
 ---
 
