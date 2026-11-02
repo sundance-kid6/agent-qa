@@ -1,0 +1,8 @@
+# Python Auxiliary Utilities (PDF Inspection, Data Scraping & Benchmark Helpers)
+# Primary production engine is TypeScript/Node.js (managed via package.json)
+
+PyMuPDF>=1.24.0
+pandas>=2.2.0
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+python-dotenv>=1.0.0

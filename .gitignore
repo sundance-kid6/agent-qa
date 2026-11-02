@@ -17,7 +17,8 @@ build/
 *.sqlite
 *.sqlite-journal
 cost-log.csv
-audits/
+audits/*
+!audits/.gitkeep
 
 # OS & Editor
 .DS_Store
