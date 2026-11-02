@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment & Secrets (NEVER COMMIT THIS)
+.env
+.env.*
+!.env.example
+
+# Shopify CLI & App Builds
+.shopify/
+dist/
+build/
+
+# Local Database & Logs
+*.sqlite
+*.sqlite-journal
+cost-log.csv
+audits/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

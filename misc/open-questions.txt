@@ -1,0 +1,3 @@
+1. Metafield import method — Does Shopify's native importer handle our metafield columns, or do merchants need Matrixify?
+2. PDF access failures — How should we handle locked/inaccessible spec sheet PDFs?
+3. Multi-variant products — Should we enrich at the product level or individual variant level?
