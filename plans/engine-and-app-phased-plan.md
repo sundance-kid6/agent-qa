@@ -95,6 +95,17 @@ Independent Shopify suppliers of commercial kitchen equipment and PPE safety gea
 
 ## III. Data
 
+### Plain-English Overview: How Data Moves Through the System
+Before looking at the technical diagrams and database definitions, here is how product information physically moves through our engine from raw chaos to verified compliance:
+
+* **Where the data originates:** We pull product information from three distinct sources:
+  1. **Merchant CSV Exports:** The standard spreadsheet a store owner downloads from their Shopify admin. It contains product titles, body HTML, tags, and prices, but is usually missing structured specifications.
+  2. **Linked Manufacturer Spec Sheet PDFs:** Often, a merchant's product description contains a link like *"Click here for spec sheet (PDF)"*. Crucial specs like voltage, phase, and NSF marks are trapped inside these PDFs. Our engine detects and downloads these files.
+  3. **Shopify GraphQL Admin API:** For the embedded app, we query the merchant's live store database directly to fetch product details and existing metafields.
+* **How Dev 1 processes it:** Our ingestion pipeline takes this raw text and PDF data, feeds it to Google Gemini 2.0 Flash alongside strict validation rules (Zod schemas), and calculates an objective **0–100 Readiness Score**.
+* **How Dev 2 protects the merchant:** Before any change is written back to Shopify, our database saves an exact copy of the product's original state. This powers our **1-Click Undo** guarantee: if a merchant dislikes an edit, their original listing is restored instantly with zero data loss.
+* **Where the output goes:** In Weeks 1–3, the output is a pristine, enhanced CSV file delivered directly to Sprint clients. In Week 4+, the output writes directly to live Shopify Metafields (`equipment_spec.*`) and generates clean spec tables in the product description.
+
 ### Data Sources & Flow Architecture
 
 ```mermaid
@@ -137,6 +148,14 @@ flowchart TD
 
 ### Shared Database Schema (Prisma ORM)
 *Dev 2 maintains this in `app/db/schema.prisma`; Dev 1's scripts and Dev 2's app routes share the client.*
+
+#### Plain-English Model Breakdown: What Each Table Does
+* **`Session` (Authentication & Security):**  
+  Stores the merchant's active Shopify store domain (e.g., `thepremierrestaurantwarehouse.myshopify.com`) and their secure OAuth access token. This ensures our app only reads and writes data for authorized stores that have actively installed our software.
+* **`ProductSnapshot` (The 1-Click Undo Time Machine):**  
+  This is the core of our zero-risk merchant promise. Before we modify a product on Shopify, this table saves an exact freeze-frame snapshot of the product: its previous title, original description HTML, and all previous metafields. If Billy clicks "Undo" on an Atosa fryer, our app queries this record and immediately overwrites Shopify with the original untouched data.
+* **`BatchAudit` (Audit Ledger & History):**  
+  Logs high-level metrics for every catalog scan: how many total products were evaluated, what the store's average compliance score was, how many critical gaps (e.g., missing NSF/voltage tags) were discovered, and when the audit occurred. This powers the merchant's progress dashboard over time.
 
 ```prisma
 // app/db/schema.prisma
@@ -191,9 +210,71 @@ model BatchAudit {
 }
 ```
 
+### Shopify CSV Format (What Dev 1 Receives and Returns)
+
+#### Plain-English Breakdown of the Data Files
+* **What Billy Exports from Shopify:** Billy downloads a standard product CSV. It has columns like `Title` (e.g. `ATFS-40`), `Body (HTML)` (a wall of text), and `Price`, but all certification and specification columns are missing.
+* **What Dev 1 Returns to Billy:** Dev 1 keeps all of Billy's original columns untouched (so Shopify recognizes the product `Handle` without creating duplicate listings), and appends our verified spec columns to the right side of the sheet.
+* **Why this format works:** Billy doesn't have to install any unverified third-party software to get the benefit of our work. He simply clicks `Products` $\rightarrow$ `Import` $\rightarrow$ `Overwrite existing products`. In 30 seconds, his entire live store is updated with structured metafields.
+
+**Input columns (standard Shopify export):**  
+`Handle`, `Title`, `Body (HTML)`, `Vendor`, `Product Category`, `Type`, `Tags`, `Image Src`, `Image Alt Text`, `Variant SKU`, `Variant Price`
+
+**Output columns (added by our engine):**  
+All original columns preserved, plus:
+* `Metafield: equipment_spec.certifications_sanitation [list.single_line_text_field]`
+* `Metafield: equipment_spec.certifications_safety [list.single_line_text_field]`
+* `Metafield: equipment_spec.power_source [single_line_text_field]`
+* `Metafield: equipment_spec.voltage [single_line_text_field]`
+* `Metafield: equipment_spec.electrical_phase [single_line_text_field]`
+* `Metafield: equipment_spec.plug_type_nema [single_line_text_field]`
+* `Metafield: equipment_spec.gas_btu [number_integer]`
+* `Metafield: equipment_spec.dimensions_wxdxh [single_line_text_field]`
+* `Metafield: equipment_spec.capacity [single_line_text_field]`
+* `Metafield: equipment_spec.refrigerant [single_line_text_field]`
+
+Plus PPE sub-schema columns (when applicable):
+* `Metafield: ppe_spec.ansi_rating [single_line_text_field]`
+* `Metafield: ppe_spec.astm_cut_level [single_line_text_field]`
+* `Metafield: ppe_spec.osha_compliant [boolean]`
+* `Metafield: ppe_spec.chemical_resistance [list.single_line_text_field]`
+
+---
+
+### Golden Test Set Construction (Week 2)
+
+#### Plain-English Overview: Why We Need Ground Truth
+In machine learning and AI engineering, you cannot judge an engine's accuracy without a **Golden Test Set** (an answer key). 
+* **The Danger of Untested AI:** If our prompt extracts "115V" when an oven is actually "208V 3-phase", the merchant eats an $800 freight return disaster.
+* **How We Build the Answer Key:** Dev 1 hand-curates **25 real, messy products** from live Shopify stores. For every product, Dev 1 manually tracks down the official manufacturer engineering cut-sheet (e.g. from Atosa USA or True Refrigeration) and records the verified, certified specs into `golden-truth.json`.
+* **How We Score:** Every time Dev 1 updates a prompt or adjusts Gemini settings, the benchmark tool runs against this answer key. If accuracy drops below 95%, the change is rejected.
+
+| Source Store | # Products | Sub-Vertical | Ground Truth Source |
+| :--- | :--- | :--- | :--- |
+| Uncle Wiener's Wholesale | 5 | Commercial Dishwashers / Cooking | Manufacturer product pages (official sites) |
+| The Restaurant Warehouse | 5 | Refrigeration / Prep Tables | Manufacturer spec PDFs |
+| Voltage Coffee Supply | 5 | Commercial Espresso / Grinders | Manufacturer spec PDFs |
+| Russo Power Equipment | 5 | PPE / Safety Gloves / Eyewear | Manufacturer ANSI/ASTM ratings |
+| Miscellaneous small stores | 5 | Mixed equipment + PPE | Cross-referenced from multiple sources |
+
+**Total: 25 products with verified ground truth specifications.**
+
 ---
 
 ## IV. Methodology (Approach)
+
+### Plain-English Overview: Our Scientific Approach
+Our extraction and optimization methodology relies on three foundational pillars designed to eliminate guesswork and deliver verified B2B accuracy:
+
+1. **A Modular Schema Architecture:**  
+   Instead of forcing every product into a rigid, one-size-fits-all mold, we create a shared **Base Product Schema** (fields every item has: title, brand, dimensions, description) and extend it with specialized industry sub-schemas:
+   * **Kitchen Equipment:** Requires physical engineering specs like power source (Gas vs. Electric), voltage/phase (115V 1-phase vs. 208V 3-phase), gas BTU ratings, and health-code sanitation marks (NSF-4, NSF-7).
+   * **PPE Safety Gear:** Requires workplace compliance ratings like ANSI Z87.1 (impact eye protection), ASTM cut resistance levels (A1 to A9 for gloves), and OSHA regulatory standards.
+2. **The "Digital Bouncer" (Zod Validation):**  
+   We never let raw LLM output write directly to a database. Zod acts as an uncompromising filter: if the AI attempts to invent a certification, misspell a technical unit, or output ambiguous voltage, Zod rejects the output instantly.
+3. **Phased Technical Execution:**  
+   * **Week 1:** Focuses purely on extracting data from existing text and HTML descriptions to launch our outreach audit CLI and deliver early CSV Sprints.
+   * **Week 2:** Introduces multimodal PDF reading, allowing Gemini to extract deeply buried tables from manufacturer spec sheets that competitors cannot parse.
 
 ### Unified Schema Architecture (`shared/schema/`)
 
@@ -242,6 +323,88 @@ export const PPESafetySchema = BaseProductSchema.extend({
   protection_type: z.string().nullable().describe("Eye, Respiratory, Hand, Head, Foot"),
 });
 ```
+
+### Extraction Pipeline (2-Phase)
+
+#### Plain-English Pipeline Breakdown: How the AI Extracts Specs
+* **Phase 1 (Week 1 — Rapid Text Extraction):**  
+  We take the raw product title and description HTML and send it to Gemini 2.0 Flash with temperature set to `0.0` (pure deterministic extraction, zero creative guessing). The model is strictly instructed: *"Extract only facts explicitly stated. If not found, output null."* The result is validated against our Zod schema and scored. This allows us to start auditing stores and delivering early Sprints immediately without waiting for complex PDF parsing.
+* **Phase 2 (Week 2 — Deep Multimodal Spec Sheet Reading):**  
+  We enhance the engine by automatically scanning product descriptions for linked PDF spec sheets (e.g., `<a href="...spec.pdf">`). When found, the engine downloads the PDF document and sends the raw document bytes directly into Gemini 2.0 Flash alongside the text. This extracts technical tables, electrical wiring schematics, and certification stamps that never appeared in the merchant's web text.
+
+**Phase 1 (Week 1): Text-Only Extraction**
+```
+Raw Title + Body HTML
+       │
+       ▼
+┌─────────────────────────┐
+│  Gemini 2.0 Flash       │
+│  temperature: 0.0       │
+│  responseSchema: Zod    │
+│  System Prompt:         │
+│  "Extract ONLY specs    │
+│   explicitly stated.    │
+│   Output null if not    │
+│   found. NEVER GUESS    │
+│   certifications."      │
+└─────────────┬───────────┘
+              │
+              ▼
+┌─────────────────────────┐
+│  Zod Schema Validation  │
+│  (Type-safe parsing)    │
+└─────────────┬───────────┘
+              │
+              ▼
+┌─────────────────────────┐
+│  Readiness Scorer       │
+│  (Weighted 0-100)       │
+└─────────────────────────┘
+```
+
+**Phase 2 (Week 2): Add PDF Spec Sheet Ingestion**
+```
+Raw Title + Body HTML
+       │
+       ├──► Detect PDF links in description HTML
+       │         │
+       │         ▼
+       │    Fetch PDF Buffer
+       │         │
+       │         ▼
+       └──► Gemini 2.0 Flash (Multimodal)
+                 │
+                 │  Send text + PDF as inlineData
+                 │
+                 ▼
+            Zod Schema Validation
+                 │
+                 ▼
+            Readiness Scorer (0-100)
+```
+
+### Readiness Scoring Formula
+
+#### Plain-English Scoring Breakdown: The Catalog Credit Score
+Just like a credit score tells a bank how risky a borrower is, our **0–100 Readiness Score** tells an equipment merchant how invisible their products are to search engines and AI agents.
+* **Certifications (30 Points):** This is the heaviest compliance gate. If an item is missing sanitation (NSF) or electrical safety (UL/ETL) marks, it immediately loses up to 30 points because health inspectors will red-tag it.
+* **Core Operational Specs (30 Points):** Evaluates whether a buyer knows how to plug it in or hook it up (Voltage, Phase, Plug Type, Gas Type, BTU, Dimensions). Missing these specs is what causes $700 freight return disasters.
+* **GEO Title Structure (20 Points):** Rewards titles that follow the proven search formula: `[Brand] + [Model] + [Equipment Type] + [Core Spec] + [Certification]`. Cryptic model numbers like `ATFS-40` get heavily penalized.
+* **Description & Alt Text (20 Points):** Rewards clean, readable bulleted specification tables and descriptive image alt tags that visual AI crawlers require.
+
+$$\text{Score} = \underbrace{W_{\text{cert}} \cdot S_{\text{cert}}}_{30} + \underbrace{W_{\text{spec}} \cdot S_{\text{spec}}}_{30} + \underbrace{W_{\text{title}} \cdot S_{\text{title}}}_{20} + \underbrace{W_{\text{desc}} \cdot S_{\text{desc}}}_{20}$$
+
+| Component | Weight | Scoring Criteria |
+| :--- | :--- | :--- |
+| **Certifications** | 30 pts | 20 pts: ≥1 sanitation cert (NSF/ETL-S) present. 10 pts: ≥1 electrical/safety cert (UL/ETL/cUL or ANSI for PPE). |
+| **Core Specs** | 30 pts | 10 pts: Power source identified (Electric/Gas/Manual). 10 pts: Voltage+Phase or Gas BTU specified. 10 pts: Dimensions present. |
+| **GEO Title** | 20 pts | 10 pts: Contains brand + equipment type. 5 pts: Contains primary spec (voltage or gas). 5 pts: Contains certification mention. |
+| **Description Quality** | 20 pts | 10 pts: Structured spec bullets or table in HTML. 10 pts: At least 1 image has descriptive alt text. |
+
+**Badges:**
+* 🔴 **Red (0–49):** Critical compliance data missing. AI agents will filter this product out.
+* 🟡 **Yellow (50–79):** Partially structured. Some specs present but gaps remain.
+* 🟢 **Green (80–100):** Agent-Ready. Full compliance metadata verified and structured.
 
 ---
 
