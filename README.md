@@ -179,6 +179,17 @@ npm run benchmark
 ```
 *Output:* Reports exact-match certification accuracy (Target: $\ge 95\%$) and flags any hallucinations.
 
+### 4. Visual Database Dashboard (Prisma Studio)
+Opens a visual browser GUI to view, inspect, and edit the local database tables (`Session`, `ProductSnapshot`, `BatchAudit`) without writing SQL:
+```bash
+npx prisma studio --schema app/db/schema.prisma
+# or using the npm shortcut:
+npm run prisma:studio
+```
+*Output:* Automatically launches your browser at **`http://localhost:5555`** displaying interactive data tables. Press `Ctrl + C` in the terminal when done.
+
+*(Note: If you ever make edits to `app/db/schema.prisma`, sync your local database with: `npx prisma db push --schema app/db/schema.prisma`)*
+
 ---
 
 ## Team Roles & Parallel Tracks

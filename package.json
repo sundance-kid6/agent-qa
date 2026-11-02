@@ -7,10 +7,12 @@
     "audit": "tsx engine/cli/audit.ts",
     "enrich": "tsx engine/cli/enrich-csv.ts",
     "benchmark": "tsx engine/cli/benchmark.ts",
+    "prisma:studio": "prisma studio --schema app/db/schema.prisma",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
+    "@prisma/client": "^5.22.0",
     "commander": "^12.1.0",
     "dotenv": "^16.4.5",
     "papaparse": "^5.4.1",
@@ -19,6 +21,7 @@
   "devDependencies": {
     "@types/node": "^22.8.0",
     "@types/papaparse": "^5.3.15",
+    "prisma": "^5.22.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"
   },
