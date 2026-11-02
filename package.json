@@ -7,6 +7,8 @@
     "audit": "tsx engine/cli/audit.ts",
     "enrich": "tsx engine/cli/enrich-csv.ts",
     "benchmark": "tsx engine/cli/benchmark.ts",
+    "test:schema": "tsx shared/schema/test.ts",
+    "test:scoring": "tsx shared/scoring/test.ts",
     "prisma:studio": "prisma studio --schema app/db/schema.prisma",
     "typecheck": "tsc --noEmit"
   },

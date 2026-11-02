@@ -16,6 +16,8 @@ build/
 # Local Database & Logs
 *.sqlite
 *.sqlite-journal
+*.db
+*.db-journal
 cost-log.csv
 audits/*
 !audits/.gitkeep
