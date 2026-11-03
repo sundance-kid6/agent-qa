@@ -63,3 +63,10 @@ The sample queue now supports local approval, manual value editing, skipping and
 All decisions remain in browser memory and reset on refresh. There is no store submission, persistence, writeback or production undo in this milestone. The provisional fixture types live under `app/models`, leaving Dev 1's shared schemas untouched.
 
 Verification: 11 tests passed, type checks passed, production build passed. Browser checks exercised editing, local approval, blocked approval for an unresolved variant, skipping, approved-only filtering and refresh reset. Dependency advisories documented above remain unresolved.
+
+
+## Draft PR checkpoint, 3 November 2026
+
+Rebased onto Max's `60275e7` shared schema/scoring implementation without changing those files. App tests: 11 passed. Max's schema examples: 3 passed. Max's scoring examples: 3 passed. The latter two scripts were run using `node --import tsx` because the local restricted process runner blocks the tsx CLI's IPC socket. Type checking and client/server build passed after the rebase.
+
+The company development sandbox `restaurant-ppe-sandbox` now exists. Sgopi's existing app registration is in a different organization and currently returns 403 for this account. Use that existing registration once access is granted; do not create another registration. No install or real Admin API read has been verified. The unlinked TOML remains a development template, not deployed configuration. Dependency advisories remain outstanding.
