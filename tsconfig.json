@@ -3,7 +3,9 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "lib": ["ES2022"],
+    "lib": [
+      "ES2022"
+    ],
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -12,11 +14,25 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@shared/*": ["shared/*"],
-      "@engine/*": ["engine/*"],
-      "@app/*": ["app/*"]
+      "@shared/*": [
+        "shared/*"
+      ],
+      "@engine/*": [
+        "engine/*"
+      ],
+      "@app/*": [
+        "app/*"
+      ]
     }
   },
-  "include": ["shared/**/*", "engine/**/*", "app/**/*"],
-  "exclude": ["node_modules", "dist", "build"]
+  "include": [
+    "shared/**/*",
+    "engine/**/*",
+    "env.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build"
+  ]
 }

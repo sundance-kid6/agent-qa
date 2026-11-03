@@ -27,3 +27,9 @@ audits/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local app-generated state
+.react-router/
+*.db
+*.db-journal
+*.tsbuildinfo
