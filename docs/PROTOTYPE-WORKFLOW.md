@@ -58,7 +58,7 @@ It writes JSON findings and a review CSV under `outputs/catalog-prototype-2026-1
 - Three variant-specific fields: voltage, electrical phase and BTU/hour.
 - Deterministic text extraction and matching, not an AI extraction engine. No per-product facts are hardcoded.
 - Exact model token matching, duplicate-SKU/mapping checks and explicit unresolved results.
-- PDF row reconstruction using coordinates. Electrical tuples such as `115/60/1` are interpreted only when the source declares V/Hz/Ph units.
+- PDF row reconstruction using coordinates. Electrical tuples such as `115/60/1` yield both electrical fields only when the source declares V/Hz/Ph units. A labelled Voltage tuple inside an explicit single-model electrical section can support voltage alone; phase remains unresolved without explicit units. Model heading and electrical row are included together in evidence.
 - Missing facts, multiple voltages/ranges and some uncertain wording stay unresolved. This is conservative filtering, not a complete semantic verifier.
 - Local preview guard returns 404 in production or without explicit local enablement.
 - Files are processed in memory. Requests are limited to 500 CSV rows, ten sources, twenty pages per PDF, five MB per source and twelve MB total. This is not a hardened public upload service.
@@ -71,6 +71,12 @@ Synthetic fixture: four variants, three field checks each. Five specifications a
 Public manufacturer experiment: Atosa's multi-model spec sheet for MBF8001GR and related models. The initial plain-text-order reader abstained on all three fields. After adding coordinate-based row reconstruction and source-declared V/Hz/Ph handling, MBF8001GR returned 115V and 1-Phase, with page evidence. BTU remained missing. One document is a boundary experiment, not a representative accuracy benchmark.
 
 Source: https://atosausa.com/wp-content/uploads/2023/10/MBF15FSGR_MBF15FSGRL_8001GR_8001GRL_8002GR_8003GR_specsheet_09252025.pdf
+
+## Five-product validation report
+
+After analysis, record specification accuracy, correct model/variant assignment, minutes spent reviewing, and errors or unresolved details per variant. Human checks start as **not checked**; supported extraction is not an accuracy score. Download the separate validation summary CSV before refreshing. The original field report remains available with all source quotes. Competitor comparison is explicitly untested.
+
+For the five public-source models, run `node --import tsx scripts/validate-public-sample.ts` after supplying the two downloaded PDFs at the documented local output paths. Results are 15 field checks: eight supported, one conflict, six missing. This is a narrow exploratory sample, not a merchant benchmark.
 
 ## Not yet implemented or established
 

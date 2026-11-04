@@ -4,6 +4,7 @@ import Papa from 'papaparse';
 import { readFile } from 'node:fs/promises';
 import { analyzeCatalog, readSource, type Finding } from '../services/intake-prototype.server';
 import { requireLocalPreview } from '../services/preview.server';
+import { blankAssessment, validationRows, type ReviewAssessment } from '../services/validation-report';
 import '../styles/preview.css';
 
 export function loader() { requireLocalPreview(); return null; }
@@ -39,13 +40,20 @@ function download(findings: Finding[], approved: Set<string>) {
 export default function Prototype() {
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== 'idle';
+  const [assessments, setAssessments] = useState<Record<string, ReviewAssessment>>({});
   const [approved, setApproved] = useState<Set<string>>(new Set());
   const findings = result?.findings ?? [];
+  const report = validationRows(findings, assessments);
+  function updateReview(key: string, patch: Partial<ReviewAssessment>) { setAssessments(old => ({ ...old, [key]: { ...(old[key] ?? blankAssessment()), ...patch } })); }
+  function downloadValidation() {
+    const url = URL.createObjectURL(new Blob([Papa.unparse(report, { escapeFormulae: true })], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'merchant-validation-report.csv'; link.click(); URL.revokeObjectURL(url);
+  }
   return <main className="preview-shell"><header><span className="preview-label">LOCAL WORKFLOW PROTOTYPE</span><h1>From specification files to catalog review</h1><p>Upload → match the manufacturer model → extract supported specifications → review → download.</p></header>
     <aside className="preview-notice">Runs locally. No Shopify connection, AI provider, store edits or legal compliance assessment. Supports three fields: voltage, phase and BTU/hour. Scanned PDFs and complex tables may remain unresolved.</aside>
     <h2>1. Supply the inputs</h2><p>The merchant supplies a Shopify product export and manufacturer files. The source map connects each store SKU to its manufacturer model and source filename. Store SKUs and manufacturer models can be different.</p>
-    <Form method="post" onSubmit={() => setApproved(new Set())}><input type="hidden" name="intent" value="sample" /><button disabled={busy}>Run the synthetic sample PDF + HTML</button></Form>
-    <Form method="post" encType="multipart/form-data" onSubmit={() => setApproved(new Set())}>
+    <Form method="post" onSubmit={() => { setApproved(new Set()); setAssessments({}); }}><input type="hidden" name="intent" value="sample" /><button disabled={busy}>Run the synthetic sample PDF + HTML</button></Form>
+    <Form method="post" encType="multipart/form-data" onSubmit={() => { setApproved(new Set()); setAssessments({}); }}>
       <p><label>Shopify product CSV <input required type="file" name="catalog" accept=".csv" /></label></p>
       <p><label>Source mapping CSV <input required type="file" name="mapping" accept=".csv" /></label><small className="preview-subtitle">Headers: Variant SKU, Model, Source File. This is our prototype mapping file, not a Shopify export format.</small></p>
       <p><label>Manufacturer specifications <input required multiple type="file" name="sources" accept=".pdf,.txt,.html,.htm" /></label></p>
@@ -58,7 +66,22 @@ export default function Prototype() {
         {f.evidence.map((e, i) => <blockquote key={i}><strong>{e.file}{e.page ? `, page ${e.page}` : ''}</strong><p>{e.quote}</p></blockquote>)}
         <label><input type="checkbox" disabled={f.status !== 'supported'} checked={approved.has(f.id)} onChange={e => setApproved(old => { const next = new Set(old); e.target.checked ? next.add(f.id) : next.delete(f.id); return next; })} /> Approve for review report</label>
       </article>)}
-      <h2>3. Export the review report</h2><p>The report includes all findings, evidence and decisions. It is not a Shopify import file. Your original catalog is unchanged.</p><button disabled={!findings.length} onClick={() => download(findings, approved)}>Download review CSV</button>
+      <h2>3. Validate a five-product sample</h2>
+      <p>{report.length} variants in this batch. Use five variants for the merchant comparison. Source support is not a human accuracy score. Check the value and model against the original document, then enter review time. These notes reset on a new analysis or page refresh, so download your report.</p>
+      {report.map((r, i) => {
+        const key = findings.filter((f, n, a) => a.findIndex(x => x.id.split(':')[0] === f.id.split(':')[0]) === n)[i].id.split(':')[0];
+        const review = assessments[key] ?? blankAssessment();
+        return <article className="prototype-finding" key={key}><h3>{r.SKU || 'Missing SKU'} · {r.Model || 'Unmapped'}</h3>
+          <p>{r['Supported fields']} supported · {r['Conflicting fields']} conflicting · {r['Missing fields']} missing · {r['Unmapped fields']} unmapped</p>
+          <p><label>Specification accuracy <select value={review.correctness} onChange={e => updateReview(key, { correctness: e.target.value as ReviewAssessment['correctness'] })}><option>not checked</option><option>correct</option><option>needs correction</option></select></label></p>
+          <p><label>Model and variant match <select value={review.variantMatch} onChange={e => updateReview(key, { variantMatch: e.target.value as ReviewAssessment['variantMatch'] })}><option>not checked</option><option>correct</option><option>incorrect</option></select></label></p>
+          <p><label>Review time in minutes <input type="number" min="0" step="0.1" value={review.minutes} onChange={e => updateReview(key, { minutes: e.target.value })} /></label></p>
+          <p><label>Errors or unresolved details <textarea value={review.notes} onChange={e => updateReview(key, { notes: e.target.value })} /></label></p>
+        </article>;
+      })}
+      <p>Competitor comparison: not tested. Record a separate run on the same files before claiming a difference in accuracy or speed.</p>
+      <button disabled={!report.length} onClick={downloadValidation}>Download validation summary CSV</button>
+      <h2>4. Export the field review report</h2><p>The report includes all findings, evidence and decisions. It is not a Shopify import file. Your original catalog is unchanged.</p><button disabled={!findings.length} onClick={() => download(findings, approved)}>Download review CSV</button>
     </section>}
   </main>;
 }

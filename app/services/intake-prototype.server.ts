@@ -38,19 +38,32 @@ export function analyzeCatalog(catalogCsv: string, mappingCsv: string, pages: So
     const file = map?.['Source File']?.trim() ?? '';
     const selected = pages.filter(p => p.file === file);
     const identityIssue = !sku ? 'Missing SKU; cannot establish variant identity.' : counts.get(sku)! > 1 ? 'Duplicate SKU; resolve variant mapping.' : !map || !model || !file ? 'Supply exactly one SKU-to-manufacturer-model source mapping.' : !selected.length ? 'Mapped source file was not supplied.' : null;
-    // Conservative prototype: require model and specification on the same source line.
-    // A value elsewhere in a multi-model sheet is not evidence for this variant.
+    // Direct rows remain the default. A labelled electrical section may inherit
+    // identity only when every explicit model heading on the page agrees.
     const lines = selected.flatMap(p => p.text.split(/\r?\n/).filter(line => hasModel(line, model)).map(quote => ({ file: p.file, page: p.page, quote: quote.trim() })));
+    const scopedElectrical = selected.flatMap(p => {
+      const headings = [...p.text.matchAll(/^\s*Model\s*:\s*(\S+)\s*$/gmi)];
+      if (!headings.length || headings.some(h => h[1].toLowerCase() !== model.toLowerCase())) return [];
+      // Do not carry facts across another heading or out of the electrical section.
+      const section = p.text.match(/^ELECTRICAL DATA\s*\n([\s\S]*?)(?=^[A-Z][A-Z /()]+DATA\s*$|^OPTIONAL ACCESSORIES|^STANDARD FEATURES|$(?![\s\S]))/m);
+      if (!section) return [];
+      return section[1].split(/\r?\n/).filter(line => /^\s*(?:Voltage|Phase)\b/i.test(line)).map(line => ({ file: p.file, page: p.page, quote: `${headings[0][0].trim()}\nELECTRICAL DATA\n${line.trim()}` }));
+    });
     for (const field of FIELDS) {
       const base = { id: `${index}:${field}`, handle: row.Handle ?? '', title, sku, model, field };
       if (identityIssue) { findings.push({ ...base, value: null, status: 'unmapped', reason: identityIssue, evidence: [] }); continue; }
       const candidates: { value: string; evidence: Finding['evidence'][number] }[] = [];
-      for (const evidence of lines) {
+      for (const evidence of [...lines, ...scopedElectrical]) {
         const page = selected.find(p => p.file === evidence.file && p.page === evidence.page);
         if (page && /V\s*\/\s*Hz\s*\/\s*Ph/i.test(page.text) && field !== 'btu_per_hour') {
           for (const tuple of evidence.quote.matchAll(/\b(\d{2,3}(?:[-–/]\d{2,3})*)\s*\/\s*(?:50|60)\s*\/\s*([13])\b/g)) {
             candidates.push({ value: field === 'voltage' ? `${tuple[1]}V` : `${tuple[2]}-Phase`, evidence });
           }
+        }
+        // A Voltage-labelled tuple supports its voltage component. Phase is
+        // withheld unless its units are explicitly supplied by the source.
+        if (field === 'voltage' && scopedElectrical.includes(evidence)) {
+          for (const tuple of evidence.quote.matchAll(/^Voltage\s+(\d{2,3}(?:[-–/]\d{2,3})*)\s*\/\s*(?:50|60)\s*\/\s*[13]\b/gmi)) candidates.push({ value: `${tuple[1]}V`, evidence });
         }
         const pattern = field === 'voltage' ? /\b(\d{2,3}(?:\s*[-–/]\s*\d{2,3})?)\s*(?:VAC|VOLTS?|V)\b/gi : field === 'electrical_phase' ? /\b([13])\s*[- ]?\s*(?:PHASE|PH)\b/gi : /\b(\d[\d,]*)\s*BTU(?:\s*\/\s*(?:HR|HOUR))?\b/gi;
         for (const match of evidence.quote.matchAll(pattern)) candidates.push({ value: field === 'voltage' ? `${match[1].replace(/\s/g, '')}V` : field === 'electrical_phase' ? `${match[1]}-Phase` : match[1].replace(/,/g, ''), evidence });
@@ -62,7 +75,7 @@ export function analyzeCatalog(catalogCsv: string, mappingCsv: string, pages: So
       const conflict = values.length > 1 || ambiguousRange || uncertain || mixedModels;
       findings.push({ ...base, value: values.length === 1 && !conflict ? values[0] : null,
         status: conflict ? 'conflict' : values.length ? 'supported' : 'missing',
-        reason: conflict ? 'Multiple values, mixed models, a range or uncertain wording; human review required.' : values.length ? 'Exact mapped model and value occur on the same source line. Check applicability before approval.' : 'No supported value on a line containing the exact mapped model. No value inferred.',
+        reason: conflict ? 'Multiple values, mixed models, a range or uncertain wording; human review required.' : values.length ? 'Value is linked to the exact mapped model by a direct row or an explicit single-model electrical section. Check applicability before approval.' : 'No supported value linked to the exact mapped model. No value inferred.',
         evidence: candidates.map(c => c.evidence).filter((e, i, a) => a.findIndex(x => x.file === e.file && x.page === e.page && x.quote === e.quote) === i) });
     }
   }

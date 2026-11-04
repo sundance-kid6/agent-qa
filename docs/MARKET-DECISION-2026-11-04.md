@@ -18,6 +18,8 @@ I searched the actual Shopify App Store interface for `product specifications` a
 
 | App | Publicly advertised overlap | What remains unverified |
 | --- | --- | --- |
+| [Doc2Shelf](https://doc2shelf.com/solutions/shopify-product-listings) | Direct competitor: supplier PDFs to technical specifications and reviewed Shopify drafts, with confidence scores, source pages and quotes | Accuracy on equipment files; documented export has one default variant and leaves extra variants/metafields to Shopify |
+| [Catalog Intake](https://apps.shopify.com/catalog-intake) | Direct competitor: supplier files to reviewed products/variants and barcode-matched inventory updates; Basic $4.99/month for 10 uploads | Technical-spec accuracy and exact manufacturer-model assignment on the same files |
 | [Unload](https://apps.shopify.com/unload) | Direct competitor: supplier PDFs/CSV/images/URLs into product listings, review, enrichment and publishing | Exact equipment model verification and field-level page evidence in practice |
 | [Matrixify](https://apps.shopify.com/excel-export-import) | Bulk product/metafield import, export, migration and backup | Extraction and validation of messy manufacturer spec sheets |
 | [Bear Specs & Comparison Tables](https://apps.shopify.com/spec-compare) | Specification and variant comparison, using existing product attributes | Source-document extraction and evidence review |
@@ -31,7 +33,7 @@ I searched the actual Shopify App Store interface for `product specifications` a
 
 These are listing claims, not hands-on competitor test results. Absence of a feature from a listing is not proof the competitor lacks it. We cannot say “only app,” “first mover,” “untapped,” or “no competition.” Preview and undo already exist elsewhere.
 
-Candidate differentiation to validate: exact model/variant mapping, per-field evidence with page numbers, explicit conflict handling and a repeatable supplier-specific workflow. Each must be compared on real files against existing apps and a general AI assistant.
+Correction after reviewing the additional competitors: source evidence, confidence scores, review and variant support are already advertised elsewhere. They are not unique features. The remaining hypothesis is a measurable equipment-specific accuracy or review-time advantage, particularly exact-model assignment and treatment of conflicts. It is not established by a feature checklist. Doc2Shelf and Catalog Intake have not been tested hands-on; documented export limits do not prove inferior extraction. See `merchant-validation/COMPETITOR-UPDATE-2026-11-04.md`.
 
 ## 3. Copyability
 

@@ -42,3 +42,12 @@ Under the ignored `outputs/catalog-prototype-2026-11-04/` folder:
 - `prototype-proof.png`
 
 Downloaded manufacturer documents and raw HTTP responses remain local rather than being committed to the repository.
+
+## Follow-up revision: validation summary and scoped electrical rows
+
+- Added human accuracy, variant assignment, review duration and notes, with separate CSV export. Initial values are unreviewed, not a fabricated accuracy score.
+- Added generic explicit single-model electrical-section handling. Phase is withheld without source-declared units. Tests cover multi-model rejection, section boundaries, uncertain alternatives and ranges.
+- Public sample expanded to five models. 15 extraction statuses: 8 supported, 1 conflict, 6 missing. This is not 8 passed and 7 failed.
+- Earlier screenshots and browser checks above apply to the earlier revision. The updated upload UI could not be fully exercised through the browser extension: file URL access was unavailable and the debugger later detached. Do not claim the new UI passed a browser test.
+
+Follow-up verification: `npm test` passed **41 checks** (3 schema, 3 scoring, 35 app); app and engine type checks and production build passed. `git diff --check` passed. The five-model local extractor run completed and generated raw JSON and validation CSV. A later HTTP retry found the local preview server unavailable after the pause, so no updated multipart/browser success is claimed.

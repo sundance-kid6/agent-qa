@@ -35,20 +35,20 @@ Proposed turnaround: two business days after the merchant and operator agree sco
 
 ## Validate demand before expanding the app
 
-Ask for the last actual supplier file and the merchant's existing workflow, tools and effort. If a supplier feed, Unload or a general AI assistant already handles the task adequately, do not manufacture a reason to buy our service. Ask what remains difficult, if anything.
+Ask for the last actual supplier file and the merchant's existing workflow, tools and effort. If a supplier feed, Unload, Doc2Shelf, Catalog Intake or a general AI assistant already handles the task adequately, do not manufacture a reason to buy our service. Ask what remains difficult, if anything.
 
 A possible first gate: one paid completed batch and one follow-on request or a second independent paying merchant, with documented time saved or reduced correction burden. This is a proposed gate, not proof that one sale validates a scalable SaaS product.
 
 ## Compare against alternatives fairly
 
-Use the same permissioned inputs, SKUs and requested fields. Record exact-model precision, supported-field coverage, unsupported claims, evidence locations, review time, cost and export correctness. Unload must be marked **not hands-on tested** until a sandbox evaluation is actually performed. Do not mark missing listing claims as missing product capabilities.
+Use the same permissioned inputs, SKUs and requested fields. Record exact-model precision, supported-field coverage, unsupported claims, evidence locations, review time, cost and export correctness. Every competitor must be marked **not hands-on tested** until actually evaluated; Unload, Doc2Shelf and Catalog Intake remain untested. No comparative superiority is claimed. Do not mark missing listing claims as missing product capabilities.
 
 ## Customer interview questions
 
 1. How did you process your last supplier catalog, and how often does that repeat?
 2. Which fields or variant mappings take the most manual checking?
-3. Do you already receive a supplier feed, use Unload, use a PIM or use a general AI assistant?
+3. Do you already receive a supplier feed, use Unload, Doc2Shelf, Catalog Intake, a PIM or use a general AI assistant?
 4. Can you show five non-sensitive examples and the source files with permission?
 5. What measured improvement would justify paying for a 25-SKU report and another batch?
 
-No outreach, merchant consent, payment, interview or competitor installation has occurred through this work yet.
+The user reports forwarding the two supplier contacts and interview request to Finn. No supplier interview, merchant consent, payment or competitor installation has been verified. The assistant has not sent external messages.

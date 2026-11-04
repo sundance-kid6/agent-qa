@@ -41,3 +41,19 @@ test('electrical tuples require an explicit source units header',()=>{
  assert.equal(result[0].value,'115V');assert.equal(result[1].value,'1-Phase');assert.equal(result[3].status,'conflict');
 });
 test('mixed model rows remain unresolved even if a value occurs once',()=>assert.equal(analyzeCatalog(catalog,mapping,source('M-1 and M-10: 115V'))[0].status,'conflict'));
+test('single-model electrical section supports labelled voltage, retaining heading evidence',()=>{
+ const result=analyzeCatalog(catalog,mapping,source('Model : M-1\nELECTRICAL DATA\nVoltage 115/60/1\nDIMENSIONAL DATA\nHeight 80'));
+ assert.equal(result[0].value,'115V'); assert.match(result[0].evidence[0].quote,/Model : M-1\nELECTRICAL DATA\nVoltage/);
+ assert.equal(result[1].status,'missing'); // Phase tuple units are not stated.
+ assert.equal(result[3].status,'missing');
+});
+test('section inheritance rejects multiple model headings and facts outside the electrical section',()=>{
+ for(const text of ['Model : M-1\nModel : M-10\nELECTRICAL DATA\nVoltage 115/60/1', 'Model : M-1\nELECTRICAL DATA\nAmps 2\nDIMENSIONAL DATA\nVoltage 115/60/1']) {
+  assert.equal(analyzeCatalog(catalog,mapping,source(text))[0].status,'missing');
+ }
+});
+test('section ranges and uncertain alternatives cannot be approved',()=>{
+ for(const text of ['Voltage 208-230/60/1','Voltage 115/60/1 optional']) {
+ assert.equal(analyzeCatalog(catalog,mapping,source(`Model : M-1\nELECTRICAL DATA\n${text}`))[0].status,'conflict');
+ }
+});
