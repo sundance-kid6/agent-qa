@@ -1,0 +1,15 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { performance } from 'node:perf_hooks';
+import Papa from 'papaparse';
+import { analyzeCatalog, readSource } from '../app/services/intake-prototype.server';
+const directory='examples/catalog-prototype/';
+const output='outputs/catalog-prototype-2026-11-04/';
+const start=performance.now();
+const pages=[];
+for(const file of ['specifications.pdf','specifications.html'])pages.push(...await readSource(file,new Uint8Array(await readFile(directory+file))));
+const findings=analyzeCatalog(await readFile(directory+'catalog.csv','utf8'),await readFile(directory+'source-map.csv','utf8'),pages);
+const summary={fixture:'Synthetic demo only',fields:findings.length,supported:findings.filter(f=>f.status==='supported').length,unresolved:findings.filter(f=>f.status!=='supported').length,elapsed_ms:Math.round(performance.now()-start)};
+await mkdir(output,{recursive:true});
+await writeFile(output+'sample-result.json',JSON.stringify({summary,findings},null,2));
+await writeFile(output+'sample-review-not-for-import.csv',Papa.unparse(findings.map(f=>({sku:f.sku,manufacturer_model:f.model,field:f.field,value:f.value??'',status:f.status,decision:'not reviewed',source:f.evidence.map(e=>`${e.file}${e.page?` page ${e.page}`:''}: ${e.quote}`).join('\n')})),{escapeFormulae:true}));
+console.log(JSON.stringify(summary,null,2));

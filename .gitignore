@@ -28,6 +28,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Local run artifacts and downloaded third-party documents
+/outputs/
+
 # Local app-generated state
 .react-router/
 *.db

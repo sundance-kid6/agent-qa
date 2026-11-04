@@ -75,3 +75,7 @@ The company development sandbox `restaurant-ppe-sandbox` now exists. Sgopi's exi
 ## Hardening checkpoint, 4 November 2026
 
 Added automated GitHub checks and an explicitly proposed small learning-app scope in [SMALL-APP-RELEASE-PROPOSAL.md](SMALL-APP-RELEASE-PROPOSAL.md). Zod is upgraded, filesystem glob routing is replaced by explicit routes, and a scoped Prisma transitive dependency override clears the reported advisories. Existing schemas/scoring source remains untouched. All 17 local checks, type checks and build pass. Actual Shopify installation remains unverified pending access. The learning-app proposal is a scope document, not an implemented feature or approved publication.
+
+## 4 November: working local catalog intake prototype
+
+A separate local `/prototype` route now accepts CSV plus manufacturer files and produces source-backed review findings. It does not change the authenticated catalog route or connect to the future Dev 1 engine contract. See `PROTOTYPE-WORKFLOW.md`, `PROTOTYPE-VERIFICATION-2026-11-04.md` and `MARKET-DECISION-2026-11-04.md` for the demonstrated behavior, limits and commercial evidence. Run `npm run demo:catalog` for a reproducible file-processing sample.

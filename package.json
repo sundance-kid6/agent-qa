@@ -22,7 +22,8 @@
     "typecheck:engine": "tsc --noEmit",
     "typecheck:app": "react-router typegen && tsc --noEmit -p tsconfig.app.json",
     "test:app": "node --import tsx --test tests/*.test.ts",
-    "test": "npm run test:schema && npm run test:scoring && npm run test:app"
+    "test": "npm run test:schema && npm run test:scoring && npm run test:app",
+    "demo:catalog": "node --import tsx scripts/demo-catalog.ts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
@@ -37,6 +38,7 @@
     "dotenv": "^16.4.5",
     "isbot": "^5.1.31",
     "papaparse": "^5.4.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router": "7.18.2",
@@ -69,7 +71,7 @@
   "license": "UNLICENSED",
   "private": true,
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13.0"
   },
   "prisma": {
     "schema": "app/db/schema.prisma"

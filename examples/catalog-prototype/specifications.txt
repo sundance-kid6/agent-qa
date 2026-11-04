@@ -1,0 +1,3 @@
+SYNTHETIC DEMO ONLY, NOT A REAL MANUFACTURER
+DEMO-1: Electrical 115V, 1-Phase.
+DEMO-3: Electrical 208V, 3-Phase.
