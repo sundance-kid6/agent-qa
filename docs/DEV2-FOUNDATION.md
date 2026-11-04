@@ -48,7 +48,7 @@ These are local checks. Shopify install/auth, actual API access, webhook deliver
 
 ## Dependency review before deployment
 
-`npm audit` currently reports 7 affected packages: 5 high and 2 moderate. These are package findings, not seven independently demonstrated exploitable paths. Reported chains include Prisma configuration/deepmerge-ts, fs-routes/minimatch and the team's existing Zod 3 dependency. No force-upgrade was performed because suggested fixes include incompatible major versions and changes to shared engine dependencies. Resolve or assess these before deploying. This branch is a local foundation, not production-ready.
+Updated 4 November: the original seven package findings are cleared by tested dependency changes. The current audit reports zero findings. See [dependency review](DEPENDENCY-REVIEW-2026-11-04.md) for versions, the scoped Prisma transitive override and compatibility limits. Earlier checkpoints below describe the state before these fixes.
 
 ## Not implemented
 
@@ -70,3 +70,8 @@ Verification: 11 tests passed, type checks passed, production build passed. Brow
 Rebased onto Max's `60275e7` shared schema/scoring implementation without changing those files. App tests: 11 passed. Max's schema examples: 3 passed. Max's scoring examples: 3 passed. The latter two scripts were run using `node --import tsx` because the local restricted process runner blocks the tsx CLI's IPC socket. Type checking and client/server build passed after the rebase.
 
 The company development sandbox `restaurant-ppe-sandbox` now exists. Sgopi's existing app registration is in a different organization and currently returns 403 for this account. Use that existing registration once access is granted; do not create another registration. No install or real Admin API read has been verified. The unlinked TOML remains a development template, not deployed configuration. Dependency advisories remain outstanding.
+
+
+## Hardening checkpoint, 4 November 2026
+
+Added automated GitHub checks and an explicitly proposed small learning-app scope in [SMALL-APP-RELEASE-PROPOSAL.md](SMALL-APP-RELEASE-PROPOSAL.md). Zod is upgraded, filesystem glob routing is replaced by explicit routes, and a scoped Prisma transitive dependency override clears the reported advisories. Existing schemas/scoring source remains untouched. All 17 local checks, type checks and build pass. Actual Shopify installation remains unverified pending access. The learning-app proposal is a scope document, not an implemented feature or approved publication.

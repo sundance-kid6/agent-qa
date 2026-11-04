@@ -7,8 +7,8 @@
     "audit": "tsx engine/cli/audit.ts",
     "enrich": "tsx engine/cli/enrich-csv.ts",
     "benchmark": "tsx engine/cli/benchmark.ts",
-    "test:schema": "tsx shared/schema/test.ts",
-    "test:scoring": "tsx shared/scoring/test.ts",
+    "test:schema": "node --import tsx shared/schema/test.ts",
+    "test:scoring": "node --import tsx shared/scoring/test.ts",
     "prisma:studio": "prisma studio --schema app/db/schema.prisma",
     "typecheck": "npm run typecheck:engine && npm run typecheck:app",
     "dev": "shopify app dev",
@@ -21,13 +21,13 @@
     "db:push:dev": "prisma db push --schema app/db/schema.prisma",
     "typecheck:engine": "tsc --noEmit",
     "typecheck:app": "react-router typegen && tsc --noEmit -p tsconfig.app.json",
-    "test:app": "node --import tsx --test tests/*.test.ts"
+    "test:app": "node --import tsx --test tests/*.test.ts",
+    "test": "npm run test:schema && npm run test:scoring && npm run test:app"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
     "@prisma/client": "^6.19.0",
     "@react-router/dev": "7.18.2",
-    "@react-router/fs-routes": "7.18.2",
     "@react-router/node": "7.18.2",
     "@react-router/serve": "7.18.2",
     "@shopify/app-bridge-react": "^4.2.4",
@@ -41,7 +41,7 @@
     "react-dom": "^18.3.1",
     "react-router": "7.18.2",
     "vite-tsconfig-paths": "^6.0.4",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@shopify/app-bridge-types": "^0.7.3",
@@ -73,5 +73,10 @@
   },
   "prisma": {
     "schema": "app/db/schema.prisma"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.0"
+    }
   }
 }

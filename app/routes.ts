@@ -1,3 +1,12 @@
-import { flatRoutes } from "@react-router/fs-routes";
+import { index, route, type RouteConfig } from "@react-router/dev/routes";
 
-export default flatRoutes();
+// Explicit routes avoid the filesystem glob dependency and keep auth routes visible in review.
+export default [
+  index("routes/_index/route.tsx"),
+  route("auth/login", "routes/auth.login/route.tsx"),
+  route("auth/*", "routes/auth.$.tsx"),
+  route("app", "routes/app.tsx", [index("routes/app._index.tsx")]),
+  route("preview", "routes/preview.tsx"),
+  route("webhooks/app/uninstalled", "routes/webhooks.app.uninstalled.tsx"),
+  route("webhooks/app/scopes_update", "routes/webhooks.app.scopes_update.tsx"),
+] satisfies RouteConfig;

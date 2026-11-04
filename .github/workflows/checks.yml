@@ -1,0 +1,49 @@
+name: Foundation checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev2-app-foundation]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Tests, types, build and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: file:./ci.db
+      SHOPIFY_API_KEY: ci-placeholder-not-a-real-key
+      SHOPIFY_API_SECRET: ci-placeholder-not-a-real-secret
+      SHOPIFY_APP_URL: http://localhost:3000
+      SCOPES: read_products
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Validate schema and generate client
+        run: |
+          npm run db:validate
+          npm run db:generate
+      - name: Initialize disposable CI database
+        run: |
+          node -e "require('node:fs').closeSync(require('node:fs').openSync('app/db/ci.db', 'a'))"
+          npm run db:push:dev
+      - name: Test engine schemas, scoring and app
+        run: npm test
+      - name: Check engine and app types
+        run: npm run typecheck
+      - name: Build app
+        run: npm run build
+      - name: Check dependency advisories
+        run: npm audit --audit-level=moderate
