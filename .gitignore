@@ -27,3 +27,8 @@ audits/*
 Thumbs.db
 .vscode/
 .idea/
+
+docs
+references
+business
+misc

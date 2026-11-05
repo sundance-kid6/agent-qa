@@ -190,6 +190,16 @@ npm run prisma:studio
 
 *(Note: If you ever make edits to `app/db/schema.prisma`, sync your local database with: `npx prisma db push --schema app/db/schema.prisma`)*
 
+### 5. Automated Verification Test Suites
+Run the shared test suites to verify schemas and scoring calculations:
+```bash
+# Verify Zod schemas, evidence citations, and negative defense tests
+npm run test:schema
+
+# Verify 0-100 readiness scoring algorithm across test products
+npm run test:scoring
+```
+
 ---
 
 ## Team Roles & Parallel Tracks
@@ -207,23 +217,10 @@ npm run prisma:studio
 | Phase | Timeline | Key Deliverables | Status |
 | :--- | :--- | :--- | :--- |
 | **Pre-Day 1: Setup** | Day 0 | Monorepo scaffold, `.env` templates, `package.json`, Git repo synced | 🟢 **Complete** |
-| **Week 1: Foundation** | Days 1–5 | Zod schemas, readiness scoring, Micro-Audit CLI, 20 store outreach test | 🟡 **In Progress (Day 1)** |
+| **Week 1: Foundation** | Days 1–5 | Zod schemas (Done), readiness scoring (Done), Micro-Audit CLI, 20 store outreach test | 🟡 **In Progress (Day 1 Complete)** |
 | **Week 2: Intelligence** | Days 6–10 | 25-item Golden Test Set, Gemini PDF multimodal, Polaris Diff Drawer, 1-Click Undo | ⚪ Scheduled |
 | **Week 3: Live Fire** | Days 11–15 | Live Sprint deliveries 1 & 2, app engine connection, GDPR webhooks, billing API | ⚪ Scheduled |
 | **Week 4: Harden & Ship** | Days 16–20 | Cost optimization ($\le \$0.05$), GraphQL Bulk Operations, pre-submission lint, **App Store Submission** | ⚪ Scheduled |
-
----
-
-## Docker & Containerization Policy
-
-### Do We Need Docker for Day 1?
-**No. Introducing Docker before or during Day 1 is an anti-pattern.**
-
-#### Technical Rationale:
-1. **Local CLI Speed:** In Weeks 1–2, Dev 1 is developing and benchmarking local Node.js CLI scripts (`npm run audit`, `npm run enrich`). Running CLI scripts natively via `tsx` provides sub-second feedback and direct file access. Dockerizing a CLI adds volume mounting overhead, slower rebuilds, and unnecessary friction.
-2. **Shopify CLI & Tunnel Incompatibilities:** Dev 2 runs `shopify app dev`, which automatically provisions local Cloudflare tunnels, handles App Bridge session tokens, and opens local browser sessions into Shopify Admin. Running Shopify CLI inside Docker containers frequently introduces port-binding and WebSocket callback issues on Windows.
-3. **Zero Native OS Dependencies:** Our stack is pure TypeScript (Node v20+) and SQLite via Prisma. It runs identically across Windows, macOS, and Linux without OS-level container isolation.
-4. **When We Will Add Docker:** Dockerization will be introduced in **Week 4** when preparing the production web server for cloud deployment (e.g., Fly.io, Railway, or AWS ECS). A production `Dockerfile` will be added then in under 15 minutes.
 
 ---
 
@@ -232,4 +229,5 @@ npm run prisma:studio
 *This is a living document that is continuously updated as milestones are reached.*
 
 ### Change Log:
+* **2026-11-02 (Day 1):** Implemented Task 2 (`EvidenceSchema`, `VariantOverrideSchema`, `KitchenEquipmentSchema`, `PPESafetySchema`) and Task 3 (`shared/scoring/readiness.ts` 0–100 scoring algorithm). Automated test suites passing 100% (`npm run test:schema`, `npm run test:scoring`).
 * **2026-11-02 (Day 0):** Project repository initialized. Created monorepo directory layout, TypeScript/NodeNext configuration, dependency manifest, `.env` template, and Git synchronization. Established living documentation.
