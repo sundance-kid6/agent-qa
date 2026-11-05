@@ -34,18 +34,40 @@ The parser accepts only a small set of complete numerical statements. It deliber
 
 The named development store `restaurant-ppe-sandbox` was accessible through Shopify Admin. The Policies page showed **No policy set** for refund policy and **No rules set** for default rules. The public sandbox MCP endpoint returned HTTP 200 and offered `ask_business`. Its baseline question/response is saved locally. This does not verify app authentication or Admin API access.
 
-The local app registration is still unlinked (`client_id` empty) and local credentials are placeholders. No usable installed app session was established for this reader.
+## Approved live sandbox test completed
 
-## Prepared next live test, pending approval
+The user approved the registration, sandbox-only read permissions and temporary fixture. The CLI linked **Agent QA Sandbox** (client ID `75fb101e9d0ba3c40950f58a00ef4a2e`) under NeuroHeart AI Labs LLC. Its dev preview auto-granted only `read_products,read_legal_policies` on `restaurant-ppe-sandbox`.
 
-1. Register an Agent QA development app under the existing company organization and configure the official CLI template.
-2. Install only on `restaurant-ppe-sandbox`, requesting read_products and read_legal_policies. Keep secrets server-side and ignored by Git.
-3. Capture the original settings. Temporarily set the written policy to 30 days from delivery and the default rule to 14 days. Read them through the installed app and capture the public answer.
-4. Confirm detection of the conflict without assigning a false whole-answer grade. Record if public answers lag settings or do not update.
-5. Restore original policy/rules and verify the restoration. Retain only the test evidence, not credentials.
+On resuming the browser, the 30-day written policy was already published, with API timestamp `2026-11-05T05:15:58Z`. It was preserved as the current baseline, rather than removed based on the older no-policy observation. Default return rules were still disabled (`returnRules: null`).
 
-The policy editor explicitly says using/saving the policy agrees to Shopify's disclaimer. New app access also requires confirmation. The temporary policy sentence is drafted in the editor but **not saved**. No live policy/rules mismatch or restored-state claim is made until this test actually runs.
+The temporary rule was enabled at 14 days from individual item delivery, with no business-day extension. Shopify Admin confirmed the save. The real Admin GraphQL API, accessed through the official CLI GraphiQL interface, returned the 14-day default and the existing 30-day refund policy. The public `ask_business` answer was:
+
+> The standard return window is 30 days, starting from the date of delivery.
+
+The existing comparator returned **source_conflict**, policyDrift true. This is a real source conflict, not a synthetic fixture. Its strict answer parser declined this particular natural-language phrasing, so `answerClaim` and `answerVsRule` are null. No whole-answer correctness score is claimed.
+
+### Restoration
+
+The temporary rule was disabled and its inactive UI default restored to 30 days. Shopify confirmed the save. The real Admin API then returned `returnRules: null`, timestamp `2026-11-05T05:28:55Z`. The previously published 30-day written policy was left unchanged. No products, customers, orders, billing or production stores were modified.
+
+### Remaining integration issue
+
+The embedded app preview remains blank. The standalone login page responds, the CLI reports its preview ready, and its GraphiQL interface can read the authorized data, but the app's authenticated screen has not loaded and no installed-app Session row was established. Therefore this test proves the live data conflict and comparator, **not** end-to-end embedded UI authentication. That loading/authentication issue remains to be resolved before the UI milestone is complete.
+
+The runtime is isolated outside the repository because archived share packs under `outputs/` contain extra backend configuration files that Shopify CLI otherwise detects. Existing deliverables were preserved.
+
+### Local evidence
+
+`outputs/agent-qa-truth-2026-11-04/` contains:
+
+- `live-fixture-policy-response.json`, `live-fixture-rules-response.json`: actual API data captured from GraphiQL's displayed response.
+- `live-fixture-answer.json`: raw public question and answer.
+- `live-mismatch-proof.json`: normalized actual API evidence and comparator output.
+- `live-restored-rules-response.json`: restoration confirmed by API.
+- API, restored-settings and blank-preview screenshots.
+
+These local evidence files contain no app secret or access token. Browser API-explorer screenshots should be shared only after hiding the local explorer's URL key.
 
 ## Verification
 
-58 software checks passed (3 schema, 3 scoring, 52 app tests including 11 new truth/comparison checks). App/engine type checks, production build and diff checks passed. An approved live installation and saved sandbox settings remain required; a passing local test does not remove those requirements.
+58 software checks passed (3 schema, 3 scoring, 52 app tests including 11 new truth/comparison checks). App/engine type checks, production build and diff checks passed. The live source-conflict test now also passed through CLI GraphiQL and the public Ask endpoint. Embedded UI authentication is still pending; local checks and API success do not prove it.
