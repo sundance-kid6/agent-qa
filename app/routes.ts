@@ -13,8 +13,6 @@ export default [
     index("routes/app._index.tsx"),
     route("agent-qa", "routes/app.agent-qa.tsx"),
   ]),
-  route("preview", "routes/preview.tsx"),
-  route("prototype", "routes/prototype.tsx"),
   route("webhooks/app/uninstalled", "routes/webhooks.app.uninstalled.tsx"),
   route("webhooks/app/scopes_update", "routes/webhooks.app.scopes_update.tsx"),
 ] satisfies RouteConfig;
