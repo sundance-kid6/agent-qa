@@ -8,34 +8,34 @@ generator client {
 }
 
 model Session {
-  id          String    @id
-  shop        String
-  state       String
-  isOnline    Boolean   @default(false)
-  scope       String?
-  expires     DateTime?
-  accessToken String
-  userId      BigInt?
-  firstName   String?
-  lastName    String?
-  email       String?
-  accountOwner Boolean @default(false)
-  locale      String?
-  collaborator Boolean? @default(false)
-  emailVerified Boolean? @default(false)
-  refreshToken String?
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
   refreshTokenExpires DateTime?
 }
 
 model ProductSnapshot {
   id                   String    @id @default(uuid())
-  productId            String    // Shopify Product GID: gid://shopify/Product/123456
+  productId            String // Shopify Product GID: gid://shopify/Product/123456
   shop                 String
   originalTitle        String
   originalBodyHtml     String
-  originalMetafields   String    // JSON string for SQLite compatibility
+  originalMetafields   String // JSON string for SQLite compatibility
   enrichedTitle        String
-  enrichedMetafields   String    // JSON string for SQLite compatibility
+  enrichedMetafields   String // JSON string for SQLite compatibility
   readinessScoreBefore Int
   readinessScoreAfter  Int
   status               String    @default("PENDING") // PENDING, APPLIED, REVERTED
@@ -54,4 +54,73 @@ model BatchAudit {
   averageScore  Int
   criticalGaps  Int
   createdAt     DateTime @default(now())
+}
+
+model QASettings {
+  shop            String    @id
+  installed       Boolean   @default(true)
+  scheduleEnabled Boolean   @default(false)
+  intervalHours   Int       @default(24)
+  nextRunAt       DateTime?
+  activeRunId     String?
+  retentionDays   Int       @default(30)
+  country         String    @default("US")
+  language        String    @default("en")
+  alertsEnabled   Boolean   @default(true)
+  updatedAt       DateTime  @updatedAt
+}
+
+model QARun {
+  id            String     @id @default(uuid())
+  shop          String
+  trigger       String     @default("manual")
+  status        String     @default("queued")
+  createdAt     DateTime   @default(now())
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  leaseToken    String?
+  leaseUntil    DateTime?
+  truthJson     String?
+  finalTruthJson String?
+  discoveryJson String?
+  summaryJson   String?
+  error         String?
+  results       QAResult[]
+
+  @@index([shop, createdAt])
+  @@index([status, createdAt])
+}
+
+model QAResult {
+  id              String    @id @default(uuid())
+  runId           String
+  run             QARun     @relation(fields: [runId], references: [id], onDelete: Cascade)
+  questionId      String
+  question        String
+  answer          String?
+  transport       String
+  verdict         String
+  explanation     String
+  evidenceJson    String
+  rawJson         String
+  elapsedMs       Int
+  reviewedVerdict String?
+  reviewNote      String?
+  reviewedAt      DateTime?
+
+  @@unique([runId, questionId])
+}
+
+model QAAlert {
+  id          String    @id @default(uuid())
+  shop        String
+  runId       String
+  kind        String
+  message     String
+  fingerprint String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([shop, fingerprint])
+  @@index([shop, createdAt])
 }

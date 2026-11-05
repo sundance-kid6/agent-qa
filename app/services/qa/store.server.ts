@@ -1,0 +1,136 @@
+import { randomUUID } from "node:crypto";
+import db from "../../db.server";
+import { installedDomain } from "./client.server";
+export const LEASE_MS = 10 * 60 * 1000;
+export async function settingsFor(shop: string) {
+  installedDomain(shop);
+  return db.qASettings.upsert({
+    where: { shop },
+    create: { shop },
+    update: {},
+  });
+}
+export async function queueRun(shop: string, trigger = "manual") {
+  await settingsFor(shop);
+  await recoverInterrupted(new Date(), shop);
+  return db.$transaction(async (tx) => {
+    const current = await tx.qASettings.findUniqueOrThrow({ where: { shop } });
+    if (!current.installed) throw new Error("App is uninstalled.");
+    if (current.activeRunId) {
+      const run = await tx.qARun.findFirst({
+        where: { id: current.activeRunId, shop },
+      });
+      if (run && ["queued", "running"].includes(run.status)) return run;
+    }
+    const id = randomUUID();
+    const slot = await tx.qASettings.updateMany({
+      where: { shop, activeRunId: current.activeRunId },
+      data: { activeRunId: id },
+    });
+    if (!slot.count)
+      throw new Error("Another run was queued. Refresh the dashboard.");
+    return tx.qARun.create({ data: { id, shop, trigger } });
+  });
+}
+export async function recoverInterrupted(now = new Date(), shop?: string) {
+  const stale = await db.qARun.findMany({
+    where: {
+      ...(shop ? { shop } : {}),
+      status: "running",
+      leaseUntil: { lt: now },
+    },
+  });
+  for (const run of stale)
+    await db.$transaction(async (tx) => {
+      const changed = await tx.qARun.updateMany({
+        where: { id: run.id, status: "running", leaseUntil: { lt: now } },
+        data: {
+          status: "error",
+          error:
+            "Worker interrupted. Previously sent questions were not automatically repeated.",
+          finishedAt: now,
+          leaseToken: null,
+          leaseUntil: null,
+        },
+      });
+      if (changed.count)
+        await tx.qASettings.updateMany({
+          where: { shop: run.shop, activeRunId: run.id },
+          data: { activeRunId: null },
+        });
+    });
+}
+export async function claimRun(id: string) {
+  const token = randomUUID(),
+    now = new Date();
+  const claimed = await db.qARun.updateMany({
+    where: { id, status: "queued" },
+    data: {
+      status: "running",
+      startedAt: now,
+      leaseToken: token,
+      leaseUntil: new Date(+now + LEASE_MS),
+    },
+  });
+  return claimed.count ? token : null;
+}
+export async function ownsRun(id: string, shop: string, token: string) {
+  const [run, settings] = await Promise.all([
+    db.qARun.findFirst({
+      where: { id, shop, status: "running", leaseToken: token },
+    }),
+    db.qASettings.findUnique({ where: { shop } }),
+  ]);
+  return !!run && !!settings?.installed;
+}
+export async function readDashboard(shop: string) {
+  const settings = await settingsFor(shop);
+  const cutoff = new Date(
+    Date.now() - Math.min(30, Math.max(1, settings.retentionDays)) * 86400000,
+  );
+  await db.qARun.deleteMany({
+    where: {
+      shop,
+      status: { in: ["complete", "error"] },
+      createdAt: { lt: cutoff },
+    },
+  });
+  await db.qAAlert.deleteMany({ where: { shop, createdAt: { lt: cutoff } } });
+  const [runs, alerts] = await Promise.all([
+    db.qARun.findMany({
+      where: { shop },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      include: { results: { orderBy: { questionId: "asc" } } },
+    }),
+    db.qAAlert.findMany({
+      where: { shop, readAt: null },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+  ]);
+  return { settings, runs, alerts };
+}
+export async function disableShop(shop: string, erase = false) {
+  await db.$transaction(async (tx) => {
+    // Prevent an in-flight worker from recreating erased records.
+    await tx.qASettings.upsert({
+      where: { shop },
+      create: { shop, installed: false },
+      update: {
+        installed: false,
+        scheduleEnabled: false,
+        nextRunAt: null,
+        activeRunId: null,
+      },
+    });
+    await tx.qARun.deleteMany({ where: { shop } });
+    await tx.qAAlert.deleteMany({ where: { shop } });
+    await tx.session.deleteMany({ where: { shop } });
+    if (erase) {
+      await tx.productSnapshot.deleteMany({ where: { shop } });
+      await tx.batchAudit.deleteMany({ where: { shop } });
+      await tx.qASettings.deleteMany({ where: { shop } });
+    }
+  });
+}

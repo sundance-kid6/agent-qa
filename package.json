@@ -23,7 +23,11 @@
     "typecheck:app": "react-router typegen && tsc --noEmit -p tsconfig.app.json",
     "test:app": "node --import tsx --test tests/*.test.ts",
     "test": "npm run test:schema && npm run test:scoring && npm run test:app",
-    "demo:catalog": "node --import tsx scripts/demo-catalog.ts"
+    "demo:catalog": "node --import tsx scripts/demo-catalog.ts",
+    "qa:reference": "node --import tsx scripts/evaluate-qa-reference.ts",
+    "qa:evaluate-reviewed": "node --import tsx scripts/evaluate-qa-reviewed.ts",
+    "db:generate:production": "prisma generate --schema app/db/postgres/schema.prisma",
+    "db:migrate:production": "prisma migrate deploy --schema app/db/postgres/schema.prisma"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",

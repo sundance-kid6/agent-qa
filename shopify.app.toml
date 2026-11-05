@@ -23,3 +23,12 @@ uri = "/webhooks/app/uninstalled"
 [[webhooks.subscriptions]]
 topics = ["app/scopes_update"]
 uri = "/webhooks/app/scopes_update"
+
+# Register these subscriptions with Shopify before public distribution.
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+uri = "/webhooks/compliance"
+
+[[webhooks.subscriptions]]
+topics = ["shop/update"]
+uri = "/webhooks/qa/change"

@@ -1,0 +1,317 @@
+import { createHash } from "node:crypto";
+import db from "../../db.server";
+import {
+  readReturnsTruth,
+  type TruthAdmin,
+  type ReturnsTruth,
+} from "../returns-truth.server";
+import {
+  gradePolicyAnswer,
+  summarize,
+  truthFingerprint,
+  type Grade,
+} from "./grader";
+import { ask, discover, questions, pause, type Probe } from "./client.server";
+import { billingState } from "./billing.server";
+import {
+  claimRun,
+  ownsRun,
+  LEASE_MS,
+  recoverInterrupted,
+  queueRun,
+} from "./store.server";
+export type RunDeps = {
+  adminFor: (shop: string) => Promise<TruthAdmin>;
+  ask?: typeof ask;
+  discover?: typeof discover;
+  pause?: typeof pause;
+};
+const fingerprint = (s: string) => createHash("sha256").update(s).digest("hex");
+export async function executeRun(id: string, deps: RunDeps) {
+  const token = await claimRun(id);
+  if (!token) return;
+  const run = await db.qARun.findUniqueOrThrow({ where: { id } });
+  try {
+    if (!(await ownsRun(id, run.shop, token))) return;
+    const admin = await deps.adminFor(run.shop);
+    const billing = await billingState(admin);
+    if (!billing.allowed) throw new Error("Paid features are not configured.");
+    const truth = await readReturnsTruth(admin);
+    if (truth.shop && truth.shop !== run.shop)
+      throw new Error("Truth snapshot belongs to a different store.");
+    const discovery = await (deps.discover ?? discover)(run.shop);
+    await db.qARun.updateMany({
+      where: { id, leaseToken: token },
+      data: {
+        truthJson: JSON.stringify(truth),
+        discoveryJson: JSON.stringify(discovery.raw),
+      },
+    });
+    const settings = await db.qASettings.findUniqueOrThrow({
+      where: { shop: run.shop },
+    });
+    const context = { country: settings.country, language: settings.language };
+    const qs = questions.map((q) =>
+      q.id === "shipping"
+        ? {
+            ...q,
+            query: `What does standard shipping to ${context.country} cost, and what delivery estimate can you provide without a full address or basket? State if more details are needed.`,
+          }
+        : q.id === "used-items"
+          ? { ...q, query: "Can used items be returned?" }
+          : q,
+    );
+    const grades: Grade[] = [];
+    let stop = !discovery.available;
+    for (const q of qs) {
+      if (!(await ownsRun(id, run.shop, token))) return;
+      const probe: Probe = stop
+        ? {
+            status: "skipped",
+            answer: null,
+            raw: {
+              reason: "Endpoint unavailable or rate limited; no request sent.",
+            },
+            elapsedMs: 0,
+            rateLimited: false,
+          }
+        : await (deps.ask ?? ask)(run.shop, q.query, context);
+      const grade = gradePolicyAnswer(q.id, probe.answer, probe.status, truth);
+      grades.push(grade);
+      if (!(await ownsRun(id, run.shop, token))) return;
+      await db.qAResult.create({
+        data: {
+          runId: id,
+          questionId: q.id,
+          question: q.query,
+          answer: probe.answer,
+          transport: probe.status,
+          verdict: grade.verdict,
+          explanation: grade.explanation,
+          evidenceJson: JSON.stringify(grade.evidence),
+          rawJson: JSON.stringify(probe.raw),
+          elapsedMs: probe.elapsedMs,
+        },
+      });
+      await db.qARun.updateMany({
+        where: { id, leaseToken: token },
+        data: { leaseUntil: new Date(Date.now() + LEASE_MS) },
+      });
+      stop = stop || probe.rateLimited;
+      if (!stop) await (deps.pause ?? pause)(1100);
+    }
+    const finalTruth = await readReturnsTruth(admin);
+    const stable = truthFingerprint(truth) === truthFingerprint(finalTruth);
+    if (!stable) {
+      for (let i = 0; i < grades.length; i++) {
+        if (
+          ["endpoint_error", "skipped", "missing"].includes(grades[i].verdict)
+        )
+          continue;
+        grades[i] = {
+          ...grades[i],
+          verdict: "needs_review",
+          explanation:
+            "Store settings changed or became unavailable while this run was in progress. Compare both snapshots and rerun once stable.",
+        };
+        await db.qAResult.updateMany({
+          where: { runId: id, questionId: qs[i].id },
+          data: {
+            verdict: grades[i].verdict,
+            explanation: grades[i].explanation,
+          },
+        });
+      }
+    }
+    const summary = { ...summarize(grades), stable };
+    const previous = await db.qARun.findFirst({
+      where: { shop: run.shop, status: "complete", id: { not: id } },
+      orderBy: { createdAt: "desc" },
+      include: { results: true },
+    });
+    await db.$transaction(async (tx) => {
+      const settings = await tx.qASettings.findUnique({
+        where: { shop: run.shop },
+      });
+      if (!settings?.installed) return;
+      const done = await tx.qARun.updateMany({
+        where: { id, leaseToken: token, status: "running" },
+        data: {
+          status: "complete",
+          summaryJson: JSON.stringify(summary),
+          finalTruthJson: JSON.stringify(finalTruth),
+          finishedAt: new Date(),
+          leaseToken: null,
+          leaseUntil: null,
+        },
+      });
+      if (!done.count) return;
+      await tx.qASettings.updateMany({
+        where: { shop: run.shop, activeRunId: id },
+        data: { activeRunId: null },
+      });
+      const alerts: { kind: string; message: string; key: string }[] = [];
+      if (!stable)
+        alerts.push({
+          kind: "settings_changed_during_run",
+          message:
+            "Settings changed while the check was running. Affected answers need review; no automatic pass or mismatch is claimed.",
+          key: "unstable:" + id,
+        });
+      if (
+        previous?.truthJson &&
+        truthFingerprint(JSON.parse(previous.truthJson) as ReturnsTruth) !==
+          truthFingerprint(truth)
+      )
+        alerts.push({
+          kind: "settings_changed",
+          message:
+            "The policy or structured return settings changed since the previous completed run.",
+          key:
+            "truth:" + previous.id + ":" + fingerprint(truthFingerprint(truth)),
+        });
+      const oldSummary = previous?.summaryJson
+        ? JSON.parse(previous.summaryJson)
+        : null;
+      const gradedIds = grades
+        .map((g, i) =>
+          ["correct", "wrong", "missing", "off_topic"].includes(g.verdict)
+            ? qs[i].id
+            : null,
+        )
+        .filter(Boolean)
+        .sort()
+        .join(",");
+      const oldGradedIds = previous?.results
+        .filter((r) =>
+          ["correct", "wrong", "missing", "off_topic"].includes(r.verdict),
+        )
+        .map((r) => r.questionId)
+        .sort()
+        .join(",");
+      if (
+        summary.score !== null &&
+        oldSummary?.score !== null &&
+        oldSummary?.score !== undefined &&
+        gradedIds === oldGradedIds &&
+        summary.score < oldSummary.score
+      )
+        alerts.push({
+          kind: "score_drop",
+          message:
+            "The supported-fact score fell on the same set of graded questions.",
+          key: "score:" + previous!.id + ":" + summary.score,
+        });
+      for (let i = 0; i < grades.length; i++)
+        if (
+          ["wrong", "source_conflict"].includes(grades[i].verdict) &&
+          !previous?.results.some(
+            (r) => r.questionId === qs[i].id && r.verdict === grades[i].verdict,
+          )
+        )
+          alerts.push({
+            kind: grades[i].verdict,
+            message: qs[i].query + " " + grades[i].explanation,
+            key:
+              qs[i].id +
+              ":" +
+              grades[i].verdict +
+              ":" +
+              fingerprint(truthFingerprint(truth)) +
+              ":" +
+              (previous?.id ?? "first"),
+          });
+      if (settings.alertsEnabled)
+        for (const alert of alerts)
+          await tx.qAAlert.upsert({
+            where: {
+              shop_fingerprint: { shop: run.shop, fingerprint: alert.key },
+            },
+            create: {
+              shop: run.shop,
+              runId: id,
+              kind: alert.kind,
+              message: alert.message,
+              fingerprint: alert.key,
+            },
+            update: {},
+          });
+    });
+  } catch {
+    await db.qARun.updateMany({
+      where: { id, leaseToken: token },
+      data: {
+        status: "error",
+        error:
+          "The run could not finish. Verify app permissions, profile configuration and endpoint availability; partial results are retained.",
+        finishedAt: new Date(),
+        leaseToken: null,
+        leaseUntil: null,
+      },
+    });
+    await db.qASettings.updateMany({
+      where: { shop: run.shop, activeRunId: id },
+      data: { activeRunId: null },
+    });
+  }
+}
+export async function queueDue(now = new Date()) {
+  await recoverInterrupted(now);
+  const due = await db.qASettings.findMany({
+    where: {
+      installed: true,
+      scheduleEnabled: true,
+      nextRunAt: { lte: now },
+      activeRunId: null,
+    },
+    take: 20,
+  });
+  for (const setting of due) {
+    const claimed = await db.qASettings.updateMany({
+      where: {
+        shop: setting.shop,
+        nextRunAt: setting.nextRunAt,
+        scheduleEnabled: true,
+      },
+      data: { nextRunAt: new Date(+now + setting.intervalHours * 3600000) },
+    });
+    if (claimed.count) await queueRun(setting.shop, "schedule");
+  }
+  // Expired history is removed by a worker, including associated question rows.
+  for (const s of await db.qASettings.findMany()) {
+    const before = new Date(
+      +now - Math.min(30, Math.max(1, s.retentionDays)) * 86400000,
+    );
+    await db.qARun.deleteMany({
+      where: {
+        shop: s.shop,
+        status: { in: ["complete", "error"] },
+        createdAt: { lt: before },
+      },
+    });
+    await db.qAAlert.deleteMany({
+      where: { shop: s.shop, createdAt: { lt: before } },
+    });
+  }
+}
+declare global {
+  var qaDraining: Promise<void> | undefined;
+}
+export function drainQueue(deps: RunDeps) {
+  if (global.qaDraining) return global.qaDraining;
+  global.qaDraining = (async () => {
+    try {
+      for (let n = 0; n < 20; n++) {
+        const next = await db.qARun.findFirst({
+          where: { status: "queued" },
+          orderBy: { createdAt: "asc" },
+        });
+        if (!next) break;
+        await executeRun(next.id, deps);
+      }
+    } finally {
+      global.qaDraining = undefined;
+    }
+  })();
+  return global.qaDraining;
+}

@@ -46,6 +46,19 @@ export default defineConfig({
     fs: {
       // See https://vitejs.dev/config/server-options.html#server-fs-allow for more information
       allow: ["app", "node_modules"],
+      // A public development tunnel must never expose session databases,
+      // environment files, keys or local database backups through /@fs/.
+      deny: [
+        "**/.env",
+        "**/.env.*",
+        "**/*.db",
+        "**/*.db-journal",
+        "**/*.sqlite",
+        "**/*.sqlite-journal",
+        "**/.backups/**",
+        "**/*.{crt,pem,key}",
+        "**/.git/**",
+      ],
     },
   },
   plugins: [

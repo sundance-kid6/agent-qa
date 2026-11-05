@@ -2,6 +2,8 @@
 
 4 November 2026, America/Chicago. Separate work from the equipment extraction prototype.
 
+> Historical first-experiment report. The 5 November dashboard implementation supersedes the remaining-work list below: see [current dashboard status](DASHBOARD-2026-11-05.md) and [release checklist](RELEASE-CHECKLIST.md).
+
 ## Implemented
 
 - A standalone Node policy client and six buyer-question templates, without a model API or app-screen dependency.

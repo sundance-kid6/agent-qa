@@ -29,3 +29,9 @@ test('plain answer remains unverified, unavailable and missing stay distinct',()
 test('unsupported RPC methods are refused before any network request',async()=>{
  await assert.rejects(()=>rpc('example.com','create_checkout',{}, {fetchImpl:()=>{throw new Error('must not fetch');}}),/Only read-only/);
 });
+test('explicit buyer context is sent without altering the authenticated host',async()=>{
+ let sent:any;
+ await rpc('example.com','tools/call',{query:'Shipping?'},{country:'CA',language:'fr',fetchImpl:async(url:any,opts:any)=>{sent={url,body:JSON.parse(opts.body)};return new Response('{"result":{}}');}});
+ assert.deepEqual(sent.body.params.arguments.ask.context,{address_country:'CA',language:'fr'});
+ await assert.rejects(()=>rpc('example.com','tools/call',{query:'x'},{country:'US/path'}),/two-letter/);
+});

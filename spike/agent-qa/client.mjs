@@ -18,10 +18,11 @@ export function parseResponse(text) {
   for (const event of events.reverse()) { try { const obj=JSON.parse(event); if ('result' in obj || 'error' in obj) return obj; } catch {} }
   throw new Error('Response is neither JSON nor a JSON-RPC SSE result.');
 }
-export async function rpc(domain, method, args, { profile=DEFAULT_PROFILE, fetchImpl=fetch, timeoutMs=20000 }={}) {
+export async function rpc(domain, method, args, { profile=DEFAULT_PROFILE, fetchImpl=fetch, timeoutMs=20000, country='US', language='en' }={}) {
   if (!['tools/list', 'tools/call'].includes(method)) throw new Error('Only read-only tool discovery and policy questions are supported.');
+  if(!/^[A-Z]{2}$/.test(country)||!/^[a-z]{2}$/.test(language))throw new Error('Use two-letter country and language codes.');
   const host=storeDomain(domain);
-  const body={jsonrpc:'2.0',id:1,method,params:method==='tools/list'?{arguments:{meta:{'ucp-agent':{profile}}}}:{name:'ask_business',arguments:{meta:{'ucp-agent':{profile}},ask:{query:args.query,context:{address_country:'US',language:'en'}}}}};
+  const body={jsonrpc:'2.0',id:1,method,params:method==='tools/list'?{arguments:{meta:{'ucp-agent':{profile}}}}:{name:'ask_business',arguments:{meta:{'ucp-agent':{profile}},ask:{query:args.query,context:{address_country:country,language}}}}};
   const start=performance.now();
   try {
     const response=await fetchImpl(`https://${host}/api/ucp/mcp`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream'},body:JSON.stringify(body),signal:AbortSignal.timeout(timeoutMs),redirect:'error'});

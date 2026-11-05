@@ -1,3 +1,4 @@
+import "dotenv/config";
 import "@shopify/shopify-app-react-router/adapters/node";
 import {
   ApiVersion,
@@ -6,6 +7,7 @@ import {
 } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
+import { startQAScheduler } from "./services/qa/scheduler.server";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -32,3 +34,7 @@ export const unauthenticated = shopify.unauthenticated;
 export const login = shopify.login;
 export const registerWebhooks = shopify.registerWebhooks;
 export const sessionStorage = shopify.sessionStorage;
+
+startQAScheduler({
+  adminFor: async (shop) => (await unauthenticated.admin(shop)).admin,
+});
