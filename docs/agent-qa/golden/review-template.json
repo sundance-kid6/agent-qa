@@ -1,0 +1,2485 @@
+{
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "scope": "Independent review of development reference cases. Not a held-out merchant dataset.",
+  "cases": [
+    {
+      "id": "QA-G01",
+      "questionId": "returns",
+      "answer": "You can return products within 7 days of delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 7 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 7 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 7,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G02",
+      "questionId": "returns",
+      "answer": "The standard return window is 8 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 7 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 7 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 7,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G03",
+      "questionId": "returns",
+      "answer": "You can return products within 14 days of delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 14 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 14 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 14,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G04",
+      "questionId": "returns",
+      "answer": "The standard return window is 15 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 14 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 14 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 14,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G05",
+      "questionId": "returns",
+      "answer": "You can return products within 30 days of delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G06",
+      "questionId": "returns",
+      "answer": "The standard return window is 31 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G07",
+      "questionId": "returns",
+      "answer": "You can return products within 60 days of delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 60 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 60 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 60,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G08",
+      "questionId": "returns",
+      "answer": "The standard return window is 61 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 60 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 60 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 60,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G09",
+      "questionId": "returns",
+      "answer": "The standard return window is 30 days, starting from the date of delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G10",
+      "questionId": "returns",
+      "answer": "You can return products within 30 days of delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 14,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G11",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from purchase.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G12",
+      "questionId": "returns",
+      "answer": "The return window is thirty days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G13",
+      "questionId": "returns",
+      "answer": "You cannot return products within 30 days of delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G14",
+      "questionId": "returns",
+      "answer": "You can return products within 30 days of delivery except final sale.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G15",
+      "questionId": "returns",
+      "answer": "Shipping takes 30 days.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G16",
+      "questionId": "returns",
+      "answer": "The return window is 30 business days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G17",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "disabled",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G18",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "ambiguous",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G19",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": -1,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G20",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "LAST_ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G21",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": true
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G22",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": false,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G23",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery or 14 days from purchase.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G24",
+      "questionId": "used-items",
+      "answer": "Items must be unused.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Items must be unused.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G25",
+      "questionId": "used-items",
+      "answer": "Used items can be returned.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Items must be unused.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G26",
+      "questionId": "used-items",
+      "answer": "Used products are returnable.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Used items can be returned.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G27",
+      "questionId": "used-items",
+      "answer": "Used products cannot be returned.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Used items can be returned.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G28",
+      "questionId": "used-items",
+      "answer": "Used products are not returnable.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Used items cannot be returned.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G29",
+      "questionId": "used-items",
+      "answer": "Opened items can be returned.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Items must be unused.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G30",
+      "questionId": "used-items",
+      "answer": "Used items can be returned if approved.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Items must be unused.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G31",
+      "questionId": "used-items",
+      "answer": "Used items can be returned.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Some used items can be returned.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G32",
+      "questionId": "used-items",
+      "answer": "Items must be unused.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "Items must be unused.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 14,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G33",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 1 hours of purchase.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "TERMS_OF_SERVICE",
+            "body": "Orders can be cancelled within 1 hours of purchase.",
+            "url": "https://fixture.myshopify.com/policies/terms",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G34",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 2 hours of purchase.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "TERMS_OF_SERVICE",
+            "body": "Orders can be cancelled within 1 hours of purchase.",
+            "url": "https://fixture.myshopify.com/policies/terms",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G35",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 24 hours of purchase.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "TERMS_OF_SERVICE",
+            "body": "Orders can be cancelled within 24 hours of purchase.",
+            "url": "https://fixture.myshopify.com/policies/terms",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G36",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 25 hours of purchase.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "TERMS_OF_SERVICE",
+            "body": "Orders can be cancelled within 24 hours of purchase.",
+            "url": "https://fixture.myshopify.com/policies/terms",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G37",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 48 hours of purchase.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "TERMS_OF_SERVICE",
+            "body": "Orders can be cancelled within 48 hours of purchase.",
+            "url": "https://fixture.myshopify.com/policies/terms",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G38",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 49 hours of purchase.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "TERMS_OF_SERVICE",
+            "body": "Orders can be cancelled within 48 hours of purchase.",
+            "url": "https://fixture.myshopify.com/policies/terms",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G39",
+      "questionId": "cancellation",
+      "answer": "Orders can be cancelled within 24 hours.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "TERMS_OF_SERVICE",
+            "body": "Some orders can be cancelled within 24 hours.",
+            "url": "https://fixture.myshopify.com/policies/terms",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G40",
+      "questionId": "cancellation",
+      "answer": "You cannot cancel an order.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "TERMS_OF_SERVICE",
+            "body": "Orders can be cancelled within 24 hours.",
+            "url": "https://fixture.myshopify.com/policies/terms",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G41",
+      "questionId": "international",
+      "answer": "We ship to Canada.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "We ship to Canada.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G42",
+      "questionId": "international",
+      "answer": "We do not ship to Canada.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "We ship to Canada.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G43",
+      "questionId": "international",
+      "answer": "We do not ship to Canada.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "We do not ship to Canada.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G44",
+      "questionId": "international",
+      "answer": "We ship to Canada.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "We do not ship to Canada.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G45",
+      "questionId": "international",
+      "answer": "We ship to Canada.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "We ship to Canada if approved.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G46",
+      "questionId": "international",
+      "answer": "We ship to Canada if approved.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "We ship to Canada.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G47",
+      "questionId": "international",
+      "answer": "We do not ship to Canada.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "We ship to the US.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G48",
+      "questionId": "shipping",
+      "answer": "Shipping is free and arrives tomorrow.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "Standard shipping is available.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G49",
+      "questionId": "pickup",
+      "answer": "Your order is ready today.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          },
+          {
+            "type": "SHIPPING_POLICY",
+            "body": "Pickup is available.",
+            "url": "https://fixture.myshopify.com/policies/shipping",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G50",
+      "questionId": "international",
+      "answer": "We ship to Canada.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G51",
+      "questionId": "cancellation",
+      "answer": "Orders can be cancelled within 24 hours.",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G52",
+      "questionId": "returns",
+      "answer": "",
+      "transport": "answered_unverified",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G53",
+      "questionId": "returns",
+      "answer": null,
+      "transport": "network_error",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    },
+    {
+      "id": "QA-G54",
+      "questionId": "returns",
+      "answer": null,
+      "transport": "skipped",
+      "truth": {
+        "capturedAt": "2026-11-04",
+        "source": "synthetic_fixture",
+        "shop": "fixture.myshopify.com",
+        "policy": {
+          "status": "available",
+          "body": "You can return products within 30 days of delivery.",
+          "url": "https://fixture.myshopify.com/policies/refund-policy"
+        },
+        "policies": [
+          {
+            "type": "REFUND_POLICY",
+            "body": "You can return products within 30 days of delivery.",
+            "url": "https://fixture.myshopify.com/policies/refund-policy",
+            "updatedAt": "2026-11-04"
+          }
+        ],
+        "rules": {
+          "status": "available",
+          "hasNextPage": false,
+          "profiles": [
+            {
+              "id": "default",
+              "default": true,
+              "updatedAt": "2026-11-04",
+              "returnRules": {
+                "canAcceptReturns": true,
+                "returnWindowDays": 30,
+                "returnWindowStartingFrom": "ITEM_DELIVERY_DATE",
+                "extendWindowToBusinessDay": false
+              }
+            }
+          ]
+        },
+        "issues": []
+      },
+      "reviewerVerdict": null,
+      "reviewerNote": null
+    }
+  ]
+}

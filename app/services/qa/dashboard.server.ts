@@ -1,0 +1,152 @@
+import { z } from "zod";
+import db from "../../db.server";
+import { authenticate, unauthenticated } from "../../shopify.server";
+import { readDashboard, queueRun, recoverInterrupted } from "./store.server";
+import { drainQueue } from "./runner.server";
+import { billingState, proposedPlans } from "./billing.server";
+export const workerDeps = {
+  adminFor: async (shop: string) => (await unauthenticated.admin(shop)).admin,
+};
+export function kickWorker() {
+  void drainQueue(workerDeps).catch(() =>
+    console.error("Agent QA worker failed; queued runs remain recoverable."),
+  );
+}
+export async function loadDashboard(request: Request) {
+  const { session, admin } = await authenticate.admin(request);
+  const prior = await db.qASettings.findUnique({
+    where: { shop: session.shop },
+  });
+  if (prior && !prior.installed) {
+    const response = await admin.graphql(
+      "#graphql\nquery AgentQAInstallation { currentAppInstallation { id } }",
+    );
+    const body = (await response.json()) as {
+      data?: { currentAppInstallation?: { id: string } };
+      errors?: unknown[];
+    };
+    if (
+      !response.ok ||
+      body.errors?.length ||
+      !body.data?.currentAppInstallation?.id
+    )
+      throw new Response("Reinstall the app to continue.", { status: 403 });
+    await db.qASettings.update({
+      where: { shop: session.shop },
+      data: { installed: true },
+    });
+  }
+  await recoverInterrupted(new Date(), session.shop);
+  const data = await readDashboard(session.shop);
+  return {
+    ...data,
+    billing: await billingState(admin),
+    plans: proposedPlans,
+    schedulerEnabled: process.env.QA_SCHEDULER_ENABLED === "1",
+  };
+}
+export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;
+const settingsInput = z.object({
+  intervalHours: z.coerce
+    .number()
+    .int()
+    .refine((v) => [24, 168].includes(v)),
+  retentionDays: z.coerce.number().int().min(1).max(30),
+  country: z.string().regex(/^[A-Z]{2}$/),
+  language: z.string().regex(/^[a-z]{2}$/),
+});
+const reviewVerdicts = z.enum([
+  "correct",
+  "wrong",
+  "missing",
+  "off_topic",
+  "needs_review",
+  "truth_unavailable",
+  "source_conflict",
+]);
+export async function dashboardAction(request: Request) {
+  const { session, admin } = await authenticate.admin(request),
+    shop = session.shop;
+  const form = await request.formData(),
+    intent = String(form.get("intent") ?? "run");
+  try {
+    if (intent === "run") {
+      const billing = await billingState(admin);
+      if (!billing.allowed) return { error: billing.reason, message: null };
+      const run = await queueRun(shop);
+      kickWorker();
+      return {
+        error: null,
+        message:
+          "Run queued. You can leave this screen; results are saved as they arrive.",
+        runId: run.id,
+      };
+    }
+    if (intent === "settings") {
+      const parsed = settingsInput.parse({
+        intervalHours: form.get("intervalHours"),
+        retentionDays: form.get("retentionDays"),
+        country: String(form.get("country") ?? "").toUpperCase(),
+        language: form.get("language"),
+      });
+      const scheduleEnabled = form.get("scheduleEnabled") === "on";
+      await db.qASettings.update({
+        where: { shop },
+        data: {
+          ...parsed,
+          scheduleEnabled,
+          alertsEnabled: form.get("alertsEnabled") === "on",
+          nextRunAt: scheduleEnabled
+            ? new Date(Date.now() + parsed.intervalHours * 3600000)
+            : null,
+        },
+      });
+      return {
+        error: null,
+        message:
+          "Preferences saved. Scheduled runs require the hosted worker to be running.",
+      };
+    }
+    if (intent === "review") {
+      const resultId = String(form.get("resultId") ?? ""),
+        verdict = reviewVerdicts.parse(form.get("verdict")),
+        note = String(form.get("note") ?? "").trim();
+      if (note.length < 5 || note.length > 1000)
+        throw new Error("Add a review note of 5–1,000 characters.");
+      const result = await db.qAResult.findFirst({
+        where: { id: resultId, run: { shop } },
+      });
+      if (!result) throw new Error("Result not found.");
+      await db.qAResult.updateMany({
+        where: { id: result.id, run: { shop } },
+        data: {
+          reviewedVerdict: verdict,
+          reviewNote: note,
+          reviewedAt: new Date(),
+        },
+      });
+      return {
+        error: null,
+        message: "Human review saved separately from the automated verdict.",
+      };
+    }
+    if (intent === "dismiss") {
+      await db.qAAlert.updateMany({
+        where: { shop, id: String(form.get("alertId") ?? "") },
+        data: { readAt: new Date() },
+      });
+      return { error: null, message: "Alert marked read." };
+    }
+    return { error: "Unknown action.", message: null };
+  } catch (error) {
+    return {
+      error:
+        error instanceof z.ZodError
+          ? "Check the submitted values."
+          : error instanceof Error
+            ? error.message
+            : "The action could not be completed.",
+      message: null,
+    };
+  }
+}

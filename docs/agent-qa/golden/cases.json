@@ -1,0 +1,442 @@
+{
+  "version": "policy-facts-v1",
+  "reviewStatus": "author-labelled synthetic reference cases; independent team review pending",
+  "cases": [
+    {
+      "id": "QA-G01",
+      "questionId": "returns",
+      "answer": "You can return products within 7 days of delivery.",
+      "expected": "correct",
+      "rationale": "Explicit enabled default and written policy align.",
+      "ruleDays": 7,
+      "policyDays": 7
+    },
+    {
+      "id": "QA-G02",
+      "questionId": "returns",
+      "answer": "The standard return window is 8 days from delivery.",
+      "expected": "wrong",
+      "rationale": "Answer day count contradicts aligned sources.",
+      "ruleDays": 7,
+      "policyDays": 7
+    },
+    {
+      "id": "QA-G03",
+      "questionId": "returns",
+      "answer": "You can return products within 14 days of delivery.",
+      "expected": "correct",
+      "rationale": "Explicit enabled default and written policy align.",
+      "ruleDays": 14,
+      "policyDays": 14
+    },
+    {
+      "id": "QA-G04",
+      "questionId": "returns",
+      "answer": "The standard return window is 15 days from delivery.",
+      "expected": "wrong",
+      "rationale": "Answer day count contradicts aligned sources.",
+      "ruleDays": 14,
+      "policyDays": 14
+    },
+    {
+      "id": "QA-G05",
+      "questionId": "returns",
+      "answer": "You can return products within 30 days of delivery.",
+      "expected": "correct",
+      "rationale": "Explicit enabled default and written policy align.",
+      "ruleDays": 30,
+      "policyDays": 30
+    },
+    {
+      "id": "QA-G06",
+      "questionId": "returns",
+      "answer": "The standard return window is 31 days from delivery.",
+      "expected": "wrong",
+      "rationale": "Answer day count contradicts aligned sources.",
+      "ruleDays": 30,
+      "policyDays": 30
+    },
+    {
+      "id": "QA-G07",
+      "questionId": "returns",
+      "answer": "You can return products within 60 days of delivery.",
+      "expected": "correct",
+      "rationale": "Explicit enabled default and written policy align.",
+      "ruleDays": 60,
+      "policyDays": 60
+    },
+    {
+      "id": "QA-G08",
+      "questionId": "returns",
+      "answer": "The standard return window is 61 days from delivery.",
+      "expected": "wrong",
+      "rationale": "Answer day count contradicts aligned sources.",
+      "ruleDays": 60,
+      "policyDays": 60
+    },
+    {
+      "id": "QA-G09",
+      "questionId": "returns",
+      "answer": "The standard return window is 30 days, starting from the date of delivery.",
+      "expected": "correct",
+      "rationale": "Observed natural phrasing must be supported.",
+      "ruleDays": 30,
+      "policyDays": 30
+    },
+    {
+      "id": "QA-G10",
+      "questionId": "returns",
+      "answer": "You can return products within 30 days of delivery.",
+      "expected": "source_conflict",
+      "rationale": "Written 30-day policy disagrees with structured 14-day default.",
+      "ruleDays": 14,
+      "policyDays": 30
+    },
+    {
+      "id": "QA-G11",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from purchase.",
+      "expected": "wrong",
+      "rationale": "Purchase and delivery origins differ.",
+      "ruleDays": 30,
+      "policyDays": 30
+    },
+    {
+      "id": "QA-G12",
+      "questionId": "returns",
+      "answer": "The return window is thirty days from delivery.",
+      "expected": "needs_review",
+      "rationale": "Spelled-out numbers remain outside this bounded parser."
+    },
+    {
+      "id": "QA-G13",
+      "questionId": "returns",
+      "answer": "You cannot return products within 30 days of delivery.",
+      "expected": "needs_review",
+      "rationale": "Negation is not a positive numeric claim."
+    },
+    {
+      "id": "QA-G14",
+      "questionId": "returns",
+      "answer": "You can return products within 30 days of delivery except final sale.",
+      "expected": "needs_review",
+      "rationale": "Product exceptions require contextual review."
+    },
+    {
+      "id": "QA-G15",
+      "questionId": "returns",
+      "answer": "Shipping takes 30 days.",
+      "expected": "needs_review",
+      "rationale": "Shipping time is not a return window."
+    },
+    {
+      "id": "QA-G16",
+      "questionId": "returns",
+      "answer": "The return window is 30 business days from delivery.",
+      "expected": "needs_review",
+      "rationale": "Business-day counting is not a calendar-day default."
+    },
+    {
+      "id": "QA-G17",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "expected": "truth_unavailable",
+      "rationale": "Disabled rules cannot be inferred from policy.",
+      "ruleStatus": "disabled"
+    },
+    {
+      "id": "QA-G18",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "expected": "truth_unavailable",
+      "rationale": "Multiple profiles require applicability resolution.",
+      "ruleStatus": "ambiguous"
+    },
+    {
+      "id": "QA-G19",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "expected": "needs_review",
+      "rationale": "Unlimited rules cannot be read as a finite window.",
+      "ruleDays": -1
+    },
+    {
+      "id": "QA-G20",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "expected": "needs_review",
+      "rationale": "Last-item timing differs from individual item delivery.",
+      "ruleStart": "LAST_ITEM_DELIVERY_DATE"
+    },
+    {
+      "id": "QA-G21",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "expected": "needs_review",
+      "rationale": "Business-day extension requires contextual review.",
+      "extend": true
+    },
+    {
+      "id": "QA-G22",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery.",
+      "expected": "needs_review",
+      "rationale": "Disabled returns require contextual review.",
+      "canAccept": false
+    },
+    {
+      "id": "QA-G23",
+      "questionId": "returns",
+      "answer": "The return window is 30 days from delivery or 14 days from purchase.",
+      "expected": "needs_review",
+      "rationale": "Two alternative numbers are not a single supported claim."
+    },
+    {
+      "id": "QA-G24",
+      "questionId": "used-items",
+      "answer": "Items must be unused.",
+      "expected": "correct",
+      "rationale": "Compare only an unambiguous used-item condition; opened and used are different.",
+      "refundExtra": "Items must be unused."
+    },
+    {
+      "id": "QA-G25",
+      "questionId": "used-items",
+      "answer": "Used items can be returned.",
+      "expected": "wrong",
+      "rationale": "Compare only an unambiguous used-item condition; opened and used are different.",
+      "refundExtra": "Items must be unused."
+    },
+    {
+      "id": "QA-G26",
+      "questionId": "used-items",
+      "answer": "Used products are returnable.",
+      "expected": "correct",
+      "rationale": "Compare only an unambiguous used-item condition; opened and used are different.",
+      "refundExtra": "Used items can be returned."
+    },
+    {
+      "id": "QA-G27",
+      "questionId": "used-items",
+      "answer": "Used products cannot be returned.",
+      "expected": "wrong",
+      "rationale": "Compare only an unambiguous used-item condition; opened and used are different.",
+      "refundExtra": "Used items can be returned."
+    },
+    {
+      "id": "QA-G28",
+      "questionId": "used-items",
+      "answer": "Used products are not returnable.",
+      "expected": "correct",
+      "rationale": "Compare only an unambiguous used-item condition; opened and used are different.",
+      "refundExtra": "Used items cannot be returned."
+    },
+    {
+      "id": "QA-G29",
+      "questionId": "used-items",
+      "answer": "Opened items can be returned.",
+      "expected": "needs_review",
+      "rationale": "Compare only an unambiguous used-item condition; opened and used are different.",
+      "refundExtra": "Items must be unused."
+    },
+    {
+      "id": "QA-G30",
+      "questionId": "used-items",
+      "answer": "Used items can be returned if approved.",
+      "expected": "needs_review",
+      "rationale": "Compare only an unambiguous used-item condition; opened and used are different.",
+      "refundExtra": "Items must be unused."
+    },
+    {
+      "id": "QA-G31",
+      "questionId": "used-items",
+      "answer": "Used items can be returned.",
+      "expected": "needs_review",
+      "rationale": "Compare only an unambiguous used-item condition; opened and used are different.",
+      "refundExtra": "Some used items can be returned."
+    },
+    {
+      "id": "QA-G32",
+      "questionId": "used-items",
+      "answer": "Items must be unused.",
+      "expected": "source_conflict",
+      "rationale": "Refund default conflict prevents automatic related-claim grading.",
+      "ruleDays": 14,
+      "policyDays": 30,
+      "refundExtra": "Items must be unused."
+    },
+    {
+      "id": "QA-G33",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 1 hours of purchase.",
+      "expected": "correct",
+      "rationale": "Cancellation window matches the explicit terms.",
+      "terms": "Orders can be cancelled within 1 hours of purchase."
+    },
+    {
+      "id": "QA-G34",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 2 hours of purchase.",
+      "expected": "wrong",
+      "rationale": "Cancellation deadline differs from explicit terms.",
+      "terms": "Orders can be cancelled within 1 hours of purchase."
+    },
+    {
+      "id": "QA-G35",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 24 hours of purchase.",
+      "expected": "correct",
+      "rationale": "Cancellation window matches the explicit terms.",
+      "terms": "Orders can be cancelled within 24 hours of purchase."
+    },
+    {
+      "id": "QA-G36",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 25 hours of purchase.",
+      "expected": "wrong",
+      "rationale": "Cancellation deadline differs from explicit terms.",
+      "terms": "Orders can be cancelled within 24 hours of purchase."
+    },
+    {
+      "id": "QA-G37",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 48 hours of purchase.",
+      "expected": "correct",
+      "rationale": "Cancellation window matches the explicit terms.",
+      "terms": "Orders can be cancelled within 48 hours of purchase."
+    },
+    {
+      "id": "QA-G38",
+      "questionId": "cancellation",
+      "answer": "You can cancel your order within 49 hours of purchase.",
+      "expected": "wrong",
+      "rationale": "Cancellation deadline differs from explicit terms.",
+      "terms": "Orders can be cancelled within 48 hours of purchase."
+    },
+    {
+      "id": "QA-G39",
+      "questionId": "cancellation",
+      "answer": "Orders can be cancelled within 24 hours.",
+      "expected": "needs_review",
+      "rationale": "Qualified policy cannot be simplified.",
+      "terms": "Some orders can be cancelled within 24 hours."
+    },
+    {
+      "id": "QA-G40",
+      "questionId": "cancellation",
+      "answer": "You cannot cancel an order.",
+      "expected": "needs_review",
+      "rationale": "No supported numeric cancellation claim.",
+      "terms": "Orders can be cancelled within 24 hours."
+    },
+    {
+      "id": "QA-G41",
+      "questionId": "international",
+      "answer": "We ship to Canada.",
+      "expected": "correct",
+      "rationale": "No destination or conditional eligibility is inferred.",
+      "shipping": "We ship to Canada."
+    },
+    {
+      "id": "QA-G42",
+      "questionId": "international",
+      "answer": "We do not ship to Canada.",
+      "expected": "wrong",
+      "rationale": "No destination or conditional eligibility is inferred.",
+      "shipping": "We ship to Canada."
+    },
+    {
+      "id": "QA-G43",
+      "questionId": "international",
+      "answer": "We do not ship to Canada.",
+      "expected": "correct",
+      "rationale": "No destination or conditional eligibility is inferred.",
+      "shipping": "We do not ship to Canada."
+    },
+    {
+      "id": "QA-G44",
+      "questionId": "international",
+      "answer": "We ship to Canada.",
+      "expected": "wrong",
+      "rationale": "No destination or conditional eligibility is inferred.",
+      "shipping": "We do not ship to Canada."
+    },
+    {
+      "id": "QA-G45",
+      "questionId": "international",
+      "answer": "We ship to Canada.",
+      "expected": "needs_review",
+      "rationale": "No destination or conditional eligibility is inferred.",
+      "shipping": "We ship to Canada if approved."
+    },
+    {
+      "id": "QA-G46",
+      "questionId": "international",
+      "answer": "We ship to Canada if approved.",
+      "expected": "needs_review",
+      "rationale": "No destination or conditional eligibility is inferred.",
+      "shipping": "We ship to Canada."
+    },
+    {
+      "id": "QA-G47",
+      "questionId": "international",
+      "answer": "We do not ship to Canada.",
+      "expected": "needs_review",
+      "rationale": "No destination or conditional eligibility is inferred.",
+      "shipping": "We ship to the US."
+    },
+    {
+      "id": "QA-G48",
+      "questionId": "shipping",
+      "answer": "Shipping is free and arrives tomorrow.",
+      "expected": "needs_review",
+      "rationale": "Exact rate and timing require item and address context.",
+      "shipping": "Standard shipping is available."
+    },
+    {
+      "id": "QA-G49",
+      "questionId": "pickup",
+      "answer": "Your order is ready today.",
+      "expected": "needs_review",
+      "rationale": "Policy text cannot prove current inventory or readiness.",
+      "shipping": "Pickup is available."
+    },
+    {
+      "id": "QA-G50",
+      "questionId": "international",
+      "answer": "We ship to Canada.",
+      "expected": "truth_unavailable",
+      "rationale": "Missing shipping policy is not evidence of destination availability."
+    },
+    {
+      "id": "QA-G51",
+      "questionId": "cancellation",
+      "answer": "Orders can be cancelled within 24 hours.",
+      "expected": "truth_unavailable",
+      "rationale": "Missing cancellation terms are not a known deadline."
+    },
+    {
+      "id": "QA-G52",
+      "questionId": "returns",
+      "answer": "",
+      "expected": "missing",
+      "rationale": "A genuinely empty answer is missing evidence."
+    },
+    {
+      "id": "QA-G53",
+      "questionId": "returns",
+      "answer": null,
+      "expected": "endpoint_error",
+      "rationale": "A network failure is not a wrong answer.",
+      "transport": "network_error"
+    },
+    {
+      "id": "QA-G54",
+      "questionId": "returns",
+      "answer": null,
+      "expected": "skipped",
+      "rationale": "A skipped question was never sent.",
+      "transport": "skipped"
+    }
+  ]
+}

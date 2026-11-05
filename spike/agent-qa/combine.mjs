@@ -1,0 +1,11 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+const [out,...files]=process.argv.slice(2);
+if(!out || files.length<2)throw new Error('Usage: node spike/agent-qa/combine.mjs output-dir results-file results-file');
+const runs=await Promise.all(files.map(async f=>JSON.parse(await readFile(f,'utf8'))));
+if(runs.some(r=>!r.finishedAt))throw new Error('Every source run must be finished.');
+const stores=runs.flatMap(r=>r.stores);
+if(new Set(stores.map(s=>s.domain)).size!==stores.length)throw new Error('Duplicate stores: do not double-count runs.');
+const run={startedAt:runs[0].startedAt,finishedAt:runs.at(-1).finishedAt,profile:runs[0].profile,scope:runs[0].scope,sourceRuns:files,questions:runs[0].questions,stores,summary:{stores:stores.length,questionSlots:stores.reduce((n,s)=>n+s.results.length,0),questionsSent:stores.flatMap(s=>s.results).filter(r=>r.call).length,statusCounts:{}}};
+for(const r of stores.flatMap(s=>s.results))run.summary.statusCounts[r.status]=(run.summary.statusCounts[r.status]??0)+1;
+await mkdir(resolve(out),{recursive:true});await writeFile(resolve(out,'results.json'),JSON.stringify(run,null,2));console.log(JSON.stringify(run.summary,null,2));

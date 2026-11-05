@@ -1,0 +1,222 @@
+.qa-shell {
+  max-width: 1100px;
+  margin: auto;
+  color: #243341;
+  font-family: Inter, system-ui, sans-serif;
+}
+.qa-header {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 0;
+}
+.qa-header h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 8px 0;
+}
+.qa-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #567768;
+  font-weight: 700;
+}
+.qa-header p,
+.qa-footer,
+small {
+  color: #586775;
+}
+.qa-primary {
+  background: #17644b !important;
+  color: white !important;
+  border-color: #17644b !important;
+  padding: 12px 18px !important;
+}
+.qa-shell button,
+.qa-shell select,
+.qa-shell input,
+.qa-shell textarea {
+  font: inherit;
+}
+.qa-shell button {
+  border: 1px solid #d5dce0;
+  background: white;
+  border-radius: 7px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.qa-shell button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.qa-shell button:focus-visible,
+.qa-shell input:focus-visible,
+.qa-shell select:focus-visible,
+.qa-shell textarea:focus-visible {
+  outline: 3px solid #8dc6e3;
+  outline-offset: 2px;
+}
+.qa-tabs {
+  display: flex;
+  gap: 10px;
+  border-bottom: 1px solid #dce3e5;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+}
+.qa-tabs button[aria-current="page"] {
+  background: #e7f2ec;
+  border-color: #17644b;
+  color: #15563f;
+}
+.qa-panel,
+.qa-metrics article {
+  background: white;
+  border: 1px solid #dce3e5;
+  border-radius: 10px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+.qa-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.qa-metrics article {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.qa-metrics strong {
+  font-size: 30px;
+}
+.qa-panel h3 {
+  margin: 0 0 16px;
+}
+.qa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.qa-run-list {
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+}
+.qa-run-list button {
+  text-align: left;
+}
+.qa-run-list button[aria-pressed="true"] {
+  border-color: #17644b;
+  background: #f1f8f4;
+}
+.qa-result {
+  border-top: 1px solid #e1e6e8;
+  padding: 16px 0;
+}
+.qa-result summary {
+  cursor: pointer;
+  line-height: 1.8;
+}
+.qa-result-body {
+  padding: 12px 0 6px;
+}
+.qa-result pre,
+.qa-panel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 400px;
+  overflow: auto;
+  background: #f4f6f7;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.qa-badge {
+  font-size: 12px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #eef1f3;
+  margin-right: 8px;
+}
+.qa-correct {
+  background: #def2e6;
+  color: #175f3e;
+}
+.qa-wrong,
+.qa-source_conflict {
+  background: #fce4e4;
+  color: #902626;
+}
+.qa-needs_review,
+.qa-truth_unavailable {
+  background: #fff2d1;
+  color: #795508;
+}
+.qa-answer,
+blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f7f9fa;
+  padding: 14px;
+  border-left: 3px solid #bdd4c7;
+  margin: 12px 0;
+}
+.qa-form,
+.qa-review {
+  display: grid;
+  gap: 14px;
+  max-width: 600px;
+}
+.qa-form label,
+.qa-review label {
+  display: grid;
+  gap: 6px;
+}
+.qa-form label:has(input[type="checkbox"]) {
+  display: flex;
+  gap: 9px;
+}
+.qa-shell input:not([type="checkbox"]),
+.qa-shell textarea,
+.qa-shell select {
+  border: 1px solid #bac5ca;
+  border-radius: 5px;
+  padding: 8px;
+}
+.qa-warning {
+  background: #fff1e5;
+  padding: 14px;
+  border-radius: 7px;
+}
+.qa-notice {
+  background: #e6f5ec;
+  padding: 14px;
+  border-radius: 7px;
+}
+.qa-alert {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #eee;
+  padding: 10px 0;
+}
+.qa-footer {
+  font-size: 12px;
+  padding: 16px 0 28px;
+}
+@media (max-width: 720px) {
+  .qa-header,
+  .qa-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .qa-metrics {
+    grid-template-columns: 1fr;
+  }
+  .qa-tabs {
+    flex-wrap: wrap;
+  }
+}
