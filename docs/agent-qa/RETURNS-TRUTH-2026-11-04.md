@@ -50,9 +50,15 @@ The existing comparator returned **source_conflict**, policyDrift true. This is 
 
 The temporary rule was disabled and its inactive UI default restored to 30 days. Shopify confirmed the save. The real Admin API then returned `returnRules: null`, timestamp `2026-11-05T05:28:55Z`. The previously published 30-day written policy was left unchanged. No products, customers, orders, billing or production stores were modified.
 
-### Remaining integration issue
+### Embedded launch fix and live UI verification
 
-The embedded app preview remains blank. The standalone login page responds, the CLI reports its preview ready, and its GraphiQL interface can read the authorized data, but the app's authenticated screen has not loaded and no installed-app Session row was established. Therefore this test proves the live data conflict and comparator, **not** end-to-end embedded UI authentication. That loading/authentication issue remains to be resolved before the UI milestone is complete.
+The launch route now authenticates incoming Shopify requests and renders Returns QA directly inside AppProvider, rather than redirecting the initial iframe request to `/app`. The direct `/app/agent-qa` route remains available. Both the launch loader and comparison POST retain `authenticate.admin`; no authentication or scope checks were removed. Shopify boundary headers/error handling were added to this entry route.
+
+After this change, the real embedded screen became visible in Shopify Admin. Its comparison form was submitted with the real public answer. At `2026-11-05T05:44:35.220Z`, the app returned a snapshot with source `admin_api`, written policy available and structured rules disabled. It correctly reported `truth_unavailable` with “No unambiguous enabled default profile.” This is the expected outcome after restoring disabled rules, not a failed API call.
+
+The authenticated sandbox Session now exists with only `read_products,read_legal_policies`. During diagnosis, stopped development tunnel addresses also produced DNS/WebSocket errors. Development preview addresses are temporary and the CLI process must stay running. The source fix was tested through the active CLI preview, not deployed to production or the App Store.
+
+`embedded-settings-read-success.png` in the local evidence folder shows the working form and real settings result. No new policy mutation was made during this UI check. Software verification remained 58 passing checks; application type checking and production build passed.
 
 The runtime is isolated outside the repository because archived share packs under `outputs/` contain extra backend configuration files that Shopify CLI otherwise detects. Existing deliverables were preserved.
 
@@ -70,4 +76,4 @@ These local evidence files contain no app secret or access token. Browser API-ex
 
 ## Verification
 
-58 software checks passed (3 schema, 3 scoring, 52 app tests including 11 new truth/comparison checks). App/engine type checks, production build and diff checks passed. The live source-conflict test now also passed through CLI GraphiQL and the public Ask endpoint. Embedded UI authentication is still pending; local checks and API success do not prove it.
+58 software checks passed (3 schema, 3 scoring, 52 app tests including 11 new truth/comparison checks). App/engine type checks, production build and diff checks passed. The live source-conflict test now also passed through CLI GraphiQL and the public Ask endpoint. Embedded authentication, screen rendering and a real settings-form submission have now also been verified. This does not complete the broader dashboard, grader, automation, billing or release work.
