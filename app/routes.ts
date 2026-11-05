@@ -5,7 +5,7 @@ export default [
   index("routes/_index/route.tsx"),
   route("auth/login", "routes/auth.login/route.tsx"),
   route("auth/*", "routes/auth.$.tsx"),
-  route("app", "routes/app.tsx", [index("routes/app._index.tsx")]),
+  route("app", "routes/app.tsx", [index("routes/app._index.tsx"), route("agent-qa", "routes/app.agent-qa.tsx")]),
   route("preview", "routes/preview.tsx"),
   route("prototype", "routes/prototype.tsx"),
   route("webhooks/app/uninstalled", "routes/webhooks.app.uninstalled.tsx"),
