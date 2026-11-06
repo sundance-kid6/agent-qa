@@ -71,6 +71,10 @@ An independent reviewer should validate the labels and evidence. Current evidenc
 
 Saved exports contain product facts and test answers. Never share the development database, session table, auth URLs or local backup, which contain credentials.
 
-## Development preview refresh
+## Development preview refresh follow-up
 
-The working product view and evidence were verified in the embedded app. A subsequent full Shopify page refresh produced a blank frame. Reopening the temporary Cloudflare entry was blocked by automatic approval review pending explicit permission for that destination. Do not claim the full refresh/authentication path is verified until this is resolved. The passing saved runs and screenshot predate this refresh.
+The user approved reopening the existing temporary Cloudflare destination. The sign-in entry successfully reopened the embedded dashboard, and both saved passing runs remained intact. Repeating a full Shopify page refresh still produced a blank frame. The same behavior occurred on the standard `/app/agent-qa` route.
+
+Temporary response diagnostics showed successful authenticated HTML responses containing the dashboard. Chrome DevTools separately showed the current iframe document request stalled with zero bytes transferred, before a server response was received. These observations do not establish the exact root cause: the successful server requests may be other preview requests. Closing duplicate Agent QA preview tabs did not resolve the refresh failure. Temporary diagnostics were removed.
+
+The sign-in route recovered the working view again, and the five saved checks still display as passed. No new simulations were run in this follow-up, and no app logic was changed speculatively. The direct-launch/full-refresh problem remains open and blocks calling this preview fully reliable. Investigate the browser/CLI/tunnel request path next; a code-level cause has not been confirmed. Main and store data remain unchanged.
