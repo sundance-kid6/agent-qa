@@ -21,6 +21,7 @@ export default function App() {
         <s-link href="/app">Products</s-link>
         <s-link href="/app/agent-qa">Returns QA</s-link>
         <s-link href="/app/catalog-scan">Catalog check</s-link>
+        <s-link href="/app/catalog-review">Review suggestions</s-link>
       </s-app-nav>
       <Outlet />
     </AppProvider>

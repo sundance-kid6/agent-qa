@@ -1,0 +1,238 @@
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+const dir = mkdtempSync(join(tmpdir(), "catalog-review-"));
+writeFileSync(join(dir, "review.db"), "");
+process.env.DATABASE_URL = "file:" + join(dir, "review.db");
+execFileSync(
+  process.execPath,
+  [
+    resolve("node_modules/prisma/build/index.js"),
+    "db",
+    "push",
+    "--schema",
+    "app/db/schema.prisma",
+    "--skip-generate",
+  ],
+  { env: process.env, stdio: "pipe" },
+);
+const { default: db } = await import("../app/db.server");
+const {
+  createReview,
+  loadReview,
+  reviewProposal,
+  bulkApprove,
+  addMerchantFact,
+} = await import("../app/services/catalog-review/store.server");
+const { disableShop } = await import("../app/services/qa/store.server");
+const shop = "review.myshopify.com";
+let description = "Electrical: 208V, 3 phase. 30,000 BTU/hr.";
+let mutations = 0;
+const node = () => ({
+  id: "p1",
+  title: "Range",
+  description,
+  updatedAt: "2026-11-06",
+  voltage: null,
+  phase: null,
+  btu: null,
+  variants: {
+    nodes: [
+      {
+        id: "v1",
+        title: "Default",
+        selectedOptions: [],
+        voltage: null,
+        phase: null,
+        btu: null,
+      },
+    ],
+    pageInfo: { hasNextPage: false },
+  },
+});
+const admin = {
+  graphql: async (query: string) => {
+    if (query.includes("mutation")) mutations++;
+    const payload = query.includes("ReviewProducts(")
+      ? { nodes: [node()] }
+      : { products: { nodes: [node()], pageInfo: { hasNextPage: false } } };
+    return {
+      ok: true,
+      json: async () => ({
+        data: { shop: { myshopifyDomain: shop }, ...payload },
+      }),
+    };
+  },
+};
+after(async () => {
+  await db.$disconnect();
+  rmSync(dir, { recursive: true, force: true });
+});
+test("suggestions persist and tenant isolation applies to every review operation", async () => {
+  const run = await createReview(shop, admin);
+  let loaded = await loadReview(shop, run.id);
+  assert.equal(loaded?.proposals.length, 3);
+  assert.equal(await loadReview("other.myshopify.com", run.id), null);
+  const proposal = loaded!.proposals[0];
+  await assert.rejects(
+    () =>
+      reviewProposal("other.myshopify.com", proposal.id, 0, "approve", admin),
+    /not found/,
+  );
+  await assert.rejects(
+    () => bulkApprove("other.myshopify.com", run.id, admin),
+    /not found/,
+  );
+  await reviewProposal(shop, proposal.id, 0, "approve", admin);
+  loaded = await loadReview(shop, run.id);
+  assert.equal(
+    loaded?.proposals.find((p) => p.id === proposal.id)?.status,
+    "approved",
+  );
+  assert.equal(
+    loaded?.proposals.find((p) => p.id === proposal.id)?.events.length,
+    1,
+  );
+  assert.equal(mutations, 0);
+});
+test("stale form revisions cannot overwrite a later decision", async () => {
+  const run = await createReview(shop, admin);
+  const p = (await loadReview(shop, run.id))!.proposals[0];
+  await reviewProposal(shop, p.id, 0, "reject", admin);
+  await assert.rejects(
+    () => reviewProposal(shop, p.id, 0, "approve", admin),
+    /changed/,
+  );
+  assert.equal(
+    (await loadReview(shop, run.id))!.proposals.find((x) => x.id === p.id)
+      ?.status,
+    "rejected",
+  );
+});
+test("source changes block approval and leave an audit event", async () => {
+  const run = await createReview(shop, admin);
+  const p = (await loadReview(shop, run.id))!.proposals[0];
+  description = "Electrical: 230V, 1 phase.";
+  assert.equal(
+    (await reviewProposal(shop, p.id, 0, "approve", admin)).status,
+    "stale",
+  );
+  const reloaded = (await loadReview(shop, run.id))!.proposals.find(
+    (x) => x.id === p.id,
+  )!;
+  assert.equal(reloaded.events[0].action, "source_changed");
+  description = "Electrical: 208V, 3 phase. 30,000 BTU/hr.";
+});
+test("editing needs explicit merchant evidence, invalidates approval and is excluded from bulk approval", async () => {
+  const run = await createReview(shop, admin);
+  const rows = (await loadReview(shop, run.id))!.proposals;
+  const p = rows.find((p) => JSON.parse(p.proposalJson).field === "voltage")!;
+  await reviewProposal(shop, p.id, 0, "approve", admin);
+  await assert.rejects(
+    () => reviewProposal(shop, p.id, 1, "edit", admin, "230", false),
+    /explicit confirmation/,
+  );
+  await reviewProposal(shop, p.id, 1, "edit", admin, "230", true);
+  const result = await bulkApprove(shop, run.id, admin);
+  assert.equal(result.approved, 2);
+  const changed = (await loadReview(shop, run.id))!.proposals.find(
+    (x) => x.id === p.id,
+  )!;
+  assert.equal(changed.status, "pending");
+  assert.equal(JSON.parse(changed.proposalJson).evidence.source, "merchant");
+  assert.equal(changed.events.length, 2);
+  await reviewProposal(shop, p.id, 2, "approve", admin);
+  assert.equal(mutations, 0);
+});
+test("missing-fact form requires attestation and prevents duplicate target proposals", async () => {
+  description = "Stainless range, specifications unavailable.";
+  const run = await createReview(shop, admin);
+  await assert.rejects(
+    () =>
+      addMerchantFact(shop, run.id, "p1", null, "voltage", "208", false, admin),
+    /Confirm/,
+  );
+  const p = await addMerchantFact(
+    shop,
+    run.id,
+    "p1",
+    null,
+    "voltage",
+    "208",
+    true,
+    admin,
+  );
+  assert.equal(p.status, "pending");
+  await assert.rejects(() =>
+    addMerchantFact(shop, run.id, "p1", null, "voltage", "230", true, admin),
+  );
+  assert.equal((await loadReview(shop, run.id))!.proposals.length, 1);
+  description = "Electrical: 208V, 3 phase. 30,000 BTU/hr.";
+});
+test("uninstall erases review sources, decisions and audit records", async () => {
+  const run = await createReview(shop, admin);
+  await disableShop(shop);
+  assert.equal(await loadReview(shop, run.id), null);
+  assert.equal(await db.catalogReviewEvent.count(), 0);
+  assert.equal(mutations, 0);
+});
+
+test("review reader refuses partial errors, other-store data and removed products", async () => {
+  const { readSuggestionSources } =
+    await import("../app/services/catalog-review/reader.server");
+  await assert.rejects(
+    () =>
+      readSuggestionSources(
+        {
+          graphql: async () => ({
+            ok: true,
+            json: async () => ({
+              errors: [{ message: "denied" }],
+              data: { shop: { myshopifyDomain: shop }, nodes: [node()] },
+            }),
+          }),
+        },
+        shop,
+        ["p1"],
+      ),
+    /incomplete/,
+  );
+  await assert.rejects(
+    () =>
+      readSuggestionSources(
+        {
+          graphql: async () => ({
+            ok: true,
+            json: async () => ({
+              data: {
+                shop: { myshopifyDomain: "other.myshopify.com" },
+                nodes: [node()],
+              },
+            }),
+          }),
+        },
+        shop,
+        ["p1"],
+      ),
+    /different store/,
+  );
+  await assert.rejects(
+    () =>
+      readSuggestionSources(
+        {
+          graphql: async () => ({
+            ok: true,
+            json: async () => ({
+              data: { shop: { myshopifyDomain: shop }, nodes: [null] },
+            }),
+          }),
+        },
+        shop,
+        ["p1"],
+      ),
+    /removed/,
+  );
+});

@@ -51,7 +51,10 @@ export default function CatalogScan() {
         )}
         {result?.error && <p role="alert">{result.error}</p>}
         <p>
-          <Link to="/app/agent-qa">Policy and buyer question tests</Link> ·{" "}
+          <Link to="/app/catalog-review">
+            Review evidence-backed suggestions
+          </Link>{" "}
+          · <Link to="/app/agent-qa">Policy and buyer question tests</Link> ·{" "}
           <Link to="/app">Browse catalog</Link>
         </p>
       </s-section>

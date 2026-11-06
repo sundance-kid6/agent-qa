@@ -13,6 +13,7 @@ export default [
     index("routes/app._index.tsx"),
     route("agent-qa", "routes/app.agent-qa.tsx"),
     route("catalog-scan", "routes/app.catalog-scan.tsx"),
+    route("catalog-review", "routes/app.catalog-review.tsx"),
   ]),
   route("webhooks/app/uninstalled", "routes/webhooks.app.uninstalled.tsx"),
   route("webhooks/app/scopes_update", "routes/webhooks.app.scopes_update.tsx"),

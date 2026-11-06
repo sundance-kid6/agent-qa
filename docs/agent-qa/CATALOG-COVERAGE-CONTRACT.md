@@ -41,6 +41,10 @@ The app will render proposed changes without automatically applying them. The ap
 - These are real development-store observations, not a 50-product load test or a performance guarantee.
 - Screenshot and visible results saved locally under outputs/catalog-scan-2026-11-06.
 
+## Follow-up review slice
+
+The development review at `/app/catalog-review` now persists bounded technical-spec proposals and approve/edit/reject decisions. Its exact implemented scope and remaining gaps are in `CATALOG-REVIEW-2026-11-06.md`. Approval saves a review decision only and does not apply a Shopify change.
+
 ## Full v4 work still pending
 
-Technical attribute extraction and validation, supported improvement generation, merchant missing-fact form, approval/bulk approval, apply/undo, automatic metafield definitions, durable catalog batch/resume, pacing/telemetry across all requests, scale-tier gates and an independent review of real examples. The separate internal dashboard and real external AI shelf experiment are later work. No App Store release or paid plan was activated.
+Full vertical extraction and calibrated validation, AI-generated title/description/policy improvements, production approval flow, apply/undo, automatic metafield definitions, durable catalog batch/resume, pacing/telemetry across all requests, scale-tier gates and an independent review of real examples. The initial three-field extraction, optional merchant-fact form and saved review controls are implemented in the follow-up slice; they are not the complete launch gate. The separate internal dashboard and real external AI shelf experiment are later work. No App Store release or paid plan was activated.

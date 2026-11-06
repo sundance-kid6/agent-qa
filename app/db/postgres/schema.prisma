@@ -124,3 +124,44 @@ model QAAlert {
   @@unique([shop, fingerprint])
   @@index([shop, createdAt])
 }
+
+model CatalogReviewRun {
+  id             String            @id @default(uuid())
+  shop           String
+  schemaVersion  String            @default("catalog-review-v1")
+  sourcesJson    String
+  unresolvedJson String
+  budgetJson     String
+  moreProducts   Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  proposals      CatalogProposal[]
+
+  @@index([shop, createdAt])
+}
+
+model CatalogProposal {
+  id           String               @id @default(uuid())
+  runId        String
+  run          CatalogReviewRun     @relation(fields: [runId], references: [id], onDelete: Cascade)
+  proposalJson String
+  targetKey    String
+  status       String               @default("pending")
+  revision     Int                  @default(0)
+  updatedAt    DateTime             @updatedAt
+  events       CatalogReviewEvent[]
+
+  @@unique([runId, targetKey])
+  @@index([runId, status])
+}
+
+model CatalogReviewEvent {
+  id         String          @id @default(uuid())
+  proposalId String
+  proposal   CatalogProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  action     String
+  beforeJson String
+  afterJson  String
+  createdAt  DateTime        @default(now())
+
+  @@index([proposalId, createdAt])
+}

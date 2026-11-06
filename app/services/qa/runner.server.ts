@@ -285,6 +285,9 @@ export async function queueDue(now = new Date()) {
     });
     if (claimed.count) await queueRun(setting.shop, "schedule");
   }
+  await db.catalogReviewRun.deleteMany({
+    where: { createdAt: { lt: new Date(+now - 30 * 86400000) } },
+  });
   // Expired history is removed by a worker, including associated question rows.
   for (const s of await db.qASettings.findMany()) {
     const before = new Date(
