@@ -1,3 +1,5 @@
+import { productDemoGate } from "../products/model.server";
+import { PRODUCT_TRIGGER } from "../products/runner.server";
 import { z } from "zod";
 import db from "../../db.server";
 import { authenticate, unauthenticated } from "../../shopify.server";
@@ -43,6 +45,7 @@ export async function loadDashboard(request: Request) {
     billing: await billingState(admin),
     plans: proposedPlans,
     schedulerEnabled: process.env.QA_SCHEDULER_ENABLED === "1",
+    productDemo: productDemoGate(session.shop),
   };
 }
 export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;
@@ -70,6 +73,23 @@ export async function dashboardAction(request: Request) {
   const form = await request.formData(),
     intent = String(form.get("intent") ?? "run");
   try {
+    if (intent === "product_run") {
+      if (!productDemoGate(shop).enabled)
+        return {
+          error: "Product demonstration is not enabled for this store.",
+          message: null,
+        };
+      if (!(await billingState(admin)).allowed)
+        return { error: "Paid features are not configured.", message: null };
+      const run = await queueRun(shop, PRODUCT_TRIGGER);
+      kickWorker();
+      return {
+        error: null,
+        message:
+          "Product test queued. Results and evidence are saved as they arrive.",
+        runId: run.id,
+      };
+    }
     if (intent === "run") {
       const billing = await billingState(admin);
       if (!billing.allowed) return { error: billing.reason, message: null };
