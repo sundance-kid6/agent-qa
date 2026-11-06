@@ -102,7 +102,7 @@ export default function QADashboard() {
                   !data.billing.allowed
                 }
               >
-                {running ? "Test in progress…" : "Run six-question check"}
+                {running ? "Test in progress…" : "Run QA check"}
               </button>
             </Form>
           )}
@@ -288,7 +288,7 @@ export default function QADashboard() {
                       onClick={() => setSelected(r.id)}
                     >
                       {new Date(r.createdAt).toLocaleString()} · {r.status} ·{" "}
-                      {r.results.length}/6 answers · {r.trigger}
+                      {r.results.length} answers · {r.trigger}
                     </button>
                   ))}
                 </div>

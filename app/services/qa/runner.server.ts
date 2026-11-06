@@ -17,6 +17,7 @@ import {
   type Grade,
 } from "./grader";
 import { ask, discover, questions, pause, type Probe } from "./client.server";
+import { generateStoreQuestions } from "./questions.server";
 import { billingState } from "./billing.server";
 import {
   claimRun,
@@ -30,6 +31,7 @@ export type RunDeps = ProductDeps & {
   ask?: typeof ask;
   discover?: typeof discover;
   pause?: typeof pause;
+  questions?: Array<{ id: string; query: string }>;
 };
 const fingerprint = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function executeRun(id: string, deps: RunDeps) {
@@ -61,16 +63,7 @@ export async function executeRun(id: string, deps: RunDeps) {
       where: { shop: run.shop },
     });
     const context = { country: settings.country, language: settings.language };
-    const qs = questions.map((q) =>
-      q.id === "shipping"
-        ? {
-            ...q,
-            query: `What does standard shipping to ${context.country} cost, and what delivery estimate can you provide without a full address or basket? State if more details are needed.`,
-          }
-        : q.id === "used-items"
-          ? { ...q, query: "Can used items be returned?" }
-          : q,
-    );
+    const qs = deps.questions ?? generateStoreQuestions(truth, context);
     const grades: Grade[] = [];
     let stop = !discovery.available;
     for (const q of qs) {
