@@ -8,6 +8,10 @@ Use `saveEngineDrafts(session.shop, proposals, admin)` from `app/services/catalo
 
 The function accepts 1–500 proposals covering at most 50 distinct products. It validates the versioned format, rejects duplicate destinations, rereads the exact Shopify products and verifies their snapshot hashes and variant ownership. It checks literal store-description and selected-option quotes against those sources. Product-title baselines must match the reread title. Display names come from the reread products, rather than trusting engine-supplied names.
 
+For Max's current `formatCoreSuggestion` / `formatMetafieldSuggestion` constructors, use `saveUnifiedEngineDrafts(session.shop, suggestions, admin)` from `engine-adapter.server.ts`. It converts supported `core` destinations into explicit product/variant targets, maps evidence provenance and preserves schema labels. It returns `{run, warnings}`. The original source hash is preserved and must already use the shared reader's snapshot format; the adapter never silently rebinds an old proposal to current data. SKU/vendor/product-type updates, inferred facts and unqualified metafield evidence are rejected until their adapters are supported.
+
+The engine constructors currently supply impact/confidence defaults without separate rationales. The bridge omits these scores with explicit warnings unless `impactReason` / `confidenceReason` are supplied alongside them. A default 1.0 is not treated as calibrated accuracy. Explicit explained scores remain engine-reported and do not grant approval or write access. Source-title quotes are checked against the current title; description quotes against the description. Incorrect provenance must be fixed upstream rather than relabelled as verified evidence.
+
 It saves a `catalog-review-v2-drafts` run and `engine_draft` proposal rows using the existing Prisma JSON fields. No migration is needed. Loading the review again reads those saved rows. No Shopify mutation is performed.
 
 Manufacturer-document/merchant evidence, description HTML baselines, barcode baselines and arbitrary metafield baselines are **not independently verified by this entrypoint**. They remain reported draft data. Do not label a parsed or saved proposal as a verified specification or calibrated result.
@@ -51,7 +55,7 @@ The example is illustrative, not a production SKU or a measured confidence resul
 | Product metafield | `{ "kind": "metafield", "owner": "product", "namespace": "specs", "key": "material", "type": "single_line_text_field" }` | Product ID; variant ID/title must be null |
 | Variant metafield | Same metafield shape with `"owner": "variant"` | Exact product and variant IDs; variant title required |
 
-`namespace: "core"` is not used. Native fields have no namespace. Reserved/app-owned namespace encodings and unknown target kinds/types are rejected. Initially, metafield draft types are single-line text, multiline text, integer, decimal and boolean. Basic value/type compatibility is checked; category-specific ranges and real-world correctness still require validation. Engine labels are plain text, length-bounded, and never interpreted as HTML.
+`namespace: "core"` is not stored in v2. It is accepted only by the engine compatibility bridge and converted to an explicit native target. Native fields have no namespace. Reserved/app-owned namespace encodings and unknown target kinds/types are rejected. Metafield draft types are single-line text, multiline text, integer, decimal, boolean and JSON-encoded lists of nonempty single-line strings. Basic value/type compatibility is checked; category-specific ranges and real-world correctness still require validation. Engine labels are plain text, length-bounded, and never interpreted as HTML.
 
 The `barcode` target is a **semantic review target**, not a Shopify mutation payload. Preserve leading zeroes as a string. Shopify's current variant input documents a newer `barcodes` set and deprecates the singular write input; a future adapter must handle the applicable API version without replacing unrelated barcode entries. Never generate a missing barcode or infer one from a SKU.
 
@@ -69,7 +73,7 @@ The `barcode` target is a **semantic review target**, not a Shopify mutation pay
 
 The initial v2 increment passed 173 local tests, including target/score/ranking, draft persistence and rendered-card checks. The later individual-review increment adds its own integration coverage; see the PR for the latest total. Engine/app type checks and the application build also passed. These are code/fixture tests, not live native-field writes or independent golden accuracy.
 
-Max's next integration step is to emit this version from the engine, using the same source snapshots, and call the authenticated draft entrypoint. The local Generate button still runs the existing three-field deterministic extractor; it does not generate the new title/description/barcode suggestions. A real engine batch and browser walkthrough remain to be tested after the producer is connected.
+Max's next integration step is to call the authenticated native-v2 or compatibility entrypoint from the actual engine worker, using the same source snapshots. The actual constructor → compatibility bridge → saved draft → individual-review path is covered by a database integration test, without Shopify mutations. The local Generate button still runs the existing three-field deterministic extractor; it does not generate the new title/description/barcode suggestions. A real engine batch and browser walkthrough remain to be tested after the producer is connected.
 
 Official API references checked November 6, 2026:
 

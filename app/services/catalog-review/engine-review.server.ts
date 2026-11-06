@@ -94,6 +94,14 @@ async function approvalChecks(
     throw new Error(
       "Engine review: source quote no longer matches the variant option.",
     );
+  if (
+    p.evidence.source === "store_title" &&
+    (p.evidence.location !== "title" ||
+      !product.title.includes(p.evidence.quote))
+  )
+    throw new Error(
+      "Engine review: source quote does not match the current title.",
+    );
   validateNativeContent(p);
   const t = p.target;
   if (t.kind === "metafield") {

@@ -56,6 +56,14 @@ export async function saveEngineDrafts(
       throw new Error(
         "Draft title baseline does not match the current product.",
       );
+    if (
+      p.evidence.source === "store_title" &&
+      (p.evidence.location !== "title" ||
+        !product.title.includes(p.evidence.quote))
+    )
+      throw new Error(
+        "Engine review: source quote does not match the current title.",
+      );
     return {
       ...p,
       productTitle: product.title,

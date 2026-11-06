@@ -34,4 +34,6 @@ Other category fields may still be displayed and rejected, but cannot be approve
 
 ## API reference
 
+Validation after integrating Max's Main commit `a95f445`: **209 local code tests passed**, including his engine tests and the new review/constructor-compatibility checks. Engine/app type checks and the application build passed. No live Shopify mutation or independent factual-accuracy evaluation was performed.
+
 The [Shopify multi-barcode changelog](https://shopify.dev/changelog/posts/product-variant-barcode-is-being-replaced-by-barcodes) and [ProductVariantBarcode reference](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductVariantBarcode) were checked on November 6, 2026. The app targets 2026-10.

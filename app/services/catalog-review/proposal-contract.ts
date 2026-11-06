@@ -30,6 +30,7 @@ const targetSchema = z.discriminatedUnion("kind", [
         "number_decimal",
         "number_integer",
         "boolean",
+        "list.single_line_text_field",
       ]),
     })
     .strict(),
@@ -56,6 +57,7 @@ export const engineProposalSchema = z
       .object({
         source: z.enum([
           "store_description",
+          "store_title",
           "variant_option",
           "merchant",
           "manufacturer_document",
@@ -83,7 +85,25 @@ export const engineProposalSchema = z
               ? ["true", "false"].includes(p.proposedValue)
               : type === "single_line_text_field"
                 ? !/[\r\n]/.test(p.proposedValue)
-                : true;
+                : type === "list.single_line_text_field"
+                  ? (() => {
+                      try {
+                        const values: unknown = JSON.parse(p.proposedValue);
+                        return (
+                          Array.isArray(values) &&
+                          values.length > 0 &&
+                          values.every(
+                            (v) =>
+                              typeof v === "string" &&
+                              v.trim().length > 0 &&
+                              !/[\r\n]/.test(v),
+                          )
+                        );
+                      } catch {
+                        return false;
+                      }
+                    })()
+                  : true;
       if (!valid)
         ctx.addIssue({
           code: "custom",

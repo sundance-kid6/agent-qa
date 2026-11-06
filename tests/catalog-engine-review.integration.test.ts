@@ -350,3 +350,32 @@ test("a concurrent review decision cannot be overwritten after the network check
   assert.equal(row.events.length, 0);
   onTarget = undefined;
 });
+
+test("the real engine constructor can import through the adapter and save an individual review decision", async () => {
+  const baseline = await setup();
+  const { formatCoreSuggestion } = await import("../engine/data/schema");
+  const { saveUnifiedEngineDrafts } =
+    await import("../app/services/catalog-review/engine-adapter.server");
+  const raw = formatCoreSuggestion({
+    productId,
+    productTitle: title,
+    field: "title",
+    expectedBefore: title,
+    proposedValue: "208V prep table",
+    quote: title,
+    snapshotHash: JSON.parse(baseline.proposalJson).snapshotHash,
+    reason: "Include the source-backed voltage in the title.",
+  });
+  const result = await saveUnifiedEngineDrafts(shop, [raw], admin);
+  assert.equal(result.warnings.length, 2);
+  const p = await db.catalogProposal.findFirstOrThrow({
+    where: { runId: result.run.id },
+  });
+  assert.equal(p.status, "engine_draft");
+  assert.equal(JSON.parse(p.proposalJson).confidence, undefined);
+  assert.equal(
+    (await reviewEngineDraft(shop, p.id, 0, "approve", admin, true)).status,
+    "review_approved",
+  );
+  assert.equal(mutations, 0);
+});
