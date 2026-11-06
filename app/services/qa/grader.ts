@@ -68,12 +68,23 @@ function reference(truth: ReturnsTruth, types: string[]) {
     .filter((p) => types.includes(p.type) && p.body.trim())
     .map((p) => ({ source: p.url, quote: plainPolicy(p.body) }));
 }
+export function resolveCategory(id: string): string {
+  if (id === "returns" || id.startsWith("returns")) return "returns";
+  if (id === "used-items" || id.startsWith("used")) return "used-items";
+  if (id === "cancellation" || id.startsWith("cancel")) return "cancellation";
+  if (id === "shipping" || id.startsWith("ship")) return "shipping";
+  if (id === "pickup" || id.startsWith("pickup")) return "pickup";
+  if (id === "international" || id.startsWith("international") || id.startsWith("intl")) return "international";
+  return id;
+}
+
 export function gradePolicyAnswer(
   id: string,
   answer: string | null,
   transport: string,
   truth: ReturnsTruth,
 ): Grade {
+  const category = resolveCategory(id);
   if (transport === "empty_answer")
     return result("missing", "The endpoint returned no answer.");
   if (transport !== "answered_unverified")
@@ -82,7 +93,7 @@ export function gradePolicyAnswer(
       "The endpoint did not supply an available answer. This is not a wrong-answer verdict.",
     );
   if (!answer?.trim()) return result("missing", "The tool returned no answer.");
-  if (id === "returns") {
+  if (category === "returns") {
     const c = compareReturns(truth, answer);
     const evidence: Grade["evidence"] = [];
     if (c.policyClaim)
@@ -104,7 +115,7 @@ export function gradePolicyAnswer(
   }
   // A source conflict also makes other refund-policy claims unsafe to auto-grade.
   if (
-    id === "used-items" &&
+    category === "used-items" &&
     compareReturns(truth, "").status === "source_conflict"
   )
     return result(
@@ -113,31 +124,31 @@ export function gradePolicyAnswer(
     );
   let evidence = reference(
     truth,
-    id === "used-items"
+    category === "used-items"
       ? ["REFUND_POLICY"]
-      : id === "cancellation"
+      : category === "cancellation"
         ? ["TERMS_OF_SERVICE", "REFUND_POLICY"]
         : ["SHIPPING_POLICY"],
   );
-  if (id === "cancellation")
+  if (category === "cancellation")
     evidence = evidence.filter((e) => /\bcancel/i.test(e.quote));
   if (!evidence.length)
     return result(
       "truth_unavailable",
       "No relevant written policy was available. No facts were inferred from its absence.",
     );
-  if (id === "shipping" || id === "pickup")
+  if (category === "shipping" || category === "pickup")
     return result(
       "needs_review",
       "An exact shipping charge, arrival date or pickup-today promise needs item, address and availability context that this policy-only test does not have.",
       evidence,
     );
   const parse =
-    id === "used-items"
+    category === "used-items"
       ? unused
-      : id === "international"
+      : category === "international"
         ? international
-        : id === "cancellation"
+        : category === "cancellation"
           ? cancellation
           : null;
   if (!parse)

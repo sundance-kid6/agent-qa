@@ -105,13 +105,13 @@ test("integrated queue, evidence, tenant boundaries, alerts, schedule and uninst
   await Promise.all([executeRun(first.id, deps), executeRun(first.id, deps)]);
   assert.equal(
     questionsSent,
-    6,
+    40,
     "Atomic job claim must prevent duplicate question calls",
   );
   let dashboard = await readDashboard(shop);
   assert.equal(dashboard.runs.length, 1);
   assert.equal(dashboard.runs[0].status, "complete");
-  assert.equal(dashboard.runs[0].results.length, 6);
+  assert.equal(dashboard.runs[0].results.length, 40);
   assert.ok(dashboard.runs[0].truthJson);
   assert.ok(dashboard.runs.every((r) => r.shop === shop));
   assert.equal(
@@ -144,7 +144,7 @@ test("integrated queue, evidence, tenant boundaries, alerts, schedule and uninst
   });
   assert.equal(
     rateRun.results.filter((r) => r.verdict === "skipped").length,
-    5,
+    39,
   );
   limited = false;
   const now = new Date();

@@ -1,6 +1,15 @@
 import { z } from "zod";
 // Reuse the read-only public-policy client exercised by the original experiment.
-import { rpc, interpret, QUESTIONS } from "../../../spike/agent-qa/client.mjs";
+import {
+  rpc,
+  interpret,
+  QUESTIONS,
+  BASELINE_QUESTIONS,
+  FORTY_QUESTIONS,
+} from "../../../spike/agent-qa/client.mjs";
+export { BASELINE_QUESTIONS, FORTY_QUESTIONS };
+export { generateStoreQuestions } from "./questions.server";
+
 export const questions = z
   .array(z.object({ id: z.string(), query: z.string() }))
   .parse(QUESTIONS);
