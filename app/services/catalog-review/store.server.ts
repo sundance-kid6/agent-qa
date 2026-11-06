@@ -39,7 +39,13 @@ export async function createReview(shop: string, admin: ReviewReader) {
 }
 export async function loadReview(shop: string, runId?: string) {
   await db.catalogReviewRun.deleteMany({
-    where: { shop, createdAt: { lt: new Date(Date.now() - 30 * 86400000) } },
+    where: {
+      shop,
+      createdAt: { lt: new Date(Date.now() - 30 * 86400000) },
+      proposals: {
+        none: { status: { in: ["applying", "undoing", "write_uncertain"] } },
+      },
+    },
   });
   return db.catalogReviewRun.findFirst({
     where: { shop, ...(runId ? { id: runId } : {}) },
@@ -79,6 +85,14 @@ export async function reviewProposal(
     });
     if (!old)
       throw new Error("This proposal changed. Refresh before reviewing it.");
+    if (
+      !["pending", "approved", "rejected", "stale", "needs_review"].includes(
+        old.status,
+      )
+    )
+      throw new Error(
+        "This proposal is locked after a write operation. Inspect its history before continuing.",
+      );
     let next = JSON.parse(old.proposalJson) as Suggestion;
     let status = stale
       ? "stale"

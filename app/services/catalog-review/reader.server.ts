@@ -3,7 +3,7 @@ import type { SourceProduct } from "./engine";
 export interface ReviewReader {
   graphql(
     query: string,
-    options: { variables: Record<string, unknown> },
+    options: { variables: Record<string, unknown>; tries?: number },
   ): Promise<{ ok: boolean; json(): Promise<unknown> }>;
 }
 const meta = z.object({ value: z.string(), type: z.string() }).nullable();

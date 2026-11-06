@@ -26,14 +26,24 @@ import type {
   SourceProduct,
   Unresolved,
 } from "../services/catalog-review/engine";
+import {
+  applyProposal,
+  undoProposal,
+  catalogWritesEnabled,
+} from "../services/catalog-review/write.server";
 const fieldSchema = z.enum(["voltage", "phase", "btu"]);
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await authenticate.admin(request);
   try {
-    return { run: await loadReview(session.shop), loadError: null };
+    return {
+      run: await loadReview(session.shop),
+      loadError: null,
+      writesEnabled: catalogWritesEnabled(session.shop),
+    };
   } catch {
     return {
       run: null,
+      writesEnabled: false,
       loadError:
         "Saved reviews could not be loaded. Please refresh or check the development database migration.",
     };
@@ -45,6 +55,8 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     const intent = z
       .enum([
+        "apply",
+        "undo",
         "generate",
         "approve",
         "reject",
@@ -54,6 +66,25 @@ export async function action({ request }: ActionFunctionArgs) {
         "owner_fact",
       ])
       .parse(form.get("intent"));
+    if (intent === "apply" || intent === "undo") {
+      const result = await (intent === "apply" ? applyProposal : undoProposal)(
+        session.shop,
+        z.string().min(1).max(100).parse(form.get("proposalId")),
+        z.coerce.number().int().min(0).parse(form.get("revision")),
+        admin,
+      );
+      return {
+        message:
+          result.status === "applied"
+            ? "Approved value applied to Shopify. Original value saved for undo."
+            : result.status === "undone"
+              ? "Original Shopify value restored."
+              : result.status.endsWith("rejected")
+                ? "Shopify rejected the update. No success was recorded. Inspect the history before a fresh review."
+                : "The Shopify outcome could not be verified. This proposal is locked. Inspect the saved operation and Shopify before any further update.",
+        error: null,
+      };
+    }
     if (intent === "generate") {
       if (form.get("vertical") !== "restaurant_equipment")
         throw new Error(
@@ -123,7 +154,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const safe =
-      /^(A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
+      /^(Catalog writes|Shopify |Only approved|Only applied|Original Shopify|Creating a new field|Review expired|Write outcome|Proposal target|A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
         message,
       );
     return {
@@ -136,7 +167,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 const label = (field: SpecField) => fields[field].label;
 export default function CatalogReview() {
-  const { run, loadError } = useLoaderData<typeof loader>();
+  const { run, loadError, writesEnabled } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const unresolved = run
@@ -156,9 +187,15 @@ export default function CatalogReview() {
   ).length;
   return (
     <s-page heading="Review catalog suggestions">
-      <s-banner heading="Development review only">
-        Review saved suggestions before any future store update. Approving here
-        saves a decision only. Shopify apply and undo are not connected.
+      <s-banner heading="Development apply and undo">
+        Approval saves a decision only. Applying is a separate action for an
+        existing field, with its original value saved for undo. New field
+        creation is blocked.
+        {writesEnabled
+          ? " Development writes are configured; Shopify write permission is checked before each action."
+          : " Store writes are disabled. Shopify permissions have not been expanded."}
+        Undo is available for 30 days and will not overwrite a later merchant
+        change.
       </s-banner>
       {loadError && <p role="alert">{loadError}</p>}
       <s-section heading="Generate evidence-backed suggestions">
@@ -273,13 +310,76 @@ export default function CatalogReview() {
                   >
                     Approve for review
                   </button>{" "}
-                  <button name="intent" value="reject" disabled={busy}>
+                  <button
+                    name="intent"
+                    value="reject"
+                    disabled={
+                      busy ||
+                      ![
+                        "pending",
+                        "approved",
+                        "rejected",
+                        "stale",
+                        "needs_review",
+                      ].includes(p.status)
+                    }
+                  >
                     Reject
                   </button>{" "}
-                  <button name="intent" value="reset" disabled={busy}>
+                  <button
+                    name="intent"
+                    value="reset"
+                    disabled={
+                      busy ||
+                      ![
+                        "pending",
+                        "approved",
+                        "rejected",
+                        "stale",
+                        "needs_review",
+                      ].includes(p.status)
+                    }
+                  >
                     Return to pending
                   </button>
                 </Form>
+                <Form method="post">
+                  <input type="hidden" name="proposalId" value={p.id} />
+                  <input type="hidden" name="revision" value={p.revision} />
+                  <button
+                    name="intent"
+                    value="apply"
+                    disabled={
+                      busy ||
+                      !writesEnabled ||
+                      p.status !== "approved" ||
+                      p.detail.expectedBefore === null
+                    }
+                  >
+                    Apply approved value to Shopify
+                  </button>{" "}
+                  <button
+                    name="intent"
+                    value="undo"
+                    disabled={busy || !writesEnabled || p.status !== "applied"}
+                  >
+                    Undo Shopify update
+                  </button>
+                </Form>
+                {p.detail.expectedBefore === null && (
+                  <p>
+                    New field: saved for review only. Safe undo of field
+                    creation is not supported yet.
+                  </p>
+                )}
+                {["applying", "undoing", "write_uncertain"].includes(
+                  p.status,
+                ) && (
+                  <p role="alert">
+                    This operation needs investigation before any retry. Check
+                    Shopify and the saved history.
+                  </p>
+                )}
                 <details>
                   <summary>Edit proposed value</summary>
                   <Form method="post">
@@ -303,7 +403,20 @@ export default function CatalogReview() {
                         and verified for this exact product or variant.
                       </label>
                     </p>
-                    <button disabled={busy}>Save edit for review</button>
+                    <button
+                      disabled={
+                        busy ||
+                        ![
+                          "pending",
+                          "approved",
+                          "rejected",
+                          "stale",
+                          "needs_review",
+                        ].includes(p.status)
+                      }
+                    >
+                      Save edit for review
+                    </button>
                   </Form>
                 </details>
                 <details>
@@ -313,6 +426,27 @@ export default function CatalogReview() {
                       {p.events.map((e) => (
                         <li key={e.id}>
                           {e.action} · {new Date(e.createdAt).toLocaleString()}
+                          {(e.action.startsWith("apply_") ||
+                            e.action.startsWith("undo_")) && (
+                            <details>
+                              <summary>Saved Shopify operation</summary>
+                              <pre
+                                style={{
+                                  whiteSpace: "pre-wrap",
+                                  overflowWrap: "anywhere",
+                                }}
+                              >
+                                {JSON.stringify(
+                                  {
+                                    before: JSON.parse(e.beforeJson),
+                                    after: JSON.parse(e.afterJson),
+                                  },
+                                  null,
+                                  2,
+                                )}
+                              </pre>
+                            </details>
+                          )}
                         </li>
                       ))}
                     </ol>
