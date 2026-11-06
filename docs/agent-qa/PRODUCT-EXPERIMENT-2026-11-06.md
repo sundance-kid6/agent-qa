@@ -71,10 +71,21 @@ An independent reviewer should validate the labels and evidence. Current evidenc
 
 Saved exports contain product facts and test answers. Never share the development database, session table, auth URLs or local backup, which contain credentials.
 
-## Development preview refresh follow-up
+## Development preview refresh investigation and verification
 
-The user approved reopening the existing temporary Cloudflare destination. The sign-in entry successfully reopened the embedded dashboard, and both saved passing runs remained intact. Repeating a full Shopify page refresh still produced a blank frame. The same behavior occurred on the standard `/app/agent-qa` route.
+The initial blank-frame checks returned from browser automation before the delayed iframe finished loading. Keeping the originating browser operation active until the iframe was visible allowed the same app and authenticated route to load. This timing differential points to browser-automation response handling; it does not establish an application routing or authentication defect. Cache disabling and duplicate-preview cleanup did not resolve the symptom. Browser cache settings were restored, no browser runtime was patched, and no security controls were disabled.
 
-Temporary response diagnostics showed successful authenticated HTML responses containing the dashboard. Chrome DevTools separately showed the current iframe document request stalled with zero bytes transferred, before a server response was received. These observations do not establish the exact root cause: the successful server requests may be other preview requests. Closing duplicate Agent QA preview tabs did not resolve the refresh failure. Temporary diagnostics were removed.
+A second issue was confirmed after the HTML appeared: navigation could be clicked before React hydration attached its handlers. In an initial three-refresh check, all three pages rendered but two immediate Products clicks did not display the product view. A subsequent wait-for-navigation test similarly lost an early click. The dashboard now reports `aria-busy` while starting, shows a brief loading message, and disables its navigation until the client is ready. The browser smoke check waits for this readiness signal before interacting.
 
-The sign-in route recovered the working view again, and the five saved checks still display as passed. No new simulations were run in this follow-up, and no app logic was changed speculatively. The direct-launch/full-refresh problem remains open and blocks calling this preview fully reliable. Investigate the browser/CLI/tunnel request path next; a code-level cause has not been confirmed. Main and store data remain unchanged.
+Final verification on normal browser caching:
+
+| Check | Ready dashboard | Saved 5/5 results | Elapsed |
+| --- | --- | --- | --- |
+| Full refresh 1 | Passed | Present | 4.030 s |
+| Full refresh 2 | Passed | Present | 2.756 s |
+| Full refresh 3 | Passed | Present | 2.671 s |
+| Fresh direct opening from Shopify Admin | Passed | Present | 2.655 s |
+
+These four checks test loading, navigation and result persistence, not four additional model runs. The original two successful five-question model runs remain unchanged. All 103 automated app tests, engine/app type checks and the production build passed after the readiness change.
+
+Keep browser navigation and its ready-state wait in the same browser tool operation. Ending navigation before the delayed document arrives can reproduce the automation symptom. This is a verification procedure change, not a patch to the underlying browser runtime. Independent manual browser acceptance remains useful before release. Main, store data, model prompts, expected answers and scopes remain unchanged by this follow-up.

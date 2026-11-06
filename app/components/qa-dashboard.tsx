@@ -34,6 +34,8 @@ export default function QADashboard() {
     result = useActionData<typeof action>(),
     navigation = useNavigation(),
     revalidator = useRevalidator();
+  const [clientReady, setClientReady] = useState(false);
+  useEffect(() => setClientReady(true), []);
   const [tab, setTab] = useState("dashboard"),
     [selected, setSelected] = useState<string | null>(null);
   const running = data.runs.some((r) =>
@@ -75,7 +77,7 @@ export default function QADashboard() {
   }
   return (
     <s-page heading="Agent QA">
-      <div className="qa-shell">
+      <div className="qa-shell" aria-busy={!clientReady}>
         <header className="qa-header">
           <div>
             <p className="qa-eyebrow">
@@ -105,11 +107,13 @@ export default function QADashboard() {
             </Form>
           )}
         </header>
+        {!clientReady && <p role="status">Loading dashboard controls…</p>}
         <nav className="qa-tabs" aria-label="Agent QA views">
           {["dashboard", "products", "history", "settings", "plans"].map(
             (t) => (
               <button
                 key={t}
+                disabled={!clientReady}
                 aria-current={tab === t ? "page" : undefined}
                 onClick={() => setTab(t)}
               >
