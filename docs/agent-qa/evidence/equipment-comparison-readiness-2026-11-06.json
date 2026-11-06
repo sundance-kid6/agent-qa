@@ -1,0 +1,19 @@
+{
+  "datasetHash": "0d0dd890c71fe3f4605851d1d136ef4672cb67995af1e8fb86b7eccdae9d1d34",
+  "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+  "instructionHash": "6e0ad575200c13096f4e11f54dafb91f131276adbd75849364a59dc398c3556e",
+  "gradingScope": "exact_SKU_set_only; explanations and citations require separate review",
+  "questionCount": 20,
+  "status": "blocked",
+  "reasons": [
+    "Source and expected-match review is not approved.",
+    "No reviewed structured facts have been supplied.",
+    "Open source or query decisions remain.",
+    "Reviewed content hash is absent or stale."
+  ],
+  "modelCalls": 0,
+  "baselineAccuracy": null,
+  "enrichedAccuracy": null,
+  "upliftPercentagePoints": null,
+  "results": []
+}

@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "equipment-review-decisions-v1",
+  "sourceSha256": "5b1ee9e4b6772aebac8bb41f041a6bed77570d2e646ff183968d1e056bf318e9",
+  "status": "pending",
+  "mechanicalCandidateCorrections": [
+    {
+      "sku": "SKU-001",
+      "field": "specs.door_count",
+      "from": null,
+      "candidate": 2,
+      "sourceUrl": "https://www.truemfg.com/product/t-49-hc/",
+      "appliedToExperiment": false
+    },
+    {
+      "sku": "SKU-006",
+      "field": "specs.amperage",
+      "from": 4.3,
+      "candidate": 5.8,
+      "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/",
+      "appliedToExperiment": false
+    }
+  ],
+  "decisions": [
+    {
+      "id": "MODEL-002",
+      "owner": "Finn + Max",
+      "sku": "SKU-002",
+      "question": "Provide the factory cut sheet for M3F48-2-N or confirm a replacement such as M3F47-2-N. The located 47 model is wider than the proposed 48 model data.",
+      "affects": [
+        "Q02",
+        "Q13"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "MODEL-003",
+      "owner": "Finn + Max",
+      "sku": "SKU-003",
+      "question": "Keep MBF8005GR and correct it to the two-door model, or select the intended single-door model (manufacturer shows MBF8004GR as single-door)? Recalculate all expected matches after choosing.",
+      "affects": [
+        "Q01",
+        "Q03",
+        "Q12",
+        "Q14"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "CONFIG-004",
+      "owner": "Finn + Max",
+      "sku": "SKU-004",
+      "question": "Confirm the exact natural-gas configuration and factory revision for the 215000 BTU rating. Do not infer it from the base 36S-6B model alone.",
+      "affects": [
+        "Q07",
+        "Q09"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "CONFIG-005",
+      "owner": "Finn + Max",
+      "sku": "SKU-005",
+      "question": "Provide the complete Southbend configuration proving four burners, liquid propane, griddle size and total BTU. Base 4361D is insufficient to establish this combination.",
+      "affects": [
+        "Q08",
+        "Q10",
+        "Q11"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "MODEL-007",
+      "owner": "Finn + Max",
+      "sku": "SKU-007",
+      "question": "Keep MSF8307GR (manufacturer mini catalog: 60.2 inches, 24 pans), or use the intended 48.2-inch, 18-pan MSF8306GR? Pin the current cut sheet/revision.",
+      "affects": [
+        "Q18"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "MODEL-009",
+      "owner": "Finn + Max",
+      "sku": "SKU-009",
+      "question": "Provide the exact factory cut sheet/model for TUC-28F-N. Do not substitute a similar freezer without recording the identity change.",
+      "affects": [
+        "Q05",
+        "Q16"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "SOURCE-REVIEW",
+      "owner": "Finn + Max",
+      "question": "Review all ten source records, not only the six choices above. Confirm exact certifications, plug/configuration, dimensions and document revisions; add door/pan/blade facts to the shared source text where verified.",
+      "affects": [
+        "Q01",
+        "Q04",
+        "Q06",
+        "Q17",
+        "Q19",
+        "Q20"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "BOUNDS",
+      "owner": "Finn + Max",
+      "question": "Use strict less-than/greater-than for under/over, unless an explicitly versioned question says at most/at least.",
+      "affects": [
+        "Q02",
+        "Q07",
+        "Q10",
+        "Q12",
+        "Q13",
+        "Q15",
+        "Q16"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "NOMINAL-SIZE",
+      "owner": "Finn + Max",
+      "question": "For Q08 and Q15, choose exact dimensions (possibly no matching SKU) or explicitly state nominal-size classes and allowed tolerances. Never silently accept 36.5 inches as exactly 36.",
+      "affects": [
+        "Q08",
+        "Q15"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "VOLTAGE",
+      "owner": "Finn + Max",
+      "question": "Keep the explicit 120V requirement in Q04. A 115\u2013120V match range requires model-specific factory evidence; it is not an automatic synonym.",
+      "affects": [
+        "Q04"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "SUBJECTIVE",
+      "owner": "Finn + Max",
+      "question": "Define low draw and high output. For Q11, remove the hidden 12-inch minimum or make it explicit in a versioned query.",
+      "affects": [
+        "Q05",
+        "Q09",
+        "Q11"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "FIELD-CONTRACT",
+      "owner": "Rakshitha + Max",
+      "question": "Agree on specs.* benchmark fields versus agent_ready.* app fields with explicit units and product/variant ownership before any write-back integration.",
+      "affects": [],
+      "status": "pending"
+    }
+  ]
+}
