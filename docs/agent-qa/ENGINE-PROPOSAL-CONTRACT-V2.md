@@ -61,13 +61,13 @@ The `barcode` target is a **semantic review target**, not a Shopify mutation pay
 - A display filter shows engine confidence of at least 90%. This is a display threshold, not a calibrated approval threshold.
 - Engine scores and reasons are labelled engine-reported. Confidence does not prove source correctness, expected business impact or external AI rank improvement.
 - Existing technical proposals retain their original decisions and write protections. They have no supplied impact/confidence, so the UI displays them as not assessed/not supplied.
-- Version 2 drafts have no approve/edit/apply/undo controls. Server review and bulk-approval paths reject/skip them even if a stale status says pending. The existing development writer only accepts its separately validated legacy technical targets.
+- Version 2 drafts now have a separate individual review path for supported targets, described in [ENGINE-INDIVIDUAL-REVIEW.md](ENGINE-INDIVIDUAL-REVIEW.md). It saves `review_approved`, not the technical writer’s `approved` state. Existing bulk approval and the technical writer still reject/skip v2 proposals, including stale or forged statuses. Native apply/undo and in-screen editing remain unavailable.
 - Arbitrary clothing/furniture labels are supported for display. New writable schemas, category-specific validators, source verification and reversible native-field adapters still need agreement and implementation.
 - Malformed JSON or unsupported versions show an error card, not an active control or a crash of the entire proposal list.
 
 ## Validation and handoff
 
-173 local tests passed, including new target/score/ranking, draft persistence and rendered-card checks. Engine/app type checks and the application build also passed. These are code/fixture tests, not live native-field writes or independent golden accuracy.
+The initial v2 increment passed 173 local tests, including target/score/ranking, draft persistence and rendered-card checks. The later individual-review increment adds its own integration coverage; see the PR for the latest total. Engine/app type checks and the application build also passed. These are code/fixture tests, not live native-field writes or independent golden accuracy.
 
 Max's next integration step is to emit this version from the engine, using the same source snapshots, and call the authenticated draft entrypoint. The local Generate button still runs the existing three-field deterministic extractor; it does not generate the new title/description/barcode suggestions. A real engine batch and browser walkthrough remain to be tested after the producer is connected.
 

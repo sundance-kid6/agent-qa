@@ -3,6 +3,7 @@ import {
   EngineProposalCard,
   ProposalScores,
 } from "../components/catalog-proposal-card";
+import { reviewEngineDraft } from "../services/catalog-review/engine-review.server";
 import { rankedProposalRows } from "../services/catalog-review/proposal-contract";
 import type {
   ActionFunctionArgs,
@@ -60,6 +61,9 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     const intent = z
       .enum([
+        "engine_approve",
+        "engine_reject",
+        "engine_reset",
         "apply",
         "undo",
         "generate",
@@ -71,6 +75,30 @@ export async function action({ request }: ActionFunctionArgs) {
         "owner_fact",
       ])
       .parse(form.get("intent"));
+    if (
+      intent === "engine_approve" ||
+      intent === "engine_reject" ||
+      intent === "engine_reset"
+    ) {
+      const decision =
+        intent === "engine_approve"
+          ? "approve"
+          : intent === "engine_reject"
+            ? "reject"
+            : "reset";
+      const result = await reviewEngineDraft(
+        session.shop,
+        z.string().min(1).max(100).parse(form.get("proposalId")),
+        z.coerce.number().int().min(0).parse(form.get("revision")),
+        decision,
+        admin,
+        form.get("sourceReviewed") === "yes",
+      );
+      return {
+        message: `Individual review decision saved: ${result.status}. Nothing was applied to Shopify.`,
+        error: null,
+      };
+    }
     if (intent === "apply" || intent === "undo") {
       const result = await (intent === "apply" ? applyProposal : undoProposal)(
         session.shop,
@@ -159,7 +187,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const safe =
-      /^(Engine drafts|Catalog writes|Shopify |Only approved|Only applied|Original Shopify|Creating a new field|Review expired|Write outcome|Proposal target|A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
+      /^(Engine review|Engine drafts|Catalog writes|Shopify |Only approved|Only applied|Original Shopify|Creating a new field|Review expired|Write outcome|Proposal target|A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
         message,
       );
     return {
@@ -249,7 +277,10 @@ export default function CatalogReview() {
             <p>
               {sources.length} products sampled. {ranked.length} proposals.{" "}
               {proposals.filter((p) => p.status === "approved").length} approved
-              for review. {unresolved.length} source gaps. Saved{" "}
+              for technical review.{" "}
+              {ranked.filter((p) => p.row.status === "review_approved").length}{" "}
+              engine drafts individually approved for review.{" "}
+              {unresolved.length} source gaps. Saved{" "}
               {new Date(run.createdAt).toLocaleString()}.
             </p>
             <p>
@@ -315,14 +346,108 @@ export default function CatalogReview() {
                     cannot be approved or applied.
                   </p>
                 );
-              if (proposal.format === "v2")
+              if (proposal.format === "v2") {
+                const t = proposal.detail.target;
+                const supported =
+                  t.kind !== "metafield" ||
+                  Object.values(fields).some(
+                    (f) =>
+                      t.namespace === "agent_ready" &&
+                      t.key === f.key &&
+                      t.type === f.type,
+                  );
+                const editable = [
+                  "engine_draft",
+                  "review_approved",
+                  "review_rejected",
+                ].includes(row.status);
                 return (
                   <EngineProposalCard
                     key={row.id}
                     proposal={proposal.detail}
                     status={row.status}
+                    reviewControls={
+                      <>
+                        {!supported && (
+                          <p>
+                            This category field has no registered validator. It
+                            can be rejected or kept as a draft.
+                          </p>
+                        )}
+                        <Form method="post">
+                          <input
+                            type="hidden"
+                            name="proposalId"
+                            value={row.id}
+                          />
+                          <input
+                            type="hidden"
+                            name="revision"
+                            value={row.revision}
+                          />
+                          <p>
+                            <label>
+                              <input
+                                type="checkbox"
+                                name="sourceReviewed"
+                                value="yes"
+                              />{" "}
+                              I reviewed the entire proposed change against an
+                              authoritative source for this exact product or
+                              variant, including any barcode. The displayed
+                              quote and confidence alone are not proof.
+                            </label>
+                          </p>
+                          <button
+                            name="intent"
+                            value="engine_approve"
+                            disabled={
+                              busy ||
+                              !supported ||
+                              row.status !== "engine_draft"
+                            }
+                          >
+                            Approve individual review
+                          </button>{" "}
+                          <button
+                            name="intent"
+                            value="engine_reject"
+                            disabled={busy || !editable}
+                          >
+                            Reject draft
+                          </button>{" "}
+                          <button
+                            name="intent"
+                            value="engine_reset"
+                            disabled={
+                              busy || !editable || row.status === "engine_draft"
+                            }
+                          >
+                            Return to draft
+                          </button>
+                        </Form>
+                        <details>
+                          <summary>
+                            Review history ({row.events.length})
+                          </summary>
+                          {row.events.length ? (
+                            <ol>
+                              {row.events.map((e) => (
+                                <li key={e.id}>
+                                  {e.action} ·{" "}
+                                  {new Date(e.createdAt).toLocaleString()}
+                                </li>
+                              ))}
+                            </ol>
+                          ) : (
+                            <p>No decisions yet.</p>
+                          )}
+                        </details>
+                      </>
+                    }
                   />
                 );
+              }
               const p = { ...row, detail: proposal.detail };
               return (
                 <article

@@ -476,3 +476,18 @@ test("version-two native drafts cannot enter the technical writer even with a fo
   await assert.rejects(() => applyProposal(shop, p.id, 0, admin), /invalid/);
   assert.equal(mutations, before);
 });
+
+test("individual v2 review approval never grants technical write permission", async () => {
+  const p = await setup();
+  const { draft } = await import("./fixtures/catalog-proposal-v2");
+  await db.catalogProposal.update({
+    where: { id: p.id },
+    data: { status: "review_approved", proposalJson: JSON.stringify(draft()) },
+  });
+  const before = mutations;
+  await assert.rejects(
+    () => applyProposal(shop, p.id, 0, admin),
+    /Only approved/,
+  );
+  assert.equal(mutations, before);
+});

@@ -30,9 +30,11 @@ export function ProposalScores({ proposal }: { proposal?: EngineProposal }) {
 export function EngineProposalCard({
   proposal,
   status,
+  reviewControls,
 }: {
   proposal: EngineProposal;
   status: string;
+  reviewControls?: React.ReactNode;
 }) {
   return (
     <article
@@ -64,14 +66,18 @@ export function EngineProposalCard({
       <p>{proposal.reason}</p>
       <ProposalScores proposal={proposal} />
       <p>
-        <strong>Status:</strong> {status}. Engine draft, review-only. Field
-        labels and reported scores do not authorize store updates.
+        <strong>Status:</strong> {status}. This decision remains review-only. A
+        saved individual approval is a human review decision, not a Shopify
+        update. Field labels and reported scores do not authorize store updates.
       </p>
       <p>
-        Approval, bulk approval, apply and undo for this format are unavailable
-        until its field validation and write adapters are implemented. Document
-        and merchant evidence still need independent review.
+        Individual review supports product titles, basic descriptions,
+        source-backed GTINs and registered technical specifications. Other
+        category fields remain drafts. Bulk approval, apply and undo are
+        unavailable for this format. Document and merchant evidence require your
+        source review.
       </p>
+      {reviewControls}
     </article>
   );
 }
