@@ -1,0 +1,77 @@
+# Engine-to-dashboard proposals, version 2
+
+This implements the three contract extensions discussed with Max on November 6, 2026: explicit native-field targets, explained impact/confidence, and dynamic display labels. It does not make every displayed field writable or certify the engine's facts.
+
+## Integration entrypoint
+
+Use `saveEngineDrafts(session.shop, proposals, admin)` from `app/services/catalog-review/drafts.server.ts`, inside an already authenticated server/worker path. Do not take the shop or an Admin client from untrusted request input. The function does not expose a new public endpoint.
+
+The function accepts 1–500 proposals covering at most 50 distinct products. It validates the versioned format, rejects duplicate destinations, rereads the exact Shopify products and verifies their snapshot hashes and variant ownership. It checks literal store-description and selected-option quotes against those sources. Product-title baselines must match the reread title. Display names come from the reread products, rather than trusting engine-supplied names.
+
+It saves a `catalog-review-v2-drafts` run and `engine_draft` proposal rows using the existing Prisma JSON fields. No migration is needed. Loading the review again reads those saved rows. No Shopify mutation is performed.
+
+Manufacturer-document/merchant evidence, description HTML baselines, barcode baselines and arbitrary metafield baselines are **not independently verified by this entrypoint**. They remain reported draft data. Do not label a parsed or saved proposal as a verified specification or calibrated result.
+
+## Example proposal
+
+```json
+{
+  "schemaVersion": "catalog-proposal-v2",
+  "productId": "gid://shopify/Product/123",
+  "productTitle": "Prep table",
+  "variantId": null,
+  "variantTitle": null,
+  "target": { "kind": "product_field", "field": "title" },
+  "label": "Product title",
+  "expectedBefore": "Prep table",
+  "proposedValue": "208V prep table",
+  "evidence": {
+    "source": "store_description",
+    "location": "description",
+    "quote": "208V"
+  },
+  "snapshotHash": "<64-character SHA-256 from sourceFingerprint on readSuggestionSources output>",
+  "reason": "Expose an existing electrical specification in the proposed title.",
+  "impact": "high",
+  "impactReason": "The existing title omits an electrical attribute used in buyer questions.",
+  "confidence": 0.92,
+  "confidenceReason": "Literal source match; score is not independently calibrated."
+}
+```
+
+The example is illustrative, not a production SKU or a measured confidence result. Use the actual source hash and existing values. Omit impact/confidence and their reasons when they have not been assessed; the dashboard shows unknown, not an invented zero or 100%.
+
+## Target variants
+
+| Destination | `target` | Owner requirements |
+| --- | --- | --- |
+| Product title | `{ "kind": "product_field", "field": "title" }` | Product ID; variant ID/title must be null |
+| Product HTML description | `{ "kind": "product_field", "field": "descriptionHtml" }` | Product ID; variant ID/title must be null |
+| Variant barcode | `{ "kind": "variant_field", "field": "barcode" }` | Exact product and variant IDs; variant title required |
+| Product metafield | `{ "kind": "metafield", "owner": "product", "namespace": "specs", "key": "material", "type": "single_line_text_field" }` | Product ID; variant ID/title must be null |
+| Variant metafield | Same metafield shape with `"owner": "variant"` | Exact product and variant IDs; variant title required |
+
+`namespace: "core"` is not used. Native fields have no namespace. Reserved/app-owned namespace encodings and unknown target kinds/types are rejected. Initially, metafield draft types are single-line text, multiline text, integer, decimal and boolean. Basic value/type compatibility is checked; category-specific ranges and real-world correctness still require validation. Engine labels are plain text, length-bounded, and never interpreted as HTML.
+
+The `barcode` target is a **semantic review target**, not a Shopify mutation payload. Preserve leading zeroes as a string. Shopify's current variant input documents a newer `barcodes` set and deprecates the singular write input; a future adapter must handle the applicable API version without replacing unrelated barcode entries. Never generate a missing barcode or infer one from a SKU.
+
+## Ranking and review safety
+
+- Show the first ten proposals by reported impact (high, medium, low, unknown), then reported confidence, with a stable saved-ID tie breaker. Show all remains available, so no proposals are discarded.
+- A display filter shows engine confidence of at least 90%. This is a display threshold, not a calibrated approval threshold.
+- Engine scores and reasons are labelled engine-reported. Confidence does not prove source correctness, expected business impact or external AI rank improvement.
+- Existing technical proposals retain their original decisions and write protections. They have no supplied impact/confidence, so the UI displays them as not assessed/not supplied.
+- Version 2 drafts have no approve/edit/apply/undo controls. Server review and bulk-approval paths reject/skip them even if a stale status says pending. The existing development writer only accepts its separately validated legacy technical targets.
+- Arbitrary clothing/furniture labels are supported for display. New writable schemas, category-specific validators, source verification and reversible native-field adapters still need agreement and implementation.
+- Malformed JSON or unsupported versions show an error card, not an active control or a crash of the entire proposal list.
+
+## Validation and handoff
+
+173 local tests passed, including new target/score/ranking, draft persistence and rendered-card checks. Engine/app type checks and the application build also passed. These are code/fixture tests, not live native-field writes or independent golden accuracy.
+
+Max's next integration step is to emit this version from the engine, using the same source snapshots, and call the authenticated draft entrypoint. The local Generate button still runs the existing three-field deterministic extractor; it does not generate the new title/description/barcode suggestions. A real engine batch and browser walkthrough remain to be tested after the producer is connected.
+
+Official API references checked November 6, 2026:
+
+- [ProductUpdateInput: title and descriptionHtml](https://shopify.dev/docs/api/admin-graphql/latest/input-objects/ProductUpdateInput)
+- [ProductVariantsBulkInput: variant barcodes](https://shopify.dev/docs/api/admin-graphql/latest/input-objects/ProductVariantsBulkInput)

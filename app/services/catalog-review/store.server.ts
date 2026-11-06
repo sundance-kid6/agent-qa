@@ -1,4 +1,5 @@
 import db from "../../db.server";
+import { parseSavedProposal } from "./proposal-contract";
 import { settingsFor } from "../qa/store.server";
 import {
   buildSuggestions,
@@ -71,7 +72,12 @@ export async function reviewProposal(
     where: { id: proposalId, run: { shop } },
   });
   if (!row) throw new Error("Proposal not found.");
-  const original = JSON.parse(row.proposalJson) as Suggestion;
+  const parsed = parseSavedProposal(row.proposalJson);
+  if (parsed.format !== "legacy")
+    throw new Error(
+      "Engine drafts are review-only. Their validation and write adapters are not connected.",
+    );
+  const original = parsed.detail;
   const current = await readSuggestionSources(admin, shop, [
     original.productId,
   ]);
@@ -168,7 +174,11 @@ export async function bulkApprove(
   });
   if (!run) throw new Error("Review run not found.");
   const candidates = run.proposals
-    .filter((p) => p.status === "pending")
+    .filter(
+      (p) =>
+        p.status === "pending" &&
+        parseSavedProposal(p.proposalJson).format === "legacy",
+    )
     .map((row) => ({
       row,
       proposal: JSON.parse(row.proposalJson) as Suggestion,

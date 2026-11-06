@@ -464,3 +464,15 @@ test("undo also requires current permissions and a durable original receipt", as
   );
   assert.equal(mutations, before);
 });
+
+test("version-two native drafts cannot enter the technical writer even with a forged approved status", async () => {
+  const p = await setup();
+  const { draft } = await import("./fixtures/catalog-proposal-v2");
+  await db.catalogProposal.update({
+    where: { id: p.id },
+    data: { proposalJson: JSON.stringify(draft()) },
+  });
+  const before = mutations;
+  await assert.rejects(() => applyProposal(shop, p.id, 0, admin), /invalid/);
+  assert.equal(mutations, before);
+});
