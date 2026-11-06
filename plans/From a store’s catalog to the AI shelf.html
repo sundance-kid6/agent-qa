@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catalog to AI shelf: app and launch workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F2F5F7; --surface:#FFFFFF; --ink:#15212C; --muted:#5A6774; --line:#D3DBE2; --accent:#185FA5; --accent-ink:#FFFFFF;
+  --arrow:#7B8794; --red:#C8332F; --green:#4F7F1C;
+  --gray-f:#F1EFE8; --gray-s:#5F5E5A; --gray-t:#2C2C2A;
+  --purple-f:#EEEDFE; --purple-s:#534AB7; --purple-t:#2F2873;
+  --coral-f:#FAECE7; --coral-s:#993C1D; --coral-t:#5E2410;
+  --teal-f:#E1F5EE; --teal-s:#0F6E56; --teal-t:#08473A;
+  --amber-f:#FAEEDA; --amber-s:#854F0B; --amber-t:#5A3507;
+  --blue-f:#E6F1FB; --blue-s:#185FA5; --blue-t:#0D3B69;
+  --green-f:#EAF3DE; --green-s:#3B6D11; --green-t:#24440A;
+  --mem-f:#E8EEF3; --mem-s:#8A99A6;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F151B; --surface:#17202A; --ink:#E4EAF0; --muted:#94A2AF; --line:#2B3744; --accent:#7DB4EA; --accent-ink:#0F151B;
+    --arrow:#7F8D9A; --red:#F07470; --green:#97C459;
+    --gray-f:#2A2A28; --gray-s:#B4B2A9; --gray-t:#F1EFE8;
+    --purple-f:#26215C; --purple-s:#AFA9EC; --purple-t:#EEEDFE;
+    --coral-f:#4A1B0C; --coral-s:#F0997B; --coral-t:#FAECE7;
+    --teal-f:#04342C; --teal-s:#5DCAA5; --teal-t:#E1F5EE;
+    --amber-f:#412402; --amber-s:#EF9F27; --amber-t:#FAEEDA;
+    --blue-f:#042C53; --blue-s:#85B7EB; --blue-t:#E6F1FB;
+    --green-f:#173404; --green-s:#97C459; --green-t:#EAF3DE;
+    --mem-f:#1C2733; --mem-s:#5B6B7A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F151B; --surface:#17202A; --ink:#E4EAF0; --muted:#94A2AF; --line:#2B3744; --accent:#7DB4EA; --accent-ink:#0F151B;
+  --arrow:#7F8D9A; --red:#F07470; --green:#97C459;
+  --gray-f:#2A2A28; --gray-s:#B4B2A9; --gray-t:#F1EFE8;
+  --purple-f:#26215C; --purple-s:#AFA9EC; --purple-t:#EEEDFE;
+  --coral-f:#4A1B0C; --coral-s:#F0997B; --coral-t:#FAECE7;
+  --teal-f:#04342C; --teal-s:#5DCAA5; --teal-t:#E1F5EE;
+  --amber-f:#412402; --amber-s:#EF9F27; --amber-t:#FAEEDA;
+  --blue-f:#042C53; --blue-s:#85B7EB; --blue-t:#E6F1FB;
+  --green-f:#173404; --green-s:#97C459; --green-t:#EAF3DE;
+  --mem-f:#1C2733; --mem-s:#5B6B7A;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:clamp(28px,4.6vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:700;max-width:18ch}
+.lede{color:var(--muted);max-width:62ch;margin:0 0 32px;font-size:17px}
+h2{font-size:22px;letter-spacing:-.01em;margin:56px 0 6px;font-weight:600}
+.sub{color:var(--muted);margin:0 0 20px;max-width:64ch}
+
+/* Stepper */
+.stepper{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.step-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.step-count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;white-space:nowrap;padding-top:4px}
+#stepLabel{font-size:20px;font-weight:600;margin:0}
+#stepTag{display:inline-block;font-size:12px;font-weight:600;color:var(--blue-s);background:var(--blue-f);border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:3px}
+#stepTag[hidden]{display:none}
+#stepDesc{color:var(--ink);margin:4px 0 16px;max-width:72ch;min-height:4.5em}
+.diagram{overflow-x:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);padding-top:12px}
+.diagram svg{display:block;width:100%;min-width:680px;height:auto}
+.controls{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+button{font:inherit}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:focus-visible,.dot:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dots{display:flex;gap:6px;flex-wrap:wrap;flex:1;justify-content:center}
+.dot{width:12px;height:12px;border-radius:50%;border:1px solid var(--muted);background:transparent;padding:0;cursor:pointer}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+.dot.seen{background:var(--muted);border-color:var(--muted);opacity:.5}
+
+/* SVG */
+svg text{font-family:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.node rect{stroke-width:1.5}
+.node .th{font-size:15px;font-weight:600;text-anchor:middle}
+.node .ts{font-size:12px;text-anchor:middle}
+.c-gray rect{fill:var(--gray-f);stroke:var(--gray-s)} .c-gray text{fill:var(--gray-t)}
+.c-purple rect{fill:var(--purple-f);stroke:var(--purple-s)} .c-purple text{fill:var(--purple-t)}
+.c-coral rect{fill:var(--coral-f);stroke:var(--coral-s)} .c-coral text{fill:var(--coral-t)}
+.c-teal rect{fill:var(--teal-f);stroke:var(--teal-s)} .c-teal text{fill:var(--teal-t)}
+.c-amber rect{fill:var(--amber-f);stroke:var(--amber-s)} .c-amber text{fill:var(--amber-t)}
+.c-blue rect{fill:var(--blue-f);stroke:var(--blue-s)} .c-blue text{fill:var(--blue-t)}
+.c-green rect{fill:var(--green-f);stroke:var(--green-s)} .c-green text{fill:var(--green-t)}
+.arr{fill:none;stroke:var(--arrow);stroke-width:1.8}
+.arr.red{stroke:var(--red)} .arr.green{stroke:var(--green)} .arr.purple{stroke:var(--purple-s)}
+.mk{fill:var(--arrow)} .mk.red{fill:var(--red)} .mk.green{fill:var(--green)} .mk.purple{fill:var(--purple-s)}
+.lbl{font-size:12px;fill:var(--muted);font-weight:500}
+.lbl.red{fill:var(--red)} .lbl.green{fill:var(--green)} .lbl.purple{fill:var(--purple-s)}
+.side rect.frame{fill:var(--mem-f);stroke:var(--mem-s);stroke-dasharray:6 5;stroke-width:1.2}
+.side .title{font-size:14px;font-weight:600;fill:var(--ink);text-anchor:middle}
+.side .hint{font-size:11px;fill:var(--muted);text-anchor:middle}
+.mem rect{fill:var(--surface);stroke:var(--mem-s);stroke-width:1}
+.mem .mt{font-size:13px;font-weight:600;fill:var(--ink)}
+.mem .ms{font-size:11px;fill:var(--muted)}
+.dim{transition:opacity .35s ease}
+@keyframes flowD{to{stroke-dashoffset:-20}}
+@keyframes flowU{to{stroke-dashoffset:20}}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.fl{stroke-dasharray:8 6;animation:flowD 1.2s linear infinite}
+.flu{stroke-dasharray:8 6;animation:flowU 1s linear infinite}
+.mem-pulse{animation:pulse 2.5s ease-in-out infinite}
+
+/* Timeline */
+.grid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.plan{border-collapse:separate;border-spacing:0;width:100%;min-width:860px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:14px}
+.plan th,.plan td{padding:12px 14px;vertical-align:top;text-align:left;border-bottom:1px solid var(--line)}
+.plan thead th{font-size:13px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums;background:var(--bg)}
+.plan tbody th{font-weight:600;white-space:nowrap;width:92px}
+.plan tr:last-child th,.plan tr:last-child td{border-bottom:0}
+.plan tr.gates td{color:var(--blue-t);background:var(--blue-f)}
+.plan tr.gates th{background:var(--blue-f);color:var(--blue-t)}
+.plan .who{display:block;font-size:12px;color:var(--muted);font-weight:500}
+
+/* Two-up */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.panel h3{margin:0 0 10px;font-size:17px}
+.panel p{margin:0 0 10px;color:var(--muted)}
+.panel ul{margin:0;padding-left:20px}
+.panel li{margin:6px 0}
+table.mini{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.mini th,.mini td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.mini tr:last-child td{border-bottom:0}
+.mini th{color:var(--muted);font-weight:600;font-size:13px}
+
+@media (prefers-reduced-motion: reduce){
+  .fl,.flu,.mem-pulse{animation:none}
+  .dim{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>From a store’s catalog to the AI shelf</h1>
+  <p class="lede">How the agent-ready catalog app works, and how the team launches it: step through the flow from the first outreach email to a store showing up in AI shopping answers.</p>
+
+  <section class="stepper" aria-labelledby="stepLabel">
+    <div class="step-head">
+      <div>
+        <h2 id="stepLabel" style="margin:0;font-size:20px"></h2>
+      </div>
+      <div class="step-count" id="stepCount" aria-live="polite"></div>
+    </div>
+    <p id="stepDesc" aria-live="polite"></p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 775" role="img" aria-labelledby="svgTitle">
+        <title id="svgTitle">Workflow from outreach and installs through scanning, fixing, validation, owner approval, writing to Shopify, AI agents reading the catalog, the shelf check and results tracking, with a team dashboard collecting data.</title>
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="ar-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk red" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk green" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="ar-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk purple" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- Team dashboard sidebar -->
+        <g class="side" id="side">
+          <rect class="frame mem-pulse" x="20" y="30" width="150" height="730" rx="12"/>
+          <text class="title" x="95" y="58">Team dashboard</text>
+          <text class="hint" x="95" y="76">Fills as work runs</text>
+        </g>
+        <g class="mem dim" id="m1"><rect x="30" y="92" width="130" height="50" rx="8"/><text class="mt" x="42" y="113">Audits sent</text><text class="ms" x="42" y="131">Prospect stores</text></g>
+        <g class="mem dim" id="m2"><rect x="30" y="172" width="130" height="50" rx="8"/><text class="mt" x="42" y="193">Sprint cash</text><text class="ms" x="42" y="211">Paid now, 50% upfront</text></g>
+        <g class="mem dim" id="m3"><rect x="30" y="252" width="130" height="50" rx="8"/><text class="mt" x="42" y="273">Scan scores</text><text class="ms" x="42" y="291">Product and store</text></g>
+        <g class="mem dim" id="m4"><rect x="30" y="332" width="130" height="50" rx="8"/><text class="mt" x="42" y="353">Fix accuracy</text><text class="ms" x="42" y="371">Target ≥95% as-is</text></g>
+        <g class="mem dim" id="m5"><rect x="30" y="412" width="130" height="50" rx="8"/><text class="mt" x="42" y="433">Approvals</text><text class="ms" x="42" y="451">With undo log</text></g>
+        <g class="mem dim" id="m6"><rect x="30" y="492" width="130" height="50" rx="8"/><text class="mt" x="42" y="513">API points</text><text class="ms" x="42" y="531">Green, orange, red</text></g>
+        <g class="mem dim" id="m7"><rect x="30" y="572" width="130" height="50" rx="8"/><text class="mt" x="42" y="593">Shelf rank</text><text class="ms" x="42" y="611">Before and after</text></g>
+        <g class="mem dim" id="m8"><rect x="30" y="652" width="130" height="50" rx="8"/><text class="mt" x="42" y="673">AI referrals</text><text class="ms" x="42" y="691">By tool, by week</text></g>
+
+        <!-- Arrows -->
+        <path id="a-out-sprint" class="arr fl dim" d="M360 58 H418" marker-end="url(#ar)"/>
+        <path id="a-sprint-install" class="arr fl dim" d="M590 58 H658" marker-end="url(#ar)"/>
+        <text id="lbl-free" class="lbl dim" x="624" y="50" text-anchor="middle">free month</text>
+        <path id="a-out-install" class="arr fl dim" d="M285 30 V14 H760 V28" marker-end="url(#ar)"/>
+        <text id="lbl-installs" class="lbl dim" x="522" y="10" text-anchor="middle">direct installs from the App Store</text>
+        <path id="a-sprint-engine" class="arr fl dim" d="M505 86 V138" marker-end="url(#ar)"/>
+        <path id="a-install-engine" class="arr fl dim" d="M800 86 V113 H620 V138" marker-end="url(#ar)"/>
+        <path id="a-engine-scan" class="arr fl dim" d="M470 196 V223 H310 V248" marker-end="url(#ar)"/>
+        <path id="a-scan-mem" class="arr fl dim" d="M210 290 H172" marker-end="url(#ar)"/>
+        <path id="a-scan-fix" class="arr fl dim" d="M410 278 H448" marker-end="url(#ar)"/>
+        <path id="a-fix-ask" class="arr fl dim" d="M640 278 H688" marker-end="url(#ar)"/>
+        <path id="a-fix-val" class="arr fl dim" d="M545 306 V358" marker-end="url(#ar)"/>
+        <path id="a-reject" class="arr red flu dim" d="M430 404 H190 V168 H428" marker-end="url(#ar-red)"/>
+        <text id="lbl-reject" class="lbl red dim" x="310" y="398" text-anchor="middle">Reject, redo</text>
+        <path id="a-val-approve" class="arr green fl dim" d="M540 416 V468" marker-end="url(#ar-green)"/>
+        <text id="lbl-approved" class="lbl green dim" x="550" y="447">Approved</text>
+        <path id="a-ask-approve" class="arr fl dim" d="M775 306 V498 H652" marker-end="url(#ar)"/>
+        <text id="lbl-answers" class="lbl dim" x="713" y="490" text-anchor="middle">owner answers</text>
+        <path id="a-approve-write" class="arr fl dim" d="M540 526 V578" marker-end="url(#ar)"/>
+        <path id="a-write-mem" class="arr fl dim" d="M430 608 H172" marker-end="url(#ar)"/>
+        <path id="a-write-cat" class="arr fl dim" d="M500 636 V663 H330 V688" marker-end="url(#ar)"/>
+        <path id="a-cat-shelf" class="arr fl dim" d="M450 718 H478" marker-end="url(#ar)"/>
+        <path id="a-cat-results" class="arr fl dim" d="M420 690 V672 H775 V688" marker-end="url(#ar)"/>
+        <text id="lbl-visit" class="lbl dim" x="640" y="666" text-anchor="middle">AI shoppers visit and buy</text>
+        <path id="a-results-mem" class="arr fl dim" d="M775 746 V758 H172" marker-end="url(#ar)"/>
+        <path id="a-loop" class="arr purple fl dim" d="M860 718 H888 V168 H652" marker-end="url(#ar-purple)"/>
+        <text id="lbl-loop" class="lbl purple dim" x="879" y="440" text-anchor="middle" transform="rotate(-90 879 440)">weekly rescan</text>
+
+        <!-- Nodes -->
+        <g id="n-outreach" class="node c-gray dim"><rect x="210" y="30" width="150" height="56" rx="10"/><text class="th" x="285" y="54">PM outreach</text><text class="ts" x="285" y="72">Free store audit</text></g>
+        <g id="n-sprint" class="node c-amber dim"><rect x="420" y="30" width="170" height="56" rx="10"/><text class="th" x="505" y="54">Sprint service</text><text class="ts" x="505" y="72">Paid fixes, cash now</text></g>
+        <g id="n-install" class="node c-gray dim"><rect x="660" y="30" width="200" height="56" rx="10"/><text class="th" x="760" y="54">Owner installs app</text><text class="ts" x="760" y="72">Billing through Shopify</text></g>
+        <g id="n-engine" class="node c-purple dim"><rect x="430" y="140" width="220" height="56" rx="10"/><text class="th" x="540" y="164">Catalog engine</text><text class="ts" x="540" y="182">Runs every job</text></g>
+        <g id="n-scan" class="node c-coral dim"><rect x="210" y="250" width="200" height="56" rx="10"/><text class="th" x="310" y="274">Readiness scan</text><text class="ts" x="310" y="292">Facts, IDs, policies, defaults</text></g>
+        <g id="n-fix" class="node c-teal dim"><rect x="450" y="250" width="190" height="56" rx="10"/><text class="th" x="545" y="274">AI fixes</text><text class="ts" x="545" y="292">From real store data only</text></g>
+        <g id="n-ask" class="node c-amber dim"><rect x="690" y="250" width="170" height="56" rx="10"/><text class="th" x="775" y="274">Ask the owner</text><text class="ts" x="775" y="292">Missing facts, one form</text></g>
+        <g id="n-validate" class="node c-blue dim"><rect x="430" y="360" width="220" height="56" rx="10"/><text class="th" x="540" y="384">Validation gate</text><text class="ts" x="540" y="402">Golden set, never invent</text></g>
+        <g id="n-approve" class="node c-gray dim"><rect x="430" y="470" width="220" height="56" rx="10"/><text class="th" x="540" y="494">Owner approves</text><text class="ts" x="540" y="512">Preview, bulk approve, undo</text></g>
+        <g id="n-write" class="node c-green dim"><rect x="430" y="580" width="220" height="56" rx="10"/><text class="th" x="540" y="604">Write to Shopify</text><text class="ts" x="540" y="622">Batched, paced API points</text></g>
+        <g id="n-catalog" class="node c-gray dim"><rect x="210" y="690" width="240" height="56" rx="10"/><text class="th" x="330" y="714">Shopify Catalog</text><text class="ts" x="330" y="732">Read by ChatGPT, Copilot, Gemini</text></g>
+        <g id="n-shelf" class="node c-blue dim"><rect x="480" y="690" width="180" height="56" rx="10"/><text class="th" x="570" y="714">AI shelf check</text><text class="ts" x="570" y="732">Rank before and after</text></g>
+        <g id="n-results" class="node c-green dim"><rect x="690" y="690" width="170" height="56" rx="10"/><text class="th" x="775" y="714">Results tracking</text><text class="ts" x="775" y="732">AI visits and orders</text></g>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <button class="btn ghost" id="prev" type="button">Previous</button>
+      <div class="dots" id="dots" role="group" aria-label="Jump to step"></div>
+      <button class="btn" id="next" type="button">Next</button>
+    </div>
+  </section>
+
+  <h2>The 14 days to submission</h2>
+  <p class="sub">One product manager and two AI developers. Each size tier must pass before the next one starts, and any slip is raised at the day-7 check.</p>
+  <div class="grid-wrap">
+    <table class="plan">
+      <thead>
+        <tr><th scope="col"></th><th scope="col">Days 1–2</th><th scope="col">Days 3–5</th><th scope="col">Days 6–8</th><th scope="col">Days 9–11</th><th scope="col">Days 12–14</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">PM<span class="who">All non-code work</span></th>
+          <td>Pick the vertical, list 300 prospect stores, start 30 audits a day</td>
+          <td>Outreach, listing copy, book calls; 2 Sprints sold by day 5</td>
+          <td>Deliver Sprints, privacy policy, decide on the free web tool by day 7; 5 Sprints by day 8</td>
+          <td>Collect before/after numbers, support docs, record the demo video</td>
+          <td>Reviewer instructions, final listing check, submit on day 14</td></tr>
+        <tr><th scope="row">Dev 1<span class="who">Engine</span></th>
+          <td>Data model, vertical schema, seed test stores for all tiers; product, GTIN and agents.md checks</td>
+          <td>Policy checks, AI fixes with validation, golden test set, CSV output, cost per product</td>
+          <td>Fix accuracy to ≥95% as-is, connect the engine to the job queue</td>
+          <td>Hardening, 10,000-product run, <code>shopify</code> skill App Store review</td>
+          <td>Fresh-install tests, bug fixes, freeze; start the shelf check</td></tr>
+        <tr><th scope="row">Dev 2<span class="who">App</span></th>
+          <td><code>shopify app init</code>, dev store, auth, scopes, bulk catalog read</td>
+          <td>Scan screen with product and store scores, approval queue, write-back with retries</td>
+          <td>Undo, audit log, policy approvals, App Pricing, compliance webhooks</td>
+          <td>Onboarding to first scan in under 2 minutes, empty and error states, fix review findings</td>
+          <td>Install, upgrade and downgrade tests, pre-submission checks, freeze; start monitoring</td></tr>
+        <tr class="gates"><th scope="row">Gates</th>
+          <td>Test stores seeding</td>
+          <td>Tier 1: 50 products (day 5)</td>
+          <td>Tier 2: 1,000 products (day 7); day-7 slip check</td>
+          <td>Tier 3: 5,000 (day 9); tier 4: 10,000 (day 10)</td>
+          <td>Tier 5: 20,000 (day 12); zero blockers; submit</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Shopify limits and the team dashboard</h2>
+  <p class="sub">Every store has its own API points budget, so one busy store never slows the others. The app reads the remaining points on every response and slows down before the limit.</p>
+  <div class="two">
+    <div class="panel">
+      <h3>Points pacing, tested in order</h3>
+      <table class="mini">
+        <thead><tr><th>Step</th><th>Budget used</th><th>Checks</th></tr></thead>
+        <tbody>
+          <tr><td>A</td><td>25%</td><td>Points cost per read and update logged</td></tr>
+          <tr><td>B</td><td>50%</td><td>No throttled requests reach the owner</td></tr>
+          <tr><td>C</td><td>80% (production)</td><td>Run time per size tier on Standard</td></tr>
+          <tr><td>D</td><td>Simulated Plus</td><td>App detects a bigger budget and speeds up</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px">Budgets per second: 100 on Standard, 200 on Advanced, 1,000 on Plus, 2,000 on Enterprise. Scans use bulk operations, which sit outside this budget.</p>
+    </div>
+    <div class="panel">
+      <h3>What the team dashboard shows</h3>
+      <ul>
+        <li>Every active store live, whether 10 or 100, with its current job, progress and a green, orange or red status.</li>
+        <li>Points used against each store’s budget, throttles, the costliest request against the 1,000-point cap, bulk jobs, variant count and usage charges.</li>
+        <li>Live test results per store: tier, pacing step, products done, pass or fail, and shelf-check answers as they arrive.</li>
+        <li>Visits and orders by AI tool and by week. Background AI crawlers can’t be seen, because Shopify hosts the storefront.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Rules that never bend</h2>
+  <div class="two">
+    <div class="panel">
+      <h3>In the product</h3>
+      <ul>
+        <li>Never invent facts or barcodes; missing information becomes a question for the owner.</li>
+        <li>Never touch the store’s theme.</li>
+        <li>Every change is previewed, approved and can be undone.</li>
+        <li>Shelf-check results are labeled as estimates, and rankings are never promised.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>In the business</h3>
+      <ul>
+        <li>App access is only ever sold through Shopify billing; Sprints are separate consulting.</li>
+        <li>Never automate the ChatGPT app, checkout, or crawling of prospect stores.</li>
+        <li>Ask for reviews after a real result, never with an incentive.</li>
+        <li>Request order-data access before submitting on day 14 or after approval, not during review.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+var steps = [
+  {label:"Find stores", desc:"The PM sends free audits: a one-page report on what AI agents can’t answer about each store, built from a few of its public pages.", show:["n-outreach","m1"]},
+  {label:"Sell a Sprint", desc:"While the app waits in App Store review, the PM sells done-for-you catalog fixes from $490 to $1,990. The engine does the work and cash arrives from week 2.", show:["n-sprint","a-out-sprint","m2"]},
+  {label:"Owner installs the app", desc:"Stores install from the App Store, and every Sprint client gets a free first month. All app billing runs through Shopify.", show:["n-install","a-out-install","lbl-installs","a-sprint-install","lbl-free"]},
+  {label:"The engine scans the store", desc:"The top 50 products are scanned first, with results in under 2 minutes; the rest continues in the background. Four layers are checked: product facts, identifiers like GTINs, buyer-answer policies, and agent-facing defaults.", show:["n-engine","a-sprint-engine","a-install-engine","a-engine-scan","n-scan","a-scan-mem","m3"]},
+  {label:"AI writes fixes", desc:"Titles, descriptions, categories, vertical attributes in metafields, alt text, and policy and FAQ drafts. Facts the store doesn’t have, like barcodes or a return window, go to the owner in one short form instead of being guessed.", show:["n-fix","a-scan-fix","n-ask","a-fix-ask"]},
+  {label:"Validation gate", desc:"Every fix is checked against schema rules and the golden test set of 200 products and 20 policy sets. The bar is at least 95% of fixes accepted as-is.", show:["n-validate","a-fix-val","m4"]},
+  {label:"Rejected fixes go back", desc:"A fix that fails validation returns to the engine to be redone. It never reaches the owner.", show:["a-reject","lbl-reject"]},
+  {label:"The owner approves", desc:"The owner sees a before/after preview with the 10 most important fixes first, bulk-approves the high-confidence ones, reviews the rest, and can undo any change. Their answers to missing facts join here.", show:["a-val-approve","lbl-approved","n-approve","a-ask-approve","lbl-answers","m5"]},
+  {label:"Write to Shopify", desc:"Approved changes are written in batches with a progress bar and resume after failure. Pacing stays at 80% of the store’s points budget, and every response is logged for the dashboard.", show:["n-write","a-approve-write","a-write-mem","m6"]},
+  {label:"AI agents read the catalog", desc:"Shopify Catalog shares eligible products with ChatGPT, Copilot, Google AI Mode and Gemini. With clear facts and policies, agents can now answer shoppers and recommend the store.", show:["n-catalog","a-write-cat"]},
+  {label:"AI shelf check", tag:"After launch (v1.1)", desc:"A GPT model, through the API, searches Shopify’s Global Catalog with typical shopper questions using Catalog MCP and Shop MCP. Repeated runs give an average rank before and after fixes, shown as an estimate.", show:["n-shelf","a-cat-shelf","m7"]},
+  {label:"Results and weekly rescan", tag:"After launch (v1.1)", desc:"Visits and orders are tracked by AI tool. Weekly rescans catch new products, price changes and policy edits, and send them back through the engine.", show:["n-results","a-cat-results","lbl-visit","a-results-mem","m8","a-loop","lbl-loop"]}
+];
+
+var allIds = [];
+steps.forEach(function(s){ s.show.forEach(function(id){ if(allIds.indexOf(id)===-1) allIds.push(id); }); });
+
+var cur = 0;
+var labelEl = document.getElementById("stepLabel");
+var descEl = document.getElementById("stepDesc");
+var countEl = document.getElementById("stepCount");
+var prevBtn = document.getElementById("prev");
+var nextBtn = document.getElementById("next");
+var dotsEl = document.getElementById("dots");
+
+steps.forEach(function(s, i){
+  var b = document.createElement("button");
+  b.className = "dot"; b.type = "button";
+  b.setAttribute("aria-label", "Step " + (i+1) + ": " + s.label);
+  b.addEventListener("click", function(){ cur = i; render(); });
+  dotsEl.appendChild(b);
+});
+
+function render(){
+  var seen = {};
+  for (var i = 0; i < cur; i++) steps[i].show.forEach(function(id){ seen[id] = true; });
+  var now = {};
+  steps[cur].show.forEach(function(id){ now[id] = true; });
+  allIds.forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.opacity = now[id] ? 1 : (seen[id] ? 0.42 : 0.07);
+  });
+  var s = steps[cur];
+  labelEl.innerHTML = "";
+  labelEl.appendChild(document.createTextNode((cur+1) + ". " + s.label));
+  if (s.tag){
+    var t = document.createElement("span");
+    t.id = "stepTag"; t.textContent = s.tag;
+    labelEl.appendChild(t);
+  }
+  descEl.textContent = s.desc;
+  countEl.textContent = "Step " + (cur+1) + " of " + steps.length;
+  prevBtn.disabled = cur === 0;
+  nextBtn.disabled = cur === steps.length - 1;
+  Array.prototype.forEach.call(dotsEl.children, function(d, i){
+    d.className = "dot" + (i === cur ? " on" : (i < cur ? " seen" : ""));
+    if (i === cur) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current");
+  });
+}
+
+prevBtn.addEventListener("click", function(){ if (cur > 0){ cur--; render(); } });
+nextBtn.addEventListener("click", function(){ if (cur < steps.length - 1){ cur++; render(); } });
+document.addEventListener("keydown", function(e){
+  if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight" && cur < steps.length - 1){ cur++; render(); }
+  if (e.key === "ArrowLeft" && cur > 0){ cur--; render(); }
+});
+render();
+</script>
+</body>
+</html>
