@@ -89,3 +89,7 @@ Final verification on normal browser caching:
 These four checks test loading, navigation and result persistence, not four additional model runs. The original two successful five-question model runs remain unchanged. All 103 automated app tests, engine/app type checks and the production build passed after the readiness change.
 
 Keep browser navigation and its ready-state wait in the same browser tool operation. Ending navigation before the delayed document arrives can reproduce the automation symptom. This is a verification procedure change, not a patch to the underlying browser runtime. Independent manual browser acceptance remains useful before release. Main, store data, model prompts, expected answers and scopes remain unchanged by this follow-up.
+
+## Follow-up source review
+
+The author separately cross-checked all five expected answers against direct source fields and decimal prices. A grader weakness was corrected: values must now match their claimed field and selected variant, rather than merely appearing somewhere in the product. Nine regression cases were added, bringing the suite to 112 passing tests. Offline regrading of the ten final answers from the two successful saved runs still passes 10/10; no new model calls or database result rewrites were performed. New runs record `field-evidence-v2`. See `PRODUCT-REVIEW-PACKET.md` for findings, source details, reviewer checks and remaining limits. Independent human approval remains pending.

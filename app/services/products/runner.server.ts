@@ -54,6 +54,7 @@ export async function executeProductRun(
           independentReview: "pending",
           model: process.env.QA_LOCAL_PRODUCT_MODEL || MODEL_DEFAULT,
           validationVersion: "bounded-numeric-v1",
+          evaluationVersion: "field-evidence-v2",
           questions: productQuestions.map(({ id, question }) => ({
             id,
             question,
