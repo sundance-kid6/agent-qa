@@ -6,33 +6,79 @@ node_modules/
 # Environment & Secrets (NEVER COMMIT THIS)
 .env
 .env.*
+.env.local
 !.env.example
+*.pem
+*.key
 
-# Shopify CLI & App Builds
+# Shopify CLI, Framework & Bundler Builds
 .shopify/
 dist/
 build/
+.react-router/
+.vite/
+.turbo/
+*.tsbuildinfo
 
-# Local Database & Logs
+# Local Databases & Logs
 *.sqlite
 *.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 cost-log.csv
+
+# Audit Outputs & Local Run Artifacts
 audits/*
 !audits/.gitkeep
-
-# OS & Editor
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-# Local run artifacts and downloaded third-party documents
 /outputs/
 
-# Local app-generated state
-.react-router/
-*.db
-*.db-journal
-*.tsbuildinfo
+# Python Cache & Virtual Environments (scripts/)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Testing & Coverage
+coverage/
+.nyc_output/
+
+# OS Artifacts
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# Editor & IDE Directories
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Temporary, Swap & Backup Files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# AI Agent & CLI Cache
+.gemini/
+
+archive/
+references/
