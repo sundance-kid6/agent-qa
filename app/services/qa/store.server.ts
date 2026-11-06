@@ -124,6 +124,7 @@ export async function disableShop(shop: string, erase = false) {
         activeRunId: null,
       },
     });
+    await tx.catalogReviewRun.deleteMany({ where: { shop } });
     await tx.qARun.deleteMany({ where: { shop } });
     await tx.qAAlert.deleteMany({ where: { shop } });
     await tx.session.deleteMany({ where: { shop } });

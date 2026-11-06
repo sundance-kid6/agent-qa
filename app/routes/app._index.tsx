@@ -22,7 +22,8 @@ export default function Catalog() {
   if (catalog?.search) next.set("q", catalog.search);
   if (catalog?.pageInfo.endCursor) next.set("after", catalog.pageInfo.endCursor);
   return <s-page heading="Product catalog">
-    <s-banner heading="Read-only foundation">Products are read from this store. Scanning, scores and updates are not connected yet.</s-banner>
+    <s-banner heading="Read-only foundation">Products are read from this store. Store updates require a separate approval workflow.</s-banner>
+    <p><Link to="/app/catalog-scan">Check first 50 products for missing data</Link></p>
     <s-section heading="Products">
       <Form method="get">
         <label htmlFor="catalog-search">Search catalog</label>{" "}

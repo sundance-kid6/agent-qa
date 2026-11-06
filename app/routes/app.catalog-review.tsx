@@ -1,0 +1,412 @@
+import type {
+  ActionFunctionArgs,
+  HeadersFunction,
+  LoaderFunctionArgs,
+} from "react-router";
+import {
+  Form,
+  Link,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+} from "react-router";
+import { boundary } from "@shopify/shopify-app-react-router/server";
+import { z } from "zod";
+import { authenticate } from "../shopify.server";
+import {
+  createReview,
+  loadReview,
+  reviewProposal,
+  bulkApprove,
+  addMerchantFact,
+} from "../services/catalog-review/store.server";
+import { fields, type SpecField } from "../services/catalog-review/contract";
+import type {
+  Suggestion,
+  SourceProduct,
+  Unresolved,
+} from "../services/catalog-review/engine";
+const fieldSchema = z.enum(["voltage", "phase", "btu"]);
+export async function loader({ request }: LoaderFunctionArgs) {
+  const { session } = await authenticate.admin(request);
+  try {
+    return { run: await loadReview(session.shop), loadError: null };
+  } catch {
+    return {
+      run: null,
+      loadError:
+        "Saved reviews could not be loaded. Please refresh or check the development database migration.",
+    };
+  }
+}
+export async function action({ request }: ActionFunctionArgs) {
+  const { admin, session } = await authenticate.admin(request);
+  const form = await request.formData();
+  try {
+    const intent = z
+      .enum([
+        "generate",
+        "approve",
+        "reject",
+        "reset",
+        "edit",
+        "bulk",
+        "owner_fact",
+      ])
+      .parse(form.get("intent"));
+    if (intent === "generate") {
+      if (form.get("vertical") !== "restaurant_equipment")
+        throw new Error(
+          "Choose the restaurant-equipment category before generating suggestions.",
+        );
+      await createReview(session.shop, admin);
+      return {
+        message:
+          "Review generated from current Shopify fields. No store changes were made.",
+        error: null,
+      };
+    }
+    if (intent === "bulk") {
+      const result = await bulkApprove(
+        session.shop,
+        z.string().min(1).max(100).parse(form.get("runId")),
+        admin,
+      );
+      return {
+        message: `${result.approved} source-supported proposals approved for review; ${result.stale} marked stale. Nothing was applied to Shopify.`,
+        error: null,
+      };
+    }
+    if (intent === "owner_fact") {
+      const target = z
+        .string()
+        .min(1)
+        .max(400)
+        .parse(form.get("target"))
+        .split("|");
+      if (target.length !== 2)
+        throw new Error("Choose the exact product or variant.");
+      await addMerchantFact(
+        session.shop,
+        z.string().min(1).max(100).parse(form.get("runId")),
+        target[0],
+        target[1] || null,
+        fieldSchema.parse(form.get("field")),
+        z.string().min(1).max(30).parse(form.get("value")),
+        form.get("attested") === "yes",
+        admin,
+      );
+      return {
+        message:
+          "Merchant-supplied fact saved as a pending proposal for individual review. Nothing was applied to Shopify.",
+        error: null,
+      };
+    }
+    const result = await reviewProposal(
+      session.shop,
+      z.string().min(1).max(100).parse(form.get("proposalId")),
+      z.coerce.number().int().min(0).parse(form.get("revision")),
+      intent,
+      admin,
+      typeof form.get("value") === "string"
+        ? String(form.get("value"))
+        : undefined,
+      form.get("attested") === "yes",
+    );
+    return {
+      message:
+        result.status === "stale"
+          ? "The Shopify source changed. Generate a fresh review; approval was blocked."
+          : `Decision saved: ${result.status}. Nothing was applied to Shopify.`,
+      error: null,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const safe =
+      /^(A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
+        message,
+      );
+    return {
+      message: null,
+      error: safe
+        ? message
+        : "The review action could not finish. Check the inputs, refresh and retry. A duplicate fact must be edited in its existing proposal.",
+    };
+  }
+}
+const label = (field: SpecField) => fields[field].label;
+export default function CatalogReview() {
+  const { run, loadError } = useLoaderData<typeof loader>();
+  const result = useActionData<typeof action>();
+  const busy = useNavigation().state !== "idle";
+  const unresolved = run
+    ? (JSON.parse(run.unresolvedJson) as Unresolved[])
+    : [];
+  const sources = run ? (JSON.parse(run.sourcesJson) as SourceProduct[]) : [];
+  const proposals =
+    run?.proposals.map((row) => ({
+      ...row,
+      detail: JSON.parse(row.proposalJson) as Suggestion,
+    })) ?? [];
+  const eligible = proposals.filter(
+    (p) =>
+      p.status === "pending" &&
+      p.detail.eligible &&
+      p.detail.evidence.source !== "merchant",
+  ).length;
+  return (
+    <s-page heading="Review catalog suggestions">
+      <s-banner heading="Development review only">
+        Review saved suggestions before any future store update. Approving here
+        saves a decision only. Shopify apply and undo are not connected.
+      </s-banner>
+      {loadError && <p role="alert">{loadError}</p>}
+      <s-section heading="Generate evidence-backed suggestions">
+        <p>
+          This first restaurant-equipment check covers voltage, electrical phase
+          and heat output. Values come only from explicit store descriptions or
+          named variant options. It does not verify certifications or the full
+          vertical schema.
+        </p>
+        <Form method="post">
+          <input type="hidden" name="intent" value="generate" />
+          <label htmlFor="review-vertical">Category </label>
+          <select id="review-vertical" name="vertical" required defaultValue="">
+            <option value="" disabled>
+              Choose a category
+            </option>
+            <option value="restaurant_equipment">Restaurant equipment</option>
+          </select>{" "}
+          <button disabled={busy}>
+            Generate review from first 50 products
+          </button>
+        </Form>
+        <p>
+          <Link to="/app/catalog-scan">Catalog coverage check</Link> ·{" "}
+          <Link to="/app/agent-qa">Policy and buyer tests</Link>
+        </p>
+        {busy && (
+          <p role="status">
+            Reading current sources and saving review changes…
+          </p>
+        )}
+        {result?.message && <p role="status">{result.message}</p>}
+        {result?.error && <p role="alert">{result.error}</p>}
+      </s-section>
+      {run && (
+        <>
+          <s-section heading="Saved review">
+            <p>
+              {sources.length} products sampled. {proposals.length} proposals.{" "}
+              {proposals.filter((p) => p.status === "approved").length} approved
+              for review. {unresolved.length} source gaps. Saved{" "}
+              {new Date(run.createdAt).toLocaleString()}.
+            </p>
+            <p>
+              At most ten variants per product. More products:{" "}
+              {run.moreProducts ? "yes; not assessed" : "no"}. Source gaps
+              describe the original scan and remain in its history after you
+              supply a fact.
+            </p>
+            <p>
+              Bulk approval includes only pending proposals with exact source
+              evidence and a compatible existing field type. Merchant-supplied
+              edits need individual review. This is not a calibrated confidence
+              score.
+            </p>
+            <Form method="post">
+              <input type="hidden" name="intent" value="bulk" />
+              <input type="hidden" name="runId" value={run.id} />
+              <button disabled={busy || eligible === 0}>
+                Approve {eligible} source-supported proposals for review
+              </button>
+            </Form>
+          </s-section>
+          <s-section heading="Suggested changes">
+            {!proposals.length && (
+              <p>
+                No unambiguous technical specifications were found. No values
+                were invented. You may skip the missing-fact form.
+              </p>
+            )}
+            {proposals.map((p) => (
+              <article
+                key={p.id}
+                style={{
+                  border: "1px solid #ddd",
+                  borderRadius: 8,
+                  padding: 16,
+                  marginBottom: 16,
+                }}
+              >
+                <h3>
+                  {p.detail.productTitle}
+                  {p.detail.variantTitle
+                    ? ` / ${p.detail.variantTitle}`
+                    : ""}: {label(p.detail.field)}
+                </h3>
+                <p>
+                  Target: {p.detail.variantId ? "Variant" : "Product"} ·{" "}
+                  {p.detail.namespace}.{p.detail.key} · {p.detail.type}
+                </p>
+                <p>
+                  <strong>Before:</strong>{" "}
+                  {p.detail.expectedBefore ?? "Not set"} →{" "}
+                  <strong>Proposed:</strong> {p.detail.proposedValue}
+                </p>
+                <p>
+                  <strong>Evidence ({p.detail.evidence.source}):</strong> “
+                  {p.detail.evidence.quote}” in {p.detail.evidence.field}
+                </p>
+                <p>
+                  {p.detail.reason} <strong>Status: {p.status}</strong>
+                </p>
+                <Form method="post">
+                  <input type="hidden" name="proposalId" value={p.id} />
+                  <input type="hidden" name="revision" value={p.revision} />
+                  <button
+                    name="intent"
+                    value="approve"
+                    disabled={
+                      busy || !p.detail.eligible || p.status !== "pending"
+                    }
+                  >
+                    Approve for review
+                  </button>{" "}
+                  <button name="intent" value="reject" disabled={busy}>
+                    Reject
+                  </button>{" "}
+                  <button name="intent" value="reset" disabled={busy}>
+                    Return to pending
+                  </button>
+                </Form>
+                <details>
+                  <summary>Edit proposed value</summary>
+                  <Form method="post">
+                    <input type="hidden" name="intent" value="edit" />
+                    <input type="hidden" name="proposalId" value={p.id} />
+                    <input type="hidden" name="revision" value={p.revision} />
+                    <label htmlFor={`value-${p.id}`}>
+                      Value (numeric, without units){" "}
+                    </label>
+                    <input
+                      id={`value-${p.id}`}
+                      name="value"
+                      defaultValue={p.detail.proposedValue}
+                      maxLength={30}
+                      required
+                    />
+                    <p>
+                      <label>
+                        <input type="checkbox" name="attested" value="yes" /> I
+                        confirm a changed value is a specification I supplied
+                        and verified for this exact product or variant.
+                      </label>
+                    </p>
+                    <button disabled={busy}>Save edit for review</button>
+                  </Form>
+                </details>
+                <details>
+                  <summary>Decision history ({p.events.length})</summary>
+                  {p.events.length ? (
+                    <ol>
+                      {p.events.map((e) => (
+                        <li key={e.id}>
+                          {e.action} · {new Date(e.createdAt).toLocaleString()}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p>No decisions yet.</p>
+                  )}
+                </details>
+              </article>
+            ))}
+          </s-section>
+          <s-section heading="Missing facts (optional)">
+            <p>
+              Skip this form when you do not know a value. Supply a fact only
+              from a source you have verified. It will be labelled
+              merchant-supplied, not independently verified by the app.
+            </p>
+            <details>
+              <summary>
+                Review original source gaps ({unresolved.length})
+              </summary>
+              <ul>
+                {unresolved.slice(0, 10).map((u, i) => (
+                  <li key={i}>
+                    {u.title}: {label(u.field)}. {u.reason}
+                  </li>
+                ))}
+              </ul>
+              {unresolved.length > 10 && (
+                <p>Showing the first ten original gaps.</p>
+              )}
+            </details>
+            {!!sources.length && (
+              <Form method="post">
+                <input type="hidden" name="intent" value="owner_fact" />
+                <input type="hidden" name="runId" value={run.id} />
+                <p>
+                  <label htmlFor="fact-target">Product or exact variant </label>
+                  <select
+                    id="fact-target"
+                    name="target"
+                    required
+                    defaultValue=""
+                  >
+                    <option value="" disabled>
+                      Choose a target
+                    </option>
+                    {sources.flatMap((s) => [
+                      ...(s.variants.length === 1 && !s.moreVariants
+                        ? [
+                            <option key={s.id} value={`${s.id}|`}>
+                              {s.title} (product)
+                            </option>,
+                          ]
+                        : []),
+                      ...s.variants.map((v) => (
+                        <option key={v.id} value={`${s.id}|${v.id}`}>
+                          {s.title} / {v.title}
+                        </option>
+                      )),
+                    ])}
+                  </select>
+                </p>
+                <p>
+                  <label htmlFor="fact-field">Specification </label>
+                  <select id="fact-field" name="field">
+                    {(Object.keys(fields) as SpecField[]).map((f) => (
+                      <option key={f} value={f}>
+                        {label(f)}
+                      </option>
+                    ))}
+                  </select>
+                </p>
+                <p>
+                  <label htmlFor="fact-value">Verified numeric value </label>
+                  <input id="fact-value" name="value" required maxLength={30} />
+                </p>
+                <p>
+                  <label>
+                    <input
+                      name="attested"
+                      value="yes"
+                      type="checkbox"
+                      required
+                    />{" "}
+                    I verified this fact for the selected product or variant.
+                  </label>
+                </p>
+                <button disabled={busy}>Save merchant fact for review</button>
+              </Form>
+            )}
+          </s-section>
+        </>
+      )}
+    </s-page>
+  );
+}
+export const headers: HeadersFunction = (args) => boundary.headers(args);

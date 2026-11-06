@@ -1,0 +1,558 @@
+{
+  "schemaVersion": "equipment-proposed-v1",
+  "sourceFile": "Option 2 - Commercial Kitchen Prototype_ 10 Seed SKUs & 20 Fixed Buyer Questions (1).pdf",
+  "sourceSha256": "5b1ee9e4b6772aebac8bb41f041a6bed77570d2e646ff183968d1e056bf318e9",
+  "sourcePages": 17,
+  "status": "proposed_not_golden",
+  "baselineFailureModes": "Hypotheses supplied in the PDF, not measured failures.",
+  "products": [
+    {
+      "sku": "SKU-001",
+      "title": "TrueT-49-HC Reach-in Refrigerator",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 5.4 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 54.125\" W \u00d7 29.5\" D \u00d7 78.375\" H Refrigerant: R-290 Certifications: cULus, UL EPH Classified",
+      "proposedMetafields": {
+        "specs.category": "Reach-in Refrigerator",
+        "specs.voltage": 115,
+        "specs.phase": 1,
+        "specs.amperage": 5.4,
+        "specs.nema_plug": "5-15P",
+        "specs.width_in": 54.125,
+        "specs.depth_in": 29.5,
+        "specs.height_in": 78.375,
+        "specs.refrigerant": "R-290",
+        "specs.certifications": [
+          "cULus",
+          "UL EPH"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-002",
+      "title": "Turbo AirM3F48-2-N Reach-in Freezer",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 6.3 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 49.625\" W \u00d7 30.75\" D \u00d7 78\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "proposedMetafields": {
+        "specs.category": "Reach-in Freezer",
+        "specs.voltage": 115,
+        "specs.phase": 1,
+        "specs.amperage": 6.3,
+        "specs.nema_plug": "5-15P",
+        "specs.width_in": 49.625,
+        "specs.depth_in": 30.75,
+        "specs.height_in": 78.0,
+        "specs.refrigerant": "R-290",
+        "specs.certifications": [
+          "cETLus",
+          "ETL-Sanitation"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-003",
+      "title": "AtosaMBF8005GR Single Door Reach-in Refrigerator",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 2.1 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 28.7\" W \u00d7 31.7\" D \u00d7 81.3\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "proposedMetafields": {
+        "specs.category": "Reach-in Refrigerator",
+        "specs.voltage": 115,
+        "specs.phase": 1,
+        "specs.amperage": 2.1,
+        "specs.nema_plug": "5-15P",
+        "specs.width_in": 28.7,
+        "specs.depth_in": 31.7,
+        "specs.height_in": 81.3,
+        "specs.refrigerant": "R-290",
+        "specs.certifications": [
+          "cETLus",
+          "ETL-Sanitation"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-004",
+      "title": "Vulcan36S-6B Commercial 6-Burner Gas Range",
+      "sourceText": "Voltage: N/A Amps: N/A NEMA: N/A Fuel/BTU: Natural Gas / 215,000 BTU/hr Dimensions: 36.0\" W \u00d7 34.0\" D \u00d7 58.0\" H Refrigerant: N/A Certifications: CSA Flame, CSA Star, NSF",
+      "proposedMetafields": {
+        "specs.category": "Commercial Range",
+        "specs.fuel_type": "Natural Gas",
+        "specs.total_btu": 215000,
+        "specs.burner_count": 6,
+        "specs.width_in": 36.0,
+        "specs.depth_in": 34.0,
+        "specs.height_in": 58.0,
+        "specs.certifications": [
+          "CSA Flame",
+          "CSA Star",
+          "NSF"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-005",
+      "title": "Southbend4361D Commercial 4-Burner LP Range w/ Griddle",
+      "sourceText": "Voltage: N/A Amps: N/A NEMA: N/A Fuel/BTU: Liquid Propane / 173,000 BTU/hr Dimensions: 36.5\" W \u00d7 34.0\" D \u00d7 59.5\" H Refrigerant: N/A Certifications: CSA, NSF",
+      "proposedMetafields": {
+        "specs.category": "Commercial Range",
+        "specs.fuel_type": "Liquid Propane",
+        "specs.total_btu": 173000,
+        "specs.burner_count": 4,
+        "specs.griddle_width_in": 12.0,
+        "specs.width_in": 36.5,
+        "specs.depth_in": 34.0,
+        "specs.height_in": 59.5,
+        "specs.certifications": [
+          "CSA",
+          "NSF"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-006",
+      "title": "TrueTSSU-48-12-HC Sandwich Prep Table",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 4.3 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 48.375\" W \u00d7 30.125\" D \u00d7 36.75\" H Refrigerant: R-290 Certifications: UL, NSF-7",
+      "proposedMetafields": {
+        "specs.category": "Prep Table",
+        "specs.voltage": 115,
+        "specs.phase": 1,
+        "specs.amperage": 4.3,
+        "specs.nema_plug": "5-15P",
+        "specs.pan_capacity_1_6": 12,
+        "specs.width_in": 48.375,
+        "specs.depth_in": 30.125,
+        "specs.height_in": 36.75,
+        "specs.refrigerant": "R-290",
+        "specs.certifications": [
+          "UL",
+          "NSF-7"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-007",
+      "title": "AtosaMSF8307GR Mega-Top Salad Prep Table",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 2.8 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 48.2\" W \u00d7 34.0\" D \u00d7 44.3\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "proposedMetafields": {
+        "specs.category": "Prep Table",
+        "specs.prep_table_type": "Mega-Top",
+        "specs.voltage": 115,
+        "specs.phase": 1,
+        "specs.amperage": 2.8,
+        "specs.nema_plug": "5-15P",
+        "specs.pan_capacity_1_6": 18,
+        "specs.width_in": 48.2,
+        "specs.depth_in": 34.0,
+        "specs.height_in": 44.3,
+        "specs.refrigerant": "R-290",
+        "specs.certifications": [
+          "cETLus",
+          "ETL-Sanitation"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-008",
+      "title": "Hobart CenterlineEDGE13-11 Manual Meat Slicer",
+      "sourceText": "Voltage: 120V / 60Hz / 1ph Amps: 4.0 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 26.25\" W \u00d7 22.0\" D \u00d7 22.25\" H Refrigerant: N/A Certifications: cULus, NSF",
+      "proposedMetafields": {
+        "specs.category": "Meat Slicer",
+        "specs.blade_diameter_in": 13.0,
+        "specs.operation": "Manual",
+        "specs.horsepower": 0.5,
+        "specs.voltage": 120,
+        "specs.phase": 1,
+        "specs.amperage": 4.0,
+        "specs.nema_plug": "5-15P",
+        "specs.width_in": 26.25,
+        "specs.depth_in": 22.0,
+        "specs.height_in": 22.25,
+        "specs.certifications": [
+          "cULus",
+          "NSF"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-009",
+      "title": "Turbo AirTUC-28F-N Undercounter Freezer",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 2.6 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 27.5\" W \u00d7 30.0\" D \u00d7 30.625\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "proposedMetafields": {
+        "specs.category": "Undercounter Freezer",
+        "specs.voltage": 115,
+        "specs.phase": 1,
+        "specs.amperage": 2.6,
+        "specs.nema_plug": "5-15P",
+        "specs.width_in": 27.5,
+        "specs.depth_in": 30.0,
+        "specs.height_in": 30.625,
+        "specs.refrigerant": "R-290",
+        "specs.certifications": [
+          "cETLus",
+          "ETL-Sanitation"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    },
+    {
+      "sku": "SKU-010",
+      "title": "TrueGDM-49-HC-LD Glass Door Merchandiser",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 8.5 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 54.125\" W \u00d7 29.875\" D \u00d7 78.625\" H Refrigerant: R-290 Certifications: cULus, UL EPH, NSF-7",
+      "proposedMetafields": {
+        "specs.category": "Glass Door Merchandiser",
+        "specs.door_type": "Glass Swing",
+        "specs.door_count": 2,
+        "specs.voltage": 115,
+        "specs.phase": 1,
+        "specs.amperage": 8.5,
+        "specs.nema_plug": "5-15P",
+        "specs.width_in": 54.125,
+        "specs.depth_in": 29.875,
+        "specs.height_in": 78.625,
+        "specs.refrigerant": "R-290",
+        "specs.certifications": [
+          "cULus",
+          "UL EPH",
+          "NSF-7"
+        ]
+      },
+      "verification": "pending_manufacturer_review"
+    }
+  ],
+  "questions": [
+    {
+      "qid": "Q01",
+      "category": "Electrical & Plug Traps",
+      "query": "Commercial reach-in refrigerator standard 115V with NEMA 5-15P plug",
+      "expected_sku_ids": [
+        "SKU-001",
+        "SKU-003"
+      ],
+      "baseline_failure_type": "ATTRIBUTE_MISMATCH",
+      "required_metafields": {
+        "specs.category": "Reach-in Refrigerator",
+        "specs.voltage": 115,
+        "specs.nema_plug": "5-15P"
+      }
+    },
+    {
+      "qid": "Q02",
+      "category": "Electrical & Plug Traps",
+      "query": "2 door commercial freezer under 7 amps 115v",
+      "expected_sku_ids": [
+        "SKU-002"
+      ],
+      "baseline_failure_type": "NUMERIC_RANGE_FAILURE",
+      "required_metafields": {
+        "specs.category": "Reach-in Freezer",
+        "specs.door_count": 2,
+        "specs.voltage": 115,
+        "specs.amperage": {
+          "$lte": 7.0
+        }
+      }
+    },
+    {
+      "qid": "Q03",
+      "category": "Electrical & Plug Traps",
+      "query": "Lowest amp single door reach in refrigerator",
+      "expected_sku_ids": [
+        "SKU-003"
+      ],
+      "baseline_failure_type": "SORT_ORDER_FAILURE",
+      "required_metafields": {
+        "specs.category": "Reach-in Refrigerator",
+        "specs.door_count": 1,
+        "specs.amperage": "SORT_ASC"
+      }
+    },
+    {
+      "qid": "Q04",
+      "category": "Electrical & Plug Traps",
+      "query": "120V manual meat slicer NEMA 5-15P",
+      "expected_sku_ids": [
+        "SKU-008"
+      ],
+      "baseline_failure_type": "SYNONYM_VOLTAGE_MISS",
+      "required_metafields": {
+        "specs.category": "Meat Slicer",
+        "specs.voltage": {
+          "$gte": 115,
+          "$lte": 120
+        },
+        "specs.nema_plug": "5-15P"
+      }
+    },
+    {
+      "qid": "Q05",
+      "category": "Electrical & Plug Traps",
+      "query": "Undercounter freezer low draw NEMA 5-15P",
+      "expected_sku_ids": [
+        "SKU-009"
+      ],
+      "baseline_failure_type": "CATEGORY_ATTRIBUTE_MISMATCH",
+      "required_metafields": {
+        "specs.category": "Undercounter Freezer",
+        "specs.amperage": {
+          "$lte": 3.0
+        },
+        "specs.nema_plug": "5-15P"
+      }
+    },
+    {
+      "qid": "Q06",
+      "category": "Electrical & Plug Traps",
+      "query": "Double glass door display refrigerator 115V NEMA 5-15P under 10 amps",
+      "expected_sku_ids": [
+        "SKU-010"
+      ],
+      "baseline_failure_type": "FALSE_POSITIVE_WRONG_ITEM",
+      "required_metafields": {
+        "specs.category": "Glass Door Merchandiser",
+        "specs.door_type": "Glass Swing",
+        "specs.voltage": 115,
+        "specs.amperage": {
+          "$lt": 10.0
+        }
+      }
+    },
+    {
+      "qid": "Q07",
+      "category": "Gas & Heating Load Constraints",
+      "query": "6 burner commercial gas range natural gas over 200000 BTU",
+      "expected_sku_ids": [
+        "SKU-004"
+      ],
+      "baseline_failure_type": "NUMERIC_RANGE_FAILURE",
+      "required_metafields": {
+        "specs.category": "Commercial Range",
+        "specs.burner_count": 6,
+        "specs.fuel_type": "Natural Gas",
+        "specs.total_btu": {
+          "$gte": 200000
+        }
+      }
+    },
+    {
+      "qid": "Q08",
+      "category": "Gas & Heating Load Constraints",
+      "query": "36 inch liquid propane range with griddle",
+      "expected_sku_ids": [
+        "SKU-005"
+      ],
+      "baseline_failure_type": "FALSE_POSITIVE_WRONG_ITEM",
+      "required_metafields": {
+        "specs.category": "Commercial Range",
+        "specs.width_in": 36.0,
+        "specs.fuel_type": "Liquid Propane",
+        "specs.griddle_width_in": {
+          "$gt": 0
+        }
+      }
+    },
+    {
+      "qid": "Q09",
+      "category": "Gas & Heating Load Constraints",
+      "query": "Commercial range high output natural gas",
+      "expected_sku_ids": [
+        "SKU-004"
+      ],
+      "baseline_failure_type": "SORT_ORDER_FAILURE",
+      "required_metafields": {
+        "specs.category": "Commercial Range",
+        "specs.fuel_type": "Natural Gas",
+        "specs.total_btu": "SORT_DESC"
+      }
+    },
+    {
+      "qid": "Q10",
+      "category": "Gas & Heating Load Constraints",
+      "query": "4 burner LP gas range under 180000 BTU",
+      "expected_sku_ids": [
+        "SKU-005"
+      ],
+      "baseline_failure_type": "NUMERIC_RANGE_FAILURE",
+      "required_metafields": {
+        "specs.category": "Commercial Range",
+        "specs.burner_count": 4,
+        "specs.fuel_type": "Liquid Propane",
+        "specs.total_btu": {
+          "$lte": 180000
+        }
+      }
+    },
+    {
+      "qid": "Q11",
+      "category": "Gas & Heating Load Constraints",
+      "query": "Commercial range with integrated griddle liquid propane",
+      "expected_sku_ids": [
+        "SKU-005"
+      ],
+      "baseline_failure_type": "MISSING_SUBCOMPONENT_MATCH",
+      "required_metafields": {
+        "specs.category": "Commercial Range",
+        "specs.fuel_type": "Liquid Propane",
+        "specs.griddle_width_in": {
+          "$gte": 12.0
+        }
+      }
+    },
+    {
+      "qid": "Q12",
+      "category": "Dimensional & Clearance Constraints",
+      "query": "2 door reach in refrigerator under 55 inches wide",
+      "expected_sku_ids": [
+        "SKU-001"
+      ],
+      "baseline_failure_type": "FRACTION_STRING_PARSE_FAILURE",
+      "required_metafields": {
+        "specs.category": "Reach-in Refrigerator",
+        "specs.door_count": 2,
+        "specs.width_in": {
+          "$lte": 55.0
+        }
+      }
+    },
+    {
+      "qid": "Q13",
+      "category": "Dimensional & Clearance Constraints",
+      "query": "Reach in freezer under 50 inches overall width",
+      "expected_sku_ids": [
+        "SKU-002"
+      ],
+      "baseline_failure_type": "FRACTION_STRING_PARSE_FAILURE",
+      "required_metafields": {
+        "specs.category": "Reach-in Freezer",
+        "specs.width_in": {
+          "$lte": 50.0
+        }
+      }
+    },
+    {
+      "qid": "Q14",
+      "category": "Dimensional & Clearance Constraints",
+      "query": "Compact single door refrigerator under 30 inches wide",
+      "expected_sku_ids": [
+        "SKU-003"
+      ],
+      "baseline_failure_type": "NUMERIC_RANGE_FAILURE",
+      "required_metafields": {
+        "specs.category": "Reach-in Refrigerator",
+        "specs.door_count": 1,
+        "specs.width_in": {
+          "$lt": 30.0
+        }
+      }
+    },
+    {
+      "qid": "Q15",
+      "category": "Dimensional & Clearance Constraints",
+      "query": "48 inch sandwich prep table depth under 31 inches",
+      "expected_sku_ids": [
+        "SKU-006"
+      ],
+      "baseline_failure_type": "FALSE_POSITIVE_WRONG_ITEM",
+      "required_metafields": {
+        "specs.category": "Prep Table",
+        "specs.width_in": {
+          "$gte": 47.0,
+          "$lte": 49.0
+        },
+        "specs.depth_in": {
+          "$lte": 31.0
+        }
+      }
+    },
+    {
+      "qid": "Q16",
+      "category": "Dimensional & Clearance Constraints",
+      "query": "Low height undercounter freezer under 32 inches tall",
+      "expected_sku_ids": [
+        "SKU-009"
+      ],
+      "baseline_failure_type": "FRACTION_STRING_PARSE_FAILURE",
+      "required_metafields": {
+        "specs.category": "Undercounter Freezer",
+        "specs.height_in": {
+          "$lte": 32.0
+        }
+      }
+    },
+    {
+      "qid": "Q17",
+      "category": "Sanitation, Certification & Operational Specs",
+      "query": "R290 sandwich prep table 12 pan capacity NSF-7",
+      "expected_sku_ids": [
+        "SKU-006"
+      ],
+      "baseline_failure_type": "CERTIFICATION_UNINDEXED",
+      "required_metafields": {
+        "specs.category": "Prep Table",
+        "specs.refrigerant": "R-290",
+        "specs.pan_capacity_1_6": 12,
+        "specs.certifications": {
+          "$in": [
+            "NSF-7"
+          ]
+        }
+      }
+    },
+    {
+      "qid": "Q18",
+      "category": "Sanitation, Certification & Operational Specs",
+      "query": "Mega top salad prep table holding at least 18 pans",
+      "expected_sku_ids": [
+        "SKU-007"
+      ],
+      "baseline_failure_type": "REGEX_PATTERN_MISS",
+      "required_metafields": {
+        "specs.category": "Prep Table",
+        "specs.prep_table_type": "Mega-Top",
+        "specs.pan_capacity_1_6": {
+          "$gte": 18
+        }
+      }
+    },
+    {
+      "qid": "Q19",
+      "category": "Sanitation, Certification & Operational Specs",
+      "query": "NSF certified 13 inch blade manual meat slicer",
+      "expected_sku_ids": [
+        "SKU-008"
+      ],
+      "baseline_failure_type": "FALSE_POSITIVE_WRONG_ITEM",
+      "required_metafields": {
+        "specs.category": "Meat Slicer",
+        "specs.blade_diameter_in": 13.0,
+        "specs.operation": "Manual",
+        "specs.certifications": {
+          "$in": [
+            "NSF"
+          ]
+        }
+      }
+    },
+    {
+      "qid": "Q20",
+      "category": "Sanitation, Certification & Operational Specs",
+      "query": "UL EPH commercial glass door merchandiser R290",
+      "expected_sku_ids": [
+        "SKU-010"
+      ],
+      "baseline_failure_type": "CERTIFICATION_UNINDEXED",
+      "required_metafields": {
+        "specs.category": "Glass Door Merchandiser",
+        "specs.refrigerant": "R-290",
+        "specs.certifications": {
+          "$in": [
+            "UL EPH"
+          ]
+        }
+      }
+    }
+  ]
+}

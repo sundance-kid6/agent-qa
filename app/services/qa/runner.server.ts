@@ -1,3 +1,8 @@
+import {
+  executeProductRun,
+  type ProductDeps,
+  PRODUCT_TRIGGER,
+} from "../products/runner.server";
 import { createHash } from "node:crypto";
 import db from "../../db.server";
 import {
@@ -21,7 +26,7 @@ import {
   recoverInterrupted,
   queueRun,
 } from "./store.server";
-export type RunDeps = {
+export type RunDeps = ProductDeps & {
   adminFor: (shop: string) => Promise<TruthAdmin>;
   ask?: typeof ask;
   discover?: typeof discover;
@@ -30,6 +35,11 @@ export type RunDeps = {
 };
 const fingerprint = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function executeRun(id: string, deps: RunDeps) {
+  const candidate = await db.qARun.findUnique({ where: { id } });
+  if (candidate?.trigger === PRODUCT_TRIGGER) {
+    await executeProductRun(id, deps);
+    return;
+  }
   const token = await claimRun(id);
   if (!token) return;
   const run = await db.qARun.findUniqueOrThrow({ where: { id } });
@@ -118,7 +128,12 @@ export async function executeRun(id: string, deps: RunDeps) {
     }
     const summary = { ...summarize(grades), stable };
     const previous = await db.qARun.findFirst({
-      where: { shop: run.shop, status: "complete", id: { not: id } },
+      where: {
+        shop: run.shop,
+        status: "complete",
+        trigger: { not: PRODUCT_TRIGGER },
+        id: { not: id },
+      },
       orderBy: { createdAt: "desc" },
       include: { results: true },
     });
@@ -270,6 +285,9 @@ export async function queueDue(now = new Date()) {
     });
     if (claimed.count) await queueRun(setting.shop, "schedule");
   }
+  await db.catalogReviewRun.deleteMany({
+    where: { createdAt: { lt: new Date(+now - 30 * 86400000) } },
+  });
   // Expired history is removed by a worker, including associated question rows.
   for (const s of await db.qASettings.findMany()) {
     const before = new Date(

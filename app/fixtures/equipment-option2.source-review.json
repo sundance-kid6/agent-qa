@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "equipment-source-review-v1",
+  "reviewedAt": "2026-11-06",
+  "status": "not_approved_golden",
+  "policy": "Original proposal retained. Corrections below are candidate findings, not silently applied replacements or a complete manufacturer certification.",
+  "products": [
+    {
+      "sku": "SKU-001",
+      "status": "supported_subset",
+      "finding": "Core model, width, amperage, voltage and plug configuration corroborated. Door count is 2 but missing from the proposed metafields; certifications still need exact-source review.",
+      "sourceUrl": "https://www.truemfg.com/product/t-49-hc/",
+      "candidateCorrections": {
+        "specs.door_count": 2
+      }
+    },
+    {
+      "sku": "SKU-002",
+      "status": "unverified_model",
+      "finding": "Exact M3F48-2-N was not verified. The manufacturer page located is M3F47-2-N, 51.75 inches wide, not the claimed 49.625. Do not substitute the model silently.",
+      "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/",
+      "candidateCorrections": {}
+    },
+    {
+      "sku": "SKU-003",
+      "status": "identity_conflict",
+      "finding": "MBF8005GR is a two-door model, not the single-door unit described. Current manufacturer data lists 3.2 A and about 51.75 inch width. If a single-door product is intended, confirm its actual model rather than relabelling this one.",
+      "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/",
+      "candidateCorrections": {
+        "specs.door_count": 2,
+        "specs.amperage": 3.2,
+        "specs.width_in": 51.75
+      }
+    },
+    {
+      "sku": "SKU-004",
+      "status": "configuration_review",
+      "finding": "Base model supports natural gas or propane. The 215000 rating must be tied to the correct gas configuration; manufacturer catalog distinguishes 36S-6BN and 36S-6BP.",
+      "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven",
+      "candidateCorrections": {}
+    },
+    {
+      "sku": "SKU-005",
+      "status": "configuration_review",
+      "finding": "Manufacturer 436 sheet describes multiple burner and griddle configurations. Confirm the complete configured model, gas type and thermal rating; the base model name alone does not establish four burners plus a 12-inch griddle.",
+      "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf",
+      "candidateCorrections": {}
+    },
+    {
+      "sku": "SKU-006",
+      "status": "specification_conflict",
+      "finding": "Current manufacturer page lists 5.8 A rather than the proposed 4.3 A. Width, depth, voltage and 12-pan capacity are supported; pin the specification revision.",
+      "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/",
+      "candidateCorrections": {
+        "specs.amperage": 5.8
+      }
+    },
+    {
+      "sku": "SKU-007",
+      "status": "identity_conflict",
+      "finding": "Manufacturer mini catalog identifies MSF8307GR as the 60.2-inch, 24-pan model; 48.2 inches and 18 pans belong to MSF8306GR. Confirm the intended SKU and current revision.",
+      "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf",
+      "candidateCorrections": {
+        "specs.width_in": 60.2,
+        "specs.pan_capacity_1_6": 24
+      }
+    },
+    {
+      "sku": "SKU-008",
+      "status": "supported_subset",
+      "finding": "Manufacturer EDGE13 sheet supports a manual 13-inch blade, 120/60/1, 4 A and NSF-rated description. Dimensions differ from the proposed table, and the exact EDGE13-11 suffix/plug/configuration still needs corroboration.",
+      "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf",
+      "candidateCorrections": {}
+    },
+    {
+      "sku": "SKU-009",
+      "status": "unverified_model",
+      "finding": "Exact Turbo Air TUC-28F-N was not verified in the manufacturer materials located. Obtain the actual cut sheet; do not borrow dimensions from a similarly named freezer.",
+      "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20",
+      "candidateCorrections": {}
+    },
+    {
+      "sku": "SKU-010",
+      "status": "supported_subset",
+      "finding": "Manufacturer model sheet supports two glass doors, dimensions, 115/60/1, 8.5 A and 5-15P. Do not treat every claimed certification, especially NSF-7, as verified solely from general logos or NSF-approved interior materials.",
+      "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf",
+      "candidateCorrections": {}
+    }
+  ]
+}

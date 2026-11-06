@@ -1,6 +1,8 @@
+import ProductExperiment from "./product-experiment";
 import { useEffect, useState } from "react";
 import {
   Form,
+  Link,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -33,6 +35,8 @@ export default function QADashboard() {
     result = useActionData<typeof action>(),
     navigation = useNavigation(),
     revalidator = useRevalidator();
+  const [clientReady, setClientReady] = useState(false);
+  useEffect(() => setClientReady(true), []);
   const [tab, setTab] = useState("dashboard"),
     [selected, setSelected] = useState<string | null>(null);
   const running = data.runs.some((r) =>
@@ -45,7 +49,8 @@ export default function QADashboard() {
     }, 3000);
     return () => clearInterval(timer);
   }, [running, revalidator]);
-  const run = data.runs.find((r) => r.id === selected) ?? data.runs[0],
+  const policyRuns = data.runs.filter((r) => r.trigger !== "product_demo");
+  const run = policyRuns.find((r) => r.id === selected) ?? policyRuns[0],
     summary = parsed<ReturnTypeSummary | null>(run?.summaryJson ?? null, null);
   const reviewed = run?.results.filter((r) => r.reviewedVerdict).length ?? 0;
   function download() {
@@ -73,38 +78,55 @@ export default function QADashboard() {
   }
   return (
     <s-page heading="Agent QA">
-      <div className="qa-shell">
+      <div className="qa-shell" aria-busy={!clientReady}>
         <header className="qa-header">
           <div>
-            <p className="qa-eyebrow">POLICY ANSWER MONITOR</p>
+            <p className="qa-eyebrow">
+              {tab === "products"
+                ? "PRODUCT MATCHING EXPERIMENT"
+                : "POLICY ANSWER MONITOR"}
+            </p>
             <h2>See what your store tells AI shoppers</h2>
             <p>
               Ask buyer questions, compare available facts and review the
               evidence.
             </p>
           </div>
-          <Form method="post">
-            <input type="hidden" name="intent" value="run" />
-            <button
-              className="qa-primary"
-              disabled={
-                running || navigation.state !== "idle" || !data.billing.allowed
-              }
-            >
-              {running ? "Test in progress…" : "Run QA check"}
-            </button>
-          </Form>
+          {tab !== "products" && (
+            <Form method="post">
+              <input type="hidden" name="intent" value="run" />
+              <button
+                className="qa-primary"
+                disabled={
+                  running ||
+                  navigation.state !== "idle" ||
+                  !data.billing.allowed
+                }
+              >
+                {running ? "Test in progress…" : "Run QA check"}
+              </button>
+            </Form>
+          )}
         </header>
+        {!clientReady && <p role="status">Loading dashboard controls…</p>}
+        <p>
+          <Link to="/app/catalog-scan">
+            Catalog data check: first 50 products
+          </Link>
+        </p>
         <nav className="qa-tabs" aria-label="Agent QA views">
-          {["dashboard", "history", "settings", "plans"].map((t) => (
-            <button
-              key={t}
-              aria-current={tab === t ? "page" : undefined}
-              onClick={() => setTab(t)}
-            >
-              {t[0].toUpperCase() + t.slice(1)}
-            </button>
-          ))}
+          {["dashboard", "products", "history", "settings", "plans"].map(
+            (t) => (
+              <button
+                key={t}
+                disabled={!clientReady}
+                aria-current={tab === t ? "page" : undefined}
+                onClick={() => setTab(t)}
+              >
+                {t[0].toUpperCase() + t.slice(1)}
+              </button>
+            ),
+          )}
         </nav>
         {result?.error && (
           <p role="alert" className="qa-warning">
@@ -116,7 +138,9 @@ export default function QADashboard() {
             {result.message}
           </p>
         )}
-        {tab === "plans" ? (
+        {tab === "products" ? (
+          <ProductExperiment data={data} running={running} />
+        ) : tab === "plans" ? (
           <section className="qa-panel">
             <h3>Proposed plans for review</h3>
             <p>{data.billing.reason}</p>
@@ -256,14 +280,14 @@ export default function QADashboard() {
             )}
             <section className="qa-panel">
               <h3>Saved runs</h3>
-              {!data.runs.length ? (
+              {!policyRuns.length ? (
                 <p>
                   Start a check to save its questions, exact answers, evidence
                   and results here.
                 </p>
               ) : (
                 <div className="qa-run-list">
-                  {data.runs.map((r) => (
+                  {policyRuns.map((r) => (
                     <button
                       key={r.id}
                       aria-pressed={run?.id === r.id}
@@ -384,8 +408,9 @@ export default function QADashboard() {
           </>
         )}
         <footer className="qa-footer">
-          Read-only policy testing. No product edits, carts, orders, payments or
-          ranking measurements. Development preview: {data.billing.name}.
+          Read-only development testing. No product edits, carts, orders,
+          payments or ranking measurements. Development preview:{" "}
+          {data.billing.name}.
         </footer>
       </div>
     </s-page>

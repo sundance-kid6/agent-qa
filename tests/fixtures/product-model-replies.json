@@ -1,0 +1,134 @@
+[
+  {
+    "status": "insufficient_evidence",
+    "matches": [],
+    "explanation": "No product explicitly lists a 'Snowboard length' of '159.0cm' AND has a price below 700. The 'The Complete Snowboard' has 'Snowboard length (product.metafields.test_data.snowboard_length)' as '159.0cm' but its price is '699.95' which is below 700. However, the buyer question asks for snowboards listed as 159 cm long AND priced below 700. The 'The Complete Snowboard' matches both criteria. Re-evaluating: The Complete Snowboard has price '699.95' (which is < 700) and 'Snowboard length (product.metafields.test_data.snowboard_length)' as '159.0cm'. This product matches all constraints."
+  },
+  {
+    "status": "matched",
+    "matches": [
+      {
+        "handle": "the-collection-snowboard-hydrogen",
+        "variantOptions": {
+          "Title": "Default Title"
+        },
+        "evidence": [
+          {
+            "field": "handle",
+            "value": "the-collection-snowboard-hydrogen"
+          },
+          {
+            "field": "vendor",
+            "value": "Hydrogen Vendor"
+          },
+          {
+            "field": "productType",
+            "value": "snowboard"
+          },
+          {
+            "field": "variants.0.price",
+            "value": "600.00"
+          }
+        ]
+      },
+      {
+        "handle": "the-collection-snowboard-liquid",
+        "variantOptions": {
+          "Title": "Default Title"
+        },
+        "evidence": [
+          {
+            "field": "handle",
+            "value": "the-collection-snowboard-liquid"
+          },
+          {
+            "field": "vendor",
+            "value": "Hydrogen Vendor"
+          },
+          {
+            "field": "productType",
+            "value": "snowboard"
+          },
+          {
+            "field": "variants.0.price",
+            "value": "749.95"
+          }
+        ]
+      },
+      {
+        "handle": "the-collection-snowboard-oxygen",
+        "variantOptions": {
+          "Title": "Default Title"
+        },
+        "evidence": [
+          {
+            "field": "handle",
+            "value": "the-collection-snowboard-oxygen"
+          },
+          {
+            "field": "vendor",
+            "value": "Hydrogen Vendor"
+          },
+          {
+            "field": "productType",
+            "value": "snowboard"
+          },
+          {
+            "field": "variants.0.price",
+            "value": "1025.00"
+          }
+        ]
+      }
+    ],
+    "explanation": "The buyer requested snowboards from 'Hydrogen Vendor' priced below 800. 'The Collection Snowboard: Oxygen' is priced at 1025.00, which is not below 800. 'The Collection Snowboard: Hydrogen' is 600.00 and 'The Collection Snowboard: Liquid' is 749.95, both meeting the criteria."
+  },
+  {
+    "status": "matched",
+    "matches": [
+      {
+        "handle": "the-complete-snowboard",
+        "variantOptions": {
+          "Color": "Dawn"
+        },
+        "evidence": [
+          {
+            "field": "handle",
+            "value": "the-complete-snowboard"
+          },
+          {
+            "field": "title",
+            "value": "The Complete Snowboard"
+          },
+          {
+            "field": "variants",
+            "value": "[{\"sku\": \"\", \"barcode\": \"\", \"price\": \"699.95\", \"options\": {\"Color\": \"Ice\"}}, {\"sku\": \"\", \"barcode\": \"\", \"price\": \"699.95\", \"options\": {\"Color\": \"Dawn\"}}, {\"sku\": \"\", \"barcode\": \"\", \"price\": \"699.95\", \"options\": {\"Color\": \"Powder\"}}, {\"sku\": \"\", \"barcode\": \"\", \"price\": \"699.95\", \"options\": {\"Color\": \"Electric\"}}, {\"sku\": \"\", \"barcode\": \"\", \"price\": \"699.95\", \"options\": {\"Color\": \"Sunset\"}}]"
+          }
+        ]
+      }
+    ],
+    "explanation": "The buyer requested 'The Complete Snowboard' in the 'Dawn' color. The product 'the-complete-snowboard' has a variant with options {\"Color\": \"Dawn\"}."
+  },
+  {
+    "status": "matched",
+    "matches": [
+      {
+        "handle": "the-multi-managed-snowboard",
+        "variantOptions": {
+          "Title": "Default Title"
+        },
+        "evidence": [
+          {
+            "field": "sku",
+            "value": "sku-managed-1"
+          }
+        ]
+      }
+    ],
+    "explanation": "The product with SKU sku-managed-1 is 'The Multi-managed Snowboard' (handle: the-multi-managed-snowboard)."
+  },
+  {
+    "status": "insufficient_evidence",
+    "matches": [],
+    "explanation": "No product in the catalog has a supplied field indicating a two-year manufacturer warranty."
+  }
+]

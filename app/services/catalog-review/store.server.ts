@@ -1,0 +1,281 @@
+import db from "../../db.server";
+import { settingsFor } from "../qa/store.server";
+import {
+  buildSuggestions,
+  sourceFingerprint,
+  validateMerchantValue,
+  fields,
+  type Suggestion,
+  type SourceProduct,
+  type SpecField,
+} from "./engine";
+import { readSuggestionSources, type ReviewReader } from "./reader.server";
+const key = (p: Pick<Suggestion, "productId" | "variantId" | "field">) =>
+  `${p.productId}/${p.variantId ?? "product"}/${p.field}`;
+export async function createReview(shop: string, admin: ReviewReader) {
+  await settingsFor(shop);
+  const source = await readSuggestionSources(admin, shop);
+  const result = buildSuggestions(source.products);
+  return db.$transaction(async (tx) => {
+    const settings = await tx.qASettings.findUnique({ where: { shop } });
+    if (!settings?.installed) throw new Error("App is not installed.");
+    return tx.catalogReviewRun.create({
+      data: {
+        shop,
+        sourcesJson: JSON.stringify(source.products),
+        unresolvedJson: JSON.stringify(result.unresolved),
+        budgetJson: JSON.stringify(source.budget),
+        moreProducts: source.moreProducts,
+        proposals: {
+          create: result.proposals.map((p) => ({
+            targetKey: key(p),
+            proposalJson: JSON.stringify(p),
+            status: p.eligible ? "pending" : "needs_review",
+          })),
+        },
+      },
+    });
+  });
+}
+export async function loadReview(shop: string, runId?: string) {
+  await db.catalogReviewRun.deleteMany({
+    where: { shop, createdAt: { lt: new Date(Date.now() - 30 * 86400000) } },
+  });
+  return db.catalogReviewRun.findFirst({
+    where: { shop, ...(runId ? { id: runId } : {}) },
+    orderBy: { createdAt: "desc" },
+    include: {
+      proposals: {
+        orderBy: { id: "asc" },
+        include: { events: { orderBy: { createdAt: "asc" } } },
+      },
+    },
+  });
+}
+export async function reviewProposal(
+  shop: string,
+  proposalId: string,
+  revision: number,
+  intent: "approve" | "reject" | "reset" | "edit",
+  admin: ReviewReader,
+  value?: string,
+  attested = false,
+) {
+  const row = await db.catalogProposal.findFirst({
+    where: { id: proposalId, run: { shop } },
+  });
+  if (!row) throw new Error("Proposal not found.");
+  const original = JSON.parse(row.proposalJson) as Suggestion;
+  const current = await readSuggestionSources(admin, shop, [
+    original.productId,
+  ]);
+  const stale =
+    sourceFingerprint(current.products[0]) !== original.snapshotHash;
+  return db.$transaction(async (tx) => {
+    const settings = await tx.qASettings.findUnique({ where: { shop } });
+    if (!settings?.installed) throw new Error("App is not installed.");
+    const old = await tx.catalogProposal.findFirst({
+      where: { id: proposalId, revision, run: { shop } },
+    });
+    if (!old)
+      throw new Error("This proposal changed. Refresh before reviewing it.");
+    let next = JSON.parse(old.proposalJson) as Suggestion;
+    let status = stale
+      ? "stale"
+      : intent === "approve"
+        ? "approved"
+        : intent === "reject"
+          ? "rejected"
+          : "pending";
+    if (!stale) {
+      if (
+        intent === "approve" &&
+        (!next.eligible || !["pending", "approved"].includes(old.status))
+      )
+        throw new Error(
+          "Resolve the source or definition issue before approval.",
+        );
+      if (intent === "edit") {
+        if (value === undefined)
+          throw new Error("Enter the replacement value.");
+        const normalized = validateMerchantValue(next.field, value);
+        if (normalized !== next.proposedValue) {
+          if (!attested)
+            throw new Error(
+              "A changed value needs your explicit confirmation as a merchant-supplied fact.",
+            );
+          next = {
+            ...next,
+            proposedValue: normalized,
+            evidence: {
+              source: "merchant",
+              field: "review_form",
+              quote: `Merchant supplied ${fields[next.field].label}: ${normalized}`,
+            },
+            reason:
+              "Merchant-supplied value. Not independently verified; review before approval.",
+          };
+        }
+      }
+      if (!next.eligible) status = "needs_review";
+    }
+    const changed = await tx.catalogProposal.updateMany({
+      where: { id: old.id, revision, run: { shop } },
+      data: {
+        proposalJson: JSON.stringify(next),
+        status,
+        revision: { increment: 1 },
+      },
+    });
+    if (!changed.count)
+      throw new Error("This proposal changed. Refresh before reviewing it.");
+    await tx.catalogReviewEvent.create({
+      data: {
+        proposalId: old.id,
+        action: stale ? "source_changed" : intent,
+        beforeJson: JSON.stringify({
+          status: old.status,
+          proposal: JSON.parse(old.proposalJson),
+        }),
+        afterJson: JSON.stringify({ status, proposal: next }),
+      },
+    });
+    return { status };
+  });
+}
+export async function bulkApprove(
+  shop: string,
+  runId: string,
+  admin: ReviewReader,
+) {
+  const run = await db.catalogReviewRun.findFirst({
+    where: { id: runId, shop },
+    include: { proposals: true },
+  });
+  if (!run) throw new Error("Review run not found.");
+  const candidates = run.proposals
+    .filter((p) => p.status === "pending")
+    .map((row) => ({
+      row,
+      proposal: JSON.parse(row.proposalJson) as Suggestion,
+    }))
+    .filter(
+      (p) => p.proposal.eligible && p.proposal.evidence.source !== "merchant",
+    );
+  if (!candidates.length) return { approved: 0, stale: 0 };
+  const sources = await readSuggestionSources(admin, shop, [
+    ...new Set(candidates.map((c) => c.proposal.productId)),
+  ]);
+  return db.$transaction(async (tx) => {
+    const settings = await tx.qASettings.findUnique({ where: { shop } });
+    if (!settings?.installed) throw new Error("App is not installed.");
+    let approved = 0,
+      stale = 0;
+    for (const { row, proposal } of candidates) {
+      const source = sources.products.find((p) => p.id === proposal.productId);
+      const status =
+        source && sourceFingerprint(source) === proposal.snapshotHash
+          ? "approved"
+          : "stale";
+      const changed = await tx.catalogProposal.updateMany({
+        where: { id: row.id, runId, revision: row.revision, status: "pending" },
+        data: { status, revision: { increment: 1 } },
+      });
+      if (!changed.count)
+        throw new Error("A proposal changed. Refresh before bulk approval.");
+      await tx.catalogReviewEvent.create({
+        data: {
+          proposalId: row.id,
+          action: status === "approved" ? "bulk_approve" : "source_changed",
+          beforeJson: JSON.stringify({ status: row.status, proposal }),
+          afterJson: JSON.stringify({ status, proposal }),
+        },
+      });
+      status === "approved" ? approved++ : stale++;
+    }
+    return { approved, stale };
+  });
+}
+export async function addMerchantFact(
+  shop: string,
+  runId: string,
+  productId: string,
+  variantId: string | null,
+  field: SpecField,
+  value: string,
+  attested: boolean,
+  admin: ReviewReader,
+) {
+  if (!attested)
+    throw new Error(
+      "Confirm that this is a verified specification supplied by you.",
+    );
+  const normalized = validateMerchantValue(field, value);
+  const run = await db.catalogReviewRun.findFirst({
+    where: { id: runId, shop },
+  });
+  if (!run) throw new Error("Review run not found.");
+  const original = (JSON.parse(run.sourcesJson) as SourceProduct[]).find(
+    (p) => p.id === productId,
+  );
+  if (!original) throw new Error("Product is not part of this scan.");
+  const current = (await readSuggestionSources(admin, shop, [productId]))
+    .products[0];
+  if (sourceFingerprint(current) !== sourceFingerprint(original))
+    throw new Error(
+      "Source changed. Generate a new review before adding a fact.",
+    );
+  if (!variantId && (original.variants.length !== 1 || original.moreVariants))
+    throw new Error(
+      "Choose the exact variant; shared applicability has not been verified.",
+    );
+  const variant = variantId
+    ? original.variants.find((v) => v.id === variantId)
+    : null;
+  if (variantId && !variant)
+    throw new Error("Variant is not part of the source sample.");
+  const definition = fields[field];
+  const existing = (variant ? variant.metafields : original.metafields)[field];
+  const proposal: Suggestion = {
+    productId,
+    productTitle: original.title,
+    variantId,
+    variantTitle: variant?.title ?? null,
+    field,
+    namespace: "agent_ready",
+    key: definition.key,
+    type: definition.type,
+    expectedBefore: existing?.value ?? null,
+    proposedValue: normalized,
+    evidence: {
+      source: "merchant",
+      field: "missing_fact_form",
+      quote: `Merchant supplied ${definition.label}: ${normalized}`,
+    },
+    snapshotHash: sourceFingerprint(original),
+    eligible: !existing || existing.type === definition.type,
+    reason:
+      "Merchant-supplied value, not independently verified. Review individually.",
+  };
+  return db.$transaction(async (tx) => {
+    const settings = await tx.qASettings.findUnique({ where: { shop } });
+    if (!settings?.installed) throw new Error("App is not installed.");
+    const created = await tx.catalogProposal.create({
+      data: {
+        runId,
+        targetKey: key(proposal),
+        proposalJson: JSON.stringify(proposal),
+        status: proposal.eligible ? "pending" : "needs_review",
+      },
+    });
+    await tx.catalogReviewEvent.create({
+      data: {
+        proposalId: created.id,
+        action: "merchant_fact",
+        beforeJson: "null",
+        afterJson: JSON.stringify({ status: created.status, proposal }),
+      },
+    });
+    return created;
+  });
+}
