@@ -34,3 +34,14 @@ These are model outputs, not approved recommendations. Even a syntactically comp
 Raw outputs: [equipment-baseline-2026-11-06.json](evidence/equipment-baseline-2026-11-06.json). Source and criteria review: [dataset review](EQUIPMENT-DATASET-REVIEW-2026-11-06.md).
 
 The enriched run is intentionally not scored or presented as uplift until a reviewed fixture is frozen. The PDF itself does not establish actual native Shopify search failures, and this local experiment cannot establish external AI ranking.
+
+## Observed model behavior requiring review
+
+The model returned `insufficient_evidence` on 17 questions and `matched` on three. This is not a 3/20 accuracy result.
+
+- Q08 returned the 36.5-inch product for the 36-inch query and called it the closest match. That tolerance was not authorized by the question. The supplied expected label has the same contradiction, so agreement with it would hide the problem.
+- Q01 misdescribed the freezer as a refrigerator in its explanation, then discussed returning matches while its structured matches array remained empty.
+- Q07, Q13, Q14 and Q16 contain explanations acknowledging a product satisfies the stated constraints while the structured status remains insufficient_evidence. These are observed response-consistency problems, not automatically valid abstentions.
+- Q02/Q12, Q17/Q18 and Q19 lack explicit door count, pan capacity or blade size in the unstructured input paragraph. Proposed structured fields include some of those facts, but they were deliberately withheld from the baseline. Additional source evidence is required before treating their later addition as validated extraction.
+
+No prompt was changed, answer key supplied, result overwritten or after-fix uplift claimed to make these outputs appear successful. Raw answers remain available for engine review.
