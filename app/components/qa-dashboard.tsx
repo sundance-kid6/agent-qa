@@ -2,6 +2,7 @@ import ProductExperiment from "./product-experiment";
 import { useEffect, useState } from "react";
 import {
   Form,
+  Link,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -108,6 +109,11 @@ export default function QADashboard() {
           )}
         </header>
         {!clientReady && <p role="status">Loading dashboard controls…</p>}
+        <p>
+          <Link to="/app/catalog-scan">
+            Catalog data check: first 50 products
+          </Link>
+        </p>
         <nav className="qa-tabs" aria-label="Agent QA views">
           {["dashboard", "products", "history", "settings", "plans"].map(
             (t) => (
