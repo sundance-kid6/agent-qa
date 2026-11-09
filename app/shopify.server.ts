@@ -24,6 +24,8 @@ const shopify = shopifyApp({
       if (session.isOnline) return;
       try {
         const result = await setupEquipmentMetafields(session.shop, admin);
+        if (result.status === "complete")
+          console.info("Equipment metafield setup verified:", result.existing, "existing,", result.created.length, "created.");
         if (result.status === "conflict" || result.status === "permission_required")
           console.warn("Equipment metafield setup requires review:", result.status);
       } catch {

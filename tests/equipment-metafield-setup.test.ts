@@ -94,6 +94,7 @@ test("equipment setup resumes partial creation and leaves existing definitions a
     assert.equal(resumed.status, "complete");
     assert.equal(saved.size, expected.length);
     assert.equal(saved.get("voltage")?.id, "existing");
+    granted = false;
     assert.deepEqual(await setupEquipmentMetafields(shop, admin), {
       status: "complete",
       created: [],

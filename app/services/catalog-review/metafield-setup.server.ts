@@ -68,13 +68,6 @@ export async function setupEquipmentMetafields(
   }
 
   const { currentAppInstallation, metafieldDefinitions } = body.data.data;
-  if (
-    !currentAppInstallation.accessScopes.some(
-      ({ handle }) => handle === "write_products",
-    )
-  )
-    return { status: "permission_required" as const };
-
   const expected = generateMetafieldDefinitions();
   const existing = new Map(
     metafieldDefinitions.nodes.map((field) => [field.key, field]),
@@ -90,9 +83,22 @@ export async function setupEquipmentMetafields(
     .map((field) => field.key);
   if (conflicts.length) return { status: "conflict" as const, conflicts };
 
+  const missing = expected.filter((field) => !existing.has(field.key));
+  if (!missing.length)
+    return {
+      status: "complete" as const,
+      created: [],
+      existing: expected.length,
+    };
+  if (
+    !currentAppInstallation.accessScopes.some(
+      ({ handle }) => handle === "write_products",
+    )
+  )
+    return { status: "permission_required" as const };
+
   const created: string[] = [];
-  for (const field of expected) {
-    if (existing.has(field.key)) continue;
+  for (const field of missing) {
     // Keep the merchant's pinned field layout intact. The next auth can
     // re-read definitions before retrying a partially completed setup.
     const response = await admin.graphql(CREATE_METAFIELD_DEFINITION_MUTATION, {
