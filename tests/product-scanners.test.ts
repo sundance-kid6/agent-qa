@@ -70,7 +70,7 @@ function perfectProduct(overrides: Partial<EngineProduct> = {}): EngineProduct {
     variants: [
       {
         id: "gid://shopify/ProductVariant/200",
-        title: "Default Title",
+        title: "Standard 27\"",
         sku: "MBF8003GR",
         barcode: "012345678905",
         price: "1299.00",
@@ -388,7 +388,18 @@ test("scanVariantConsistency: warning for null price", () => {
 });
 
 test("scanVariantConsistency: info finding for single Default Title variant", () => {
-  const p = perfectProduct(); // perfectProduct has a single "Default Title" variant
+  const p = perfectProduct({
+    variants: [
+      {
+        id: "gid://shopify/ProductVariant/200",
+        title: "Default Title",
+        sku: "MBF8003GR",
+        barcode: "012345678905",
+        price: "1299.00",
+        inventoryQuantity: 5,
+      },
+    ],
+  });
   const findings = scanVariantConsistency(p);
   const infoDefaultTitle = findings.filter(
     (f) => f.severity === "info" && f.label.toLowerCase().includes("default title"),
