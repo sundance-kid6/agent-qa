@@ -1,0 +1,258 @@
+{
+  "version": "equipment-option2-review-candidate-v1",
+  "products": [
+    {
+      "sku": "SKU-001",
+      "title": "TrueT-49-HC Reach-in Refrigerator",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 5.4 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 54.125\" W \u00d7 29.5\" D \u00d7 78.375\" H Refrigerant: R-290 Certifications: cULus, UL EPH Classified",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-002",
+      "title": "Turbo AirM3F48-2-N Reach-in Freezer",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 6.3 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 49.625\" W \u00d7 30.75\" D \u00d7 78\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-003",
+      "title": "AtosaMBF8005GR Single Door Reach-in Refrigerator",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 2.1 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 28.7\" W \u00d7 31.7\" D \u00d7 81.3\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-004",
+      "title": "Vulcan36S-6B Commercial 6-Burner Gas Range",
+      "sourceText": "Voltage: N/A Amps: N/A NEMA: N/A Fuel/BTU: Natural Gas / 215,000 BTU/hr Dimensions: 36.0\" W \u00d7 34.0\" D \u00d7 58.0\" H Refrigerant: N/A Certifications: CSA Flame, CSA Star, NSF",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-005",
+      "title": "Southbend4361D Commercial 4-Burner LP Range w/ Griddle",
+      "sourceText": "Voltage: N/A Amps: N/A NEMA: N/A Fuel/BTU: Liquid Propane / 173,000 BTU/hr Dimensions: 36.5\" W \u00d7 34.0\" D \u00d7 59.5\" H Refrigerant: N/A Certifications: CSA, NSF",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-006",
+      "title": "TrueTSSU-48-12-HC Sandwich Prep Table",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 4.3 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 48.375\" W \u00d7 30.125\" D \u00d7 36.75\" H Refrigerant: R-290 Certifications: UL, NSF-7",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-007",
+      "title": "AtosaMSF8307GR Mega-Top Salad Prep Table",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 2.8 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 48.2\" W \u00d7 34.0\" D \u00d7 44.3\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-008",
+      "title": "Hobart CenterlineEDGE13-11 Manual Meat Slicer",
+      "sourceText": "Voltage: 120V / 60Hz / 1ph Amps: 4.0 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 26.25\" W \u00d7 22.0\" D \u00d7 22.25\" H Refrigerant: N/A Certifications: cULus, NSF",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-009",
+      "title": "Turbo AirTUC-28F-N Undercounter Freezer",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 2.6 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 27.5\" W \u00d7 30.0\" D \u00d7 30.625\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "variants": [],
+      "facts": []
+    },
+    {
+      "sku": "SKU-010",
+      "title": "TrueGDM-49-HC-LD Glass Door Merchandiser",
+      "sourceText": "Voltage: 115V / 60Hz / 1ph Amps: 8.5 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 54.125\" W \u00d7 29.875\" D \u00d7 78.625\" H Refrigerant: R-290 Certifications: cULus, UL EPH, NSF-7",
+      "variants": [],
+      "facts": []
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "query": "Commercial reach-in refrigerator standard 115V with NEMA 5-15P plug",
+      "expectedSkus": [
+        "SKU-001",
+        "SKU-003"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q02",
+      "query": "2 door commercial freezer under 7 amps 115v",
+      "expectedSkus": [
+        "SKU-002"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q03",
+      "query": "Lowest amp single door reach in refrigerator",
+      "expectedSkus": [
+        "SKU-003"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q04",
+      "query": "120V manual meat slicer NEMA 5-15P",
+      "expectedSkus": [
+        "SKU-008"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q05",
+      "query": "Undercounter freezer low draw NEMA 5-15P",
+      "expectedSkus": [
+        "SKU-009"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q06",
+      "query": "Double glass door display refrigerator 115V NEMA 5-15P under 10 amps",
+      "expectedSkus": [
+        "SKU-010"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q07",
+      "query": "6 burner commercial gas range natural gas over 200000 BTU",
+      "expectedSkus": [
+        "SKU-004"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q08",
+      "query": "36 inch liquid propane range with griddle",
+      "expectedSkus": [
+        "SKU-005"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q09",
+      "query": "Commercial range high output natural gas",
+      "expectedSkus": [
+        "SKU-004"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q10",
+      "query": "4 burner LP gas range under 180000 BTU",
+      "expectedSkus": [
+        "SKU-005"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q11",
+      "query": "Commercial range with integrated griddle liquid propane",
+      "expectedSkus": [
+        "SKU-005"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q12",
+      "query": "2 door reach in refrigerator under 55 inches wide",
+      "expectedSkus": [
+        "SKU-001"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q13",
+      "query": "Reach in freezer under 50 inches overall width",
+      "expectedSkus": [
+        "SKU-002"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q14",
+      "query": "Compact single door refrigerator under 30 inches wide",
+      "expectedSkus": [
+        "SKU-003"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q15",
+      "query": "48 inch sandwich prep table depth under 31 inches",
+      "expectedSkus": [
+        "SKU-006"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q16",
+      "query": "Low height undercounter freezer under 32 inches tall",
+      "expectedSkus": [
+        "SKU-009"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q17",
+      "query": "R290 sandwich prep table 12 pan capacity NSF-7",
+      "expectedSkus": [
+        "SKU-006"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q18",
+      "query": "Mega top salad prep table holding at least 18 pans",
+      "expectedSkus": [
+        "SKU-007"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q19",
+      "query": "NSF certified 13 inch blade manual meat slicer",
+      "expectedSkus": [
+        "SKU-008"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q20",
+      "query": "UL EPH commercial glass door merchandiser R290",
+      "expectedSkus": [
+        "SKU-010"
+      ],
+      "allowNoMatches": false
+    }
+  ],
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "contentHash": null,
+    "openDecisions": [
+      "MODEL-002",
+      "MODEL-003",
+      "CONFIG-004",
+      "CONFIG-005",
+      "MODEL-007",
+      "MODEL-009",
+      "SOURCE-REVIEW",
+      "BOUNDS",
+      "NOMINAL-SIZE",
+      "VOLTAGE",
+      "SUBJECTIVE",
+      "FIELD-CONTRACT"
+    ]
+  }
+}
