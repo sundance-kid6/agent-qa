@@ -29,7 +29,7 @@ Focus: Data models, public storefront reader, identifier validation, and product
 - [x] **Public-Page Reader & Catalog Ingestion**
   - Build public storefront scraping / JSON endpoint ingestion for non-installed audit scans.
   - Support reading product facts and policies from public web pages.
-- [ ] **Product Readiness Scanners**
+- [x] **Product Readiness Scanners** *(implemented [`engine/checks/product-scanners.ts`](../engine/checks/product-scanners.ts), tested [`tests/product-scanners.test.ts`](../tests/product-scanners.test.ts))*
   - **Title Clarity & Length**: Flag vague titles, keyword stuffing, or truncation.
   - **Description Completeness**: Evaluate structured specifications vs thin descriptions.
   - **Category Mapping & Vertical Attributes**: Check standard product taxonomy and vertical attribute presence.
