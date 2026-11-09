@@ -7,6 +7,7 @@ import {
 } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
+import { setupEquipmentMetafields } from "./services/catalog-review/metafield-setup.server";
 import { startQAScheduler } from "./services/qa/scheduler.server";
 
 const shopify = shopifyApp({
@@ -18,6 +19,18 @@ const shopify = shopifyApp({
   authPathPrefix: "/auth",
   sessionStorage: new PrismaSessionStorage(prisma),
   distribution: AppDistribution.AppStore,
+  hooks: {
+    afterAuth: async ({ admin, session }) => {
+      if (session.isOnline) return;
+      try {
+        const result = await setupEquipmentMetafields(session.shop, admin);
+        if (result.status === "conflict" || result.status === "permission_required")
+          console.warn("Equipment metafield setup requires review:", result.status);
+      } catch {
+        console.warn("Equipment metafield setup paused. Shopify authentication can continue.");
+      }
+    },
+  },
   future: {
     expiringOfflineAccessTokens: true,
   },
