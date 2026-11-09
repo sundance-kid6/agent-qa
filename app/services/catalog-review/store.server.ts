@@ -1,5 +1,6 @@
 import db from "../../db.server";
-import { parseSavedProposal } from "./proposal-contract";
+import { parseSavedProposal, proposalTargetKey } from "./proposal-contract";
+import { adaptUnifiedSuggestion } from "./engine-adapter.server";
 import { settingsFor } from "../qa/store.server";
 import {
   buildSuggestions,
@@ -13,27 +14,61 @@ import {
 import { readSuggestionSources, type ReviewReader } from "./reader.server";
 const key = (p: Pick<Suggestion, "productId" | "variantId" | "field">) =>
   `${p.productId}/${p.variantId ?? "product"}/${p.field}`;
-export async function createReview(shop: string, admin: ReviewReader) {
+export async function createReview(
+  shop: string,
+  admin: ReviewReader,
+  format: "legacy" | "engine" = "legacy",
+) {
   await settingsFor(shop);
   const source = await readSuggestionSources(admin, shop);
   const result = buildSuggestions(source.products);
+  const proposals = result.proposals.map((suggestion) => {
+    if (format === "legacy") {
+      return {
+        targetKey: key(suggestion),
+        proposalJson: JSON.stringify(suggestion),
+        status: suggestion.eligible ? "pending" : "needs_review",
+      };
+    }
+
+    // The extractor and saved drafts share the same in-process source snapshot.
+    const { proposal } = adaptUnifiedSuggestion({
+      ...suggestion,
+      field: suggestion.key,
+      evidence: {
+        ...suggestion.evidence,
+        field:
+          suggestion.evidence.source === "variant_option"
+            ? suggestion.evidence.field.slice(
+                `variants/${suggestion.variantId}/selectedOptions/`.length,
+              )
+            : suggestion.evidence.field,
+        source:
+          suggestion.evidence.source === "store_description"
+            ? "description"
+            : suggestion.evidence.source,
+      },
+    });
+    return {
+      targetKey: proposalTargetKey(proposal),
+      proposalJson: JSON.stringify(proposal),
+      status: "engine_draft",
+    };
+  });
   return db.$transaction(async (tx) => {
     const settings = await tx.qASettings.findUnique({ where: { shop } });
     if (!settings?.installed) throw new Error("App is not installed.");
     return tx.catalogReviewRun.create({
       data: {
         shop,
+        ...(format === "engine"
+          ? { schemaVersion: "catalog-review-v2-drafts" }
+          : {}),
         sourcesJson: JSON.stringify(source.products),
         unresolvedJson: JSON.stringify(result.unresolved),
         budgetJson: JSON.stringify(source.budget),
         moreProducts: source.moreProducts,
-        proposals: {
-          create: result.proposals.map((p) => ({
-            targetKey: key(p),
-            proposalJson: JSON.stringify(p),
-            status: p.eligible ? "pending" : "needs_review",
-          })),
-        },
+        proposals: { create: proposals },
       },
     });
   });

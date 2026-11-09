@@ -73,9 +73,6 @@ The `barcode` target is a **semantic review target**, not a Shopify mutation pay
 
 The initial v2 increment passed 173 local tests, including target/score/ranking, draft persistence and rendered-card checks. The later individual-review increment adds its own integration coverage; see the PR for the latest total. Engine/app type checks and the application build also passed. These are code/fixture tests, not live native-field writes or independent golden accuracy.
 
-Max's next integration step is to call the authenticated native-v2 or compatibility entrypoint from the actual engine worker, using the same source snapshots. The actual constructor → compatibility bridge → saved draft → individual-review path is covered by a database integration test, without Shopify mutations. The local Generate button still runs the existing three-field deterministic extractor; it does not generate the new title/description/barcode suggestions. A real engine batch and browser walkthrough remain to be tested after the producer is connected.
+The Catalog Review page offers **Generate engine-format drafts**. This action runs the current three-field extractor on the Shopify sample and saves its proposals, source snapshots, and missing facts in one review run. The individual review flow can then reread and verify each draft. The existing Generate review option continues to produce legacy proposals.
 
-Official API references checked November 6, 2026:
-
-- [ProductUpdateInput: title and descriptionHtml](https://shopify.dev/docs/api/admin-graphql/latest/input-objects/ProductUpdateInput)
-- [ProductVariantsBulkInput: variant barcodes](https://shopify.dev/docs/api/admin-graphql/latest/input-objects/ProductVariantsBulkInput)
+The full engine worker still needs to call the authenticated native-v2 or compatibility entrypoint using the shared source snapshots. A live browser walkthrough with real engine results remains pending.

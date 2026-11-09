@@ -67,6 +67,7 @@ export async function action({ request }: ActionFunctionArgs) {
         "apply",
         "undo",
         "generate",
+        "generate_engine",
         "approve",
         "reject",
         "reset",
@@ -118,15 +119,17 @@ export async function action({ request }: ActionFunctionArgs) {
         error: null,
       };
     }
-    if (intent === "generate") {
+    if (intent === "generate" || intent === "generate_engine") {
       if (form.get("vertical") !== "restaurant_equipment")
         throw new Error(
           "Choose the restaurant-equipment category before generating suggestions.",
         );
-      await createReview(session.shop, admin);
+      const engine = intent === "generate_engine";
+      await createReview(session.shop, admin, engine ? "engine" : "legacy");
       return {
-        message:
-          "Review generated from current Shopify fields. No store changes were made.",
+        message: engine
+          ? "Engine-format drafts generated from current Shopify fields for individual review."
+          : "Review generated from current Shopify fields.",
         error: null,
       };
     }
@@ -247,7 +250,6 @@ export default function CatalogReview() {
           vertical schema.
         </p>
         <Form method="post">
-          <input type="hidden" name="intent" value="generate" />
           <label htmlFor="review-vertical">Category </label>
           <select id="review-vertical" name="vertical" required defaultValue="">
             <option value="" disabled>
@@ -255,9 +257,16 @@ export default function CatalogReview() {
             </option>
             <option value="restaurant_equipment">Restaurant equipment</option>
           </select>{" "}
-          <button disabled={busy}>
+          <button name="intent" value="generate" disabled={busy}>
             Generate review from first 50 products
+          </button>{" "}
+          <button name="intent" value="generate_engine" disabled={busy}>
+            Generate engine-format drafts
           </button>
+          <p>
+            Both options use the same technical extraction rules. Engine-format
+            drafts use individual review.
+          </p>
         </Form>
         <p>
           <Link to="/app/catalog-scan">Catalog coverage check</Link> ·{" "}

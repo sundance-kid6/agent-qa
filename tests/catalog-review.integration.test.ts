@@ -324,3 +324,81 @@ test("engine drafts persist with exact ownership and scores, but cannot be appro
   );
   assert.equal(mutations, 0);
 });
+
+test("engine generation saves source-backed drafts and missing facts from one scan", async () => {
+  let reads = 0;
+  const reader = {
+    graphql: async (query: string) => {
+      assert.match(query, /^query/);
+      reads++;
+      const product = {
+        ...node(),
+        id: "gid://shopify/Product/10",
+        description: "Commercial range.",
+        variants: {
+          nodes: [
+            {
+              ...node().variants.nodes[0],
+              id: "gid://shopify/ProductVariant/20",
+              selectedOptions: [{ name: "Voltage", value: "208V" }],
+            },
+          ],
+          pageInfo: { hasNextPage: false },
+        },
+      };
+      const payload = query.includes("EngineReviewTarget")
+        ? {
+            node: {
+              id: product.variants.nodes[0].id,
+              __typename: "ProductVariant",
+              product: { id: product.id },
+              target: null,
+            },
+          }
+        : query.includes("ReviewProducts(")
+          ? { nodes: [product] }
+          : { products: { nodes: [product], pageInfo: { hasNextPage: true } } };
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            shop: { myshopifyDomain: shop },
+            ...payload,
+          },
+        }),
+      };
+    },
+  };
+  const created = await createReview(shop, reader, "engine");
+  const run = await loadReview(shop, created.id);
+  assert.ok(run);
+  assert.equal(reads, 1);
+  assert.equal(run.moreProducts, true);
+  assert.equal(JSON.parse(run.unresolvedJson).length, 2);
+  assert.equal(run.proposals.length, 1);
+  const row = run.proposals[0];
+  const proposal = JSON.parse(row.proposalJson);
+  assert.equal(row.status, "engine_draft");
+  assert.equal(proposal.variantId, "gid://shopify/ProductVariant/20");
+  assert.equal(proposal.target.owner, "variant");
+  assert.equal(proposal.evidence.location, "Voltage");
+  assert.equal(proposal.proposedValue, "208");
+  assert.equal(proposal.confidence, undefined);
+  assert.deepEqual(await bulkApprove(shop, run.id, reader), {
+    approved: 0,
+    stale: 0,
+  });
+  assert.equal(reads, 1);
+  const { reviewEngineDraft } =
+    await import("../app/services/catalog-review/engine-review.server");
+  const decision = await reviewEngineDraft(
+    shop,
+    row.id,
+    row.revision,
+    "approve",
+    reader,
+    true,
+  );
+  assert.equal(decision.status, "review_approved");
+  assert.equal(reads, 3);
+});
