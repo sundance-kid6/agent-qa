@@ -709,11 +709,12 @@ test("scanAgentsMd: warning detected via [Store Name] placeholder", () => {
 
 test("runProductScanners: perfect product scores 100", () => {
   const p = perfectProduct();
+  p.variants[0].title = "115V configuration";
   const result = runProductScanners(p);
   assert.equal(result.readinessScore, 100, "Perfect product should score 100");
   assert.equal(result.criticalCount, 0);
   assert.equal(result.warningCount, 0);
-  // Info count may be > 0 due to Default Title finding — that's acceptable
+  assert.equal(result.infoCount, 0);
   assert.equal(result.productId, p.id);
   assert.equal(result.productTitle, p.title);
 });
