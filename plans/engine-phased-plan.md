@@ -26,7 +26,7 @@ Focus: Data models, public storefront reader, identifier validation, and product
   - Define the vertical schema for catalog attributes (`Commercial Foodservice Prep & Refrigeration Equipment`).
   - Structure schema so Shopify metafield definitions can be created automatically on install (`generateMetafieldDefinitions` in `engine/data/schema.ts`).
   - Establish Unified Suggestion Contract (`namespace: "core"` vs `"agent_ready"`, `impact`, `confidence`) compatible with `CatalogProposal`.
-- [ ] **Public-Page Reader & Catalog Ingestion**
+- [x] **Public-Page Reader & Catalog Ingestion**
   - Build public storefront scraping / JSON endpoint ingestion for non-installed audit scans.
   - Support reading product facts and policies from public web pages.
 - [ ] **Product Readiness Scanners**
