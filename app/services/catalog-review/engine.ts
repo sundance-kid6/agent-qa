@@ -7,7 +7,7 @@ import {
 } from "./contract";
 export { fields, type SpecField } from "./contract";
 export type ExistingFields = Partial<
-  Record<SpecField, { value: string; type: string } | null>
+  Record<EngineReviewField, { value: string; type: string } | null>
 >;
 export type SourceProduct = {
   id: string;
@@ -51,7 +51,14 @@ export type Unresolved<Field extends EngineReviewField = SpecField> = {
   reason: string;
 };
 export function sourceFingerprint(source: SourceProduct) {
-  return createHash("sha256").update(JSON.stringify(source)).digest("hex");
+  // Keep existing source hashes compatible. Individual review checks the two
+  // extra metafield baselines directly against the exact Shopify target.
+  const snapshot = JSON.stringify(source, (key, value) => {
+    if (key !== "metafields") return value;
+    const { amperage, wattage, ...original } = value as ExistingFields;
+    return original;
+  });
+  return createHash("sha256").update(snapshot).digest("hex");
 }
 export function validateMerchantValue(field: EngineReviewField, value: string) {
   const v = value.trim();
@@ -249,9 +256,7 @@ export function buildSuggestionsForFields<Field extends EngineReviewField>(
       for (const target of targets) {
         if (!target.fact) continue;
         supported++;
-        const existing = Object.hasOwn(fields, field)
-          ? target.current[field as SpecField]
-          : undefined;
+        const existing = target.current[field];
         if (
           existing?.value === target.fact.value &&
           existing.type === definition.type

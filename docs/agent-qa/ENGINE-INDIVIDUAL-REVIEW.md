@@ -30,7 +30,7 @@ Other category fields may still be displayed and rejected, but cannot be approve
 - Source and field reads are preflight snapshots, not an atomic lock on Shopify. Nothing is written, and future writeback must repeat its own checks.
 - Tenant isolation, installation state, 30-day expiry, exact revision and locked-state checks are enforced server-side. The final transaction rechecks the installation and unchanged proposal/revision/status after the network checks.
 - Confidence never bypasses any check. Existing bulk approval continues to exclude v2 engine proposals, including individually approved ones.
-- Amperage and wattage are supported in imported drafts. The queued scan generates voltage, phase and BTU/hour drafts. The full engine worker and live walkthrough remain pending.
+- The queued scan samples up to 10 products and generates drafts for voltage, phase, BTU/hour, amperage and wattage when the source supports a change. It reads the extra metafield baselines from Shopify. Individual approval rereads the exact target. The legacy review path still uses its original three fields.
 - Validation uses disposable local databases and mocked Shopify reads. No claim is made about live native writes, independently measured factual accuracy, real merchant demand, or external AI shelf rank.
 
 ## API reference

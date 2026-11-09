@@ -328,19 +328,35 @@ test("engine drafts persist with exact ownership and scores, but cannot be appro
 test("engine generation saves source-backed drafts and missing facts from one scan", async () => {
   let reads = 0;
   const reader = {
-    graphql: async (query: string) => {
+    graphql: async (
+      query: string,
+      options?: { variables: Record<string, unknown> },
+    ) => {
       assert.match(query, /^query/);
       reads++;
+      if (query.includes("ReviewFirstProducts")) {
+        assert.equal(options?.variables.first, 10);
+        assert.match(query, /amperage:metafield/);
+        assert.match(query, /wattage:metafield/);
+      }
       const product = {
         ...node(),
         id: "gid://shopify/Product/10",
         description: "Commercial range.",
+        amperage: null,
+        wattage: null,
         variants: {
           nodes: [
             {
               ...node().variants.nodes[0],
               id: "gid://shopify/ProductVariant/20",
-              selectedOptions: [{ name: "Voltage", value: "208V" }],
+              selectedOptions: [
+                { name: "Voltage", value: "208V" },
+                { name: "Amperage", value: "12.5 A" },
+                { name: "Input Power", value: "1200 W" },
+              ],
+              amperage: null,
+              wattage: { value: "1000", type: "number_decimal" },
             },
           ],
           pageInfo: { hasNextPage: false },
@@ -352,7 +368,10 @@ test("engine generation saves source-backed drafts and missing facts from one sc
               id: product.variants.nodes[0].id,
               __typename: "ProductVariant",
               product: { id: product.id },
-              target: null,
+              target:
+                options?.variables.key === "wattage"
+                  ? product.variants.nodes[0].wattage
+                  : null,
             },
           }
         : query.includes("ReviewProducts(")
@@ -390,8 +409,23 @@ test("engine generation saves source-backed drafts and missing facts from one sc
   assert.equal(reads, 1);
   assert.equal(run.moreProducts, true);
   assert.equal(JSON.parse(run.unresolvedJson).length, 2);
-  assert.equal(run.proposals.length, 1);
-  const row = run.proposals[0];
+  assert.equal(run.proposals.length, 3);
+  const drafts = new Map(
+    run.proposals.map((row) => [JSON.parse(row.proposalJson).target.key, row]),
+  );
+  const row = drafts.get("voltage")!;
+  assert.equal(
+    JSON.parse(drafts.get("amperage")!.proposalJson).proposedValue,
+    "12.5",
+  );
+  assert.equal(
+    JSON.parse(drafts.get("wattage")!.proposalJson).expectedBefore,
+    "1000",
+  );
+  assert.equal(
+    JSON.parse(drafts.get("wattage")!.proposalJson).proposedValue,
+    "1200",
+  );
   const proposal = JSON.parse(row.proposalJson);
   assert.equal(row.status, "engine_draft");
   assert.equal(proposal.variantId, "gid://shopify/ProductVariant/20");
@@ -406,16 +440,18 @@ test("engine generation saves source-backed drafts and missing facts from one sc
   assert.equal(reads, 1);
   const { reviewEngineDraft } =
     await import("../app/services/catalog-review/engine-review.server");
-  const decision = await reviewEngineDraft(
-    shop,
-    row.id,
-    row.revision,
-    "approve",
-    reader,
-    true,
-  );
-  assert.equal(decision.status, "review_approved");
-  assert.equal(reads, 3);
+  for (const draft of drafts.values()) {
+    const decision = await reviewEngineDraft(
+      shop,
+      draft.id,
+      draft.revision,
+      "approve",
+      reader,
+      true,
+    );
+    assert.equal(decision.status, "review_approved");
+  }
+  assert.equal(reads, 7);
 });
 
 test("catalog queue failures release the active slot without saving a partial review", async () => {

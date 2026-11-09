@@ -1,9 +1,11 @@
+import { engineReviewFields, type EngineReviewField } from "./contract";
 import db from "../../db.server";
 import { parseSavedProposal, proposalTargetKey } from "./proposal-contract";
 import { adaptUnifiedSuggestion } from "./engine-adapter.server";
 import { settingsFor } from "../qa/store.server";
 import {
   buildSuggestions,
+  buildSuggestionsForFields,
   sourceFingerprint,
   validateMerchantValue,
   fields,
@@ -12,15 +14,27 @@ import {
   type SpecField,
 } from "./engine";
 import { readSuggestionSources, type ReviewReader } from "./reader.server";
-const key = (p: Pick<Suggestion, "productId" | "variantId" | "field">) =>
-  `${p.productId}/${p.variantId ?? "product"}/${p.field}`;
+const key = (
+  p: Pick<Suggestion<EngineReviewField>, "productId" | "variantId" | "field">,
+) => `${p.productId}/${p.variantId ?? "product"}/${p.field}`;
 export async function prepareReview(
   shop: string,
   admin: ReviewReader,
   format: "legacy" | "engine" = "legacy",
 ) {
-  const source = await readSuggestionSources(admin, shop);
-  const result = buildSuggestions(source.products);
+  const source = await readSuggestionSources(
+    admin,
+    shop,
+    undefined,
+    format === "engine",
+  );
+  const result =
+    format === "engine"
+      ? buildSuggestionsForFields(
+          source.products,
+          Object.keys(engineReviewFields) as EngineReviewField[],
+        )
+      : buildSuggestions(source.products);
   const proposals = result.proposals.map((suggestion) => {
     if (format === "legacy") {
       return {

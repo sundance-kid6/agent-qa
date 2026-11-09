@@ -8,38 +8,65 @@ export interface ReviewReader {
 }
 const meta = z.object({ value: z.string(), type: z.string() }).nullable();
 const metadata = z.object({ voltage: meta, phase: meta, btu: meta });
-const product = metadata.extend({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  updatedAt: z.string(),
-  variants: z.object({
-    nodes: z.array(
-      metadata.extend({
-        id: z.string(),
-        title: z.string(),
-        selectedOptions: z.array(
-          z.object({ name: z.string(), value: z.string() }),
-        ),
-      }),
-    ),
-    pageInfo: z.object({ hasNextPage: z.boolean() }),
-  }),
-});
+const electricalMetadata = z.object({ amperage: meta, wattage: meta });
+export const ENGINE_SCAN_LIMIT = 10;
+function productSchema(includeElectrical: boolean) {
+  const fields = includeElectrical
+    ? metadata.extend(electricalMetadata.shape)
+    : metadata;
+  return fields.extend({
+    id: z.string(),
+    title: z.string(),
+    description: z.string(),
+    updatedAt: z.string(),
+    variants: z.object({
+      nodes: z.array(
+        fields.extend({
+          id: z.string(),
+          title: z.string(),
+          selectedOptions: z.array(
+            z.object({ name: z.string(), value: z.string() }),
+          ),
+        }),
+      ),
+      pageInfo: z.object({ hasNextPage: z.boolean() }),
+    }),
+  });
+}
 const metaQuery = `voltage:metafield(namespace:"agent_ready",key:"voltage"){value type} phase:metafield(namespace:"agent_ready",key:"electrical_phase"){value type} btu:metafield(namespace:"agent_ready",key:"btu_per_hour"){value type}`;
-const productQuery = `id title description updatedAt ${metaQuery} variants(first:10){nodes{id title selectedOptions{name value} ${metaQuery}} pageInfo{hasNextPage}}`;
+const electricalQuery = `amperage:metafield(namespace:"agent_ready",key:"amperage"){value type} wattage:metafield(namespace:"agent_ready",key:"wattage"){value type}`;
 export async function readSuggestionSources(
   admin: ReviewReader,
   shop: string,
   ids?: string[],
+  includeElectrical = false,
 ) {
+  const product = productSchema(includeElectrical);
+  const metafieldSelection = includeElectrical
+    ? `${metaQuery} ${electricalQuery}`
+    : metaQuery;
+  const productQuery = `id title description updatedAt ${metafieldSelection} variants(first:10){nodes{id title selectedOptions{name value} ${metafieldSelection}} pageInfo{hasNextPage}}`;
+  function readFields(node: {
+    voltage: unknown;
+    phase: unknown;
+    btu: unknown;
+  }) {
+    const base = metadata.parse(node);
+    return includeElectrical
+      ? { ...base, ...electricalMetadata.parse(node) }
+      : base;
+  }
   if (ids && (!ids.length || ids.length > 50))
     throw new Error("Select between 1 and 50 products.");
   const response = await admin.graphql(
     ids
       ? `query ReviewProducts($ids:[ID!]!){shop{myshopifyDomain} nodes(ids:$ids){... on Product{${productQuery}}}}`
       : `query ReviewFirstProducts($first:Int!){shop{myshopifyDomain} products(first:$first,sortKey:UPDATED_AT,reverse:true){nodes{${productQuery}} pageInfo{hasNextPage}}}`,
-    { variables: ids ? { ids } : { first: 50 } },
+    {
+      variables: ids
+        ? { ids }
+        : { first: includeElectrical ? ENGINE_SCAN_LIMIT : 50 },
+    },
   );
   if (!response.ok)
     throw new Error("Shopify could not read suggestion sources.");
@@ -82,12 +109,12 @@ export async function readSuggestionSources(
       title: p.title,
       description: p.description,
       updatedAt: p.updatedAt,
-      metafields: { voltage: p.voltage, phase: p.phase, btu: p.btu },
+      metafields: readFields(p),
       variants: p.variants.nodes.map((v) => ({
         id: v.id,
         title: v.title,
         selectedOptions: v.selectedOptions,
-        metafields: { voltage: v.voltage, phase: v.phase, btu: v.btu },
+        metafields: readFields(v),
       })),
       moreVariants: p.variants.pageInfo.hasNextPage,
     }));

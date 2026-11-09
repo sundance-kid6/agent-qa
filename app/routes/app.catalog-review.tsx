@@ -34,6 +34,7 @@ import {
 import {
   CATALOG_REVIEW_TRIGGER,
   engineReviewFields,
+  type EngineReviewField,
   fields,
   type SpecField,
 } from "../services/catalog-review/contract";
@@ -224,7 +225,7 @@ export async function action({ request }: ActionFunctionArgs) {
     };
   }
 }
-const label = (field: SpecField) => fields[field].label;
+const label = (field: EngineReviewField) => engineReviewFields[field].label;
 export default function CatalogReview() {
   const { job, run, loadError, writesEnabled } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -237,7 +238,7 @@ export default function CatalogReview() {
     return () => clearTimeout(timer);
   }, [scanRunning, state, revalidate]);
   const unresolved = run
-    ? (JSON.parse(run.unresolvedJson) as Unresolved[])
+    ? (JSON.parse(run.unresolvedJson) as Unresolved<EngineReviewField>[])
     : [];
   const sources = run ? (JSON.parse(run.sourcesJson) as SourceProduct[]) : [];
   const [showAll, setShowAll] = useState(false);
@@ -274,10 +275,9 @@ export default function CatalogReview() {
       {loadError && <p role="alert">{loadError}</p>}
       <s-section heading="Generate evidence-backed suggestions">
         <p>
-          This first restaurant-equipment check covers voltage, electrical phase
-          and heat output. Values come only from explicit store descriptions or
-          named variant options. It does not verify certifications or the full
-          vertical schema.
+          Both scans check voltage, electrical phase and heat output. Values
+          come only from explicit store descriptions or named variant options.
+          It does not verify certifications or the full vertical schema.
         </p>
         <Form method="post">
           <label htmlFor="review-vertical">Category </label>
@@ -298,8 +298,8 @@ export default function CatalogReview() {
             Queue engine-format draft scan
           </button>
           <p>
-            Both options use the same technical extraction rules. Engine-format
-            drafts use individual review.
+            The queued scan samples up to 10 products and includes amperage and
+            wattage for individual review.
           </p>
         </Form>
         <p>
