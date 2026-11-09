@@ -39,7 +39,7 @@ flowchart LR
 2. **Generate Verified Fixes:**  
    Produces standardized titles, structured specification tables, vertical attributes (written to native Shopify Metafields), image alt text, and reconciled policy drafts.
 3. **The "Never Invent Facts" Guarantee:**  
-   Our engine extracts specifications strictly from your existing descriptions, linked manufacturer PDF cut-sheets, or explicit merchant input. **Safety-critical specs, certifications, and barcodes are never hallucinated or guessed.** If data is missing, the app asks you directly via a short, skippable form.
+   Our engine extracts specifications strictly from your existing product descriptions, HTML tables, and variant data, or explicit merchant input. **Safety-critical specs, certifications, and barcodes are never hallucinated or guessed.** If data is missing, the app asks you directly via a short, skippable form.
 4. **Merchant Control & 1-Click Rollback:**  
    Every proposed change appears in an embedded Polaris approval queue with side-by-side previews, confidence scores, and source evidence. With atomic state snapshots, any change can be reversed with a single click.
 5. **Zero Theme Intrusion:**  
@@ -80,7 +80,7 @@ The application is structured into decoupled, modular systems separating intelli
 flowchart TD
     subgraph EngineTrack ["1. Intelligence & Ingestion Engine (Dev 1)"]
         PublicReader["Public Storefront Parser<br/>(products.json, policies.json, agents.md)"]
-        PDFParser["Multimodal PDF Reader<br/>(Manufacturer Cut-Sheets)"]
+        HTMLTableParser["HTML & Table Parser<br/>(Product Descriptions & Specs)"]
         GeminiAdapter["LLM Extraction Adapter<br/>(Gemini 2.0 Flash / OpenAI Fallback)"]
         SourceVerifier["Deterministic Source Verifier<br/>(Zero-Hallucination Gate)"]
         ZodSchema["Zod Schema Validator<br/>(Kitchen & PPE Specs)"]
@@ -100,7 +100,7 @@ flowchart TD
     end
 
     PublicReader --> GeminiAdapter
-    PDFParser --> GeminiAdapter
+    HTMLTableParser --> GeminiAdapter
     GeminiAdapter --> ZodSchema --> SourceVerifier
     SourceVerifier --> PolarisApp
     PolarisApp --> SnapshotDB
@@ -113,7 +113,7 @@ flowchart TD
 
 ### Core Architecture Components:
 * **The Intelligence Engine (`engine/`):**  
-  Handles public storefront parsing ([`public-storefront.ts`](file:///C:/Users/maxyo/OneDrive/Documents/shopify-ai/engine/parsers/public-storefront.ts)), CSV transformation ([`csv-adapter.ts`](file:///C:/Users/maxyo/OneDrive/Documents/shopify-ai/engine/data/csv-adapter.ts)), multimodal PDF cut-sheet extraction, and deterministic verification.
+  Handles public storefront parsing ([`public-storefront.ts`](file:///C:/Users/maxyo/OneDrive/Documents/shopify-ai/engine/parsers/public-storefront.ts)), CSV transformation ([`csv-adapter.ts`](file:///C:/Users/maxyo/OneDrive/Documents/shopify-ai/engine/data/csv-adapter.ts)), HTML description and spec table extraction, and deterministic verification.
 * **The Embedded App Platform (`app/`):**  
   Built with the official Shopify React Router template and App Bridge 4.0. Implements Polaris diff views, tenant-isolated Prisma session storage, GDPR compliance webhooks, and concurrency-safe GraphQL mutations.
 * **The Draft Proposal Contract:**  
@@ -232,7 +232,7 @@ npm run test:scoring
 To protect merchants and comply with Shopify App Store requirements:
 
 1. **Deterministic Verification:**  
-   The engine's truth verifier cross-references all extracted specifications against source HTML descriptions and PDF text before displaying them. Unverified claims are converted to `null` with a `[HALLUCINATION BLOCKED]` notice.
+   The engine's truth verifier cross-references all extracted specifications against source HTML descriptions and table text before displaying them. Unverified claims are converted to `null` with a `[HALLUCINATION BLOCKED]` notice.
 2. **Selective Rollback Isolation:**  
    The 1-click undo handler restores **only** the specific metafields and spec tables our engine touched. Manual merchant updates to prices, variants, inventory, or product handles are never overwritten.
 3. **Atomic Writes via `compareDigest`:**  

@@ -44,10 +44,10 @@ Focus: Data models, public storefront reader, identifier validation, and product
 
 Focus: AI-assisted content improvement, strict truth enforcement, cost controls, and the 200-product golden set release gate.
 
-- [ ] **AI Fix Pipeline**
+- [x] **AI Fix Pipeline** *(implemented [`engine/ai/`](../engine/ai/), tested [`tests/ai-fix-pipeline.test.ts`](../tests/ai-fix-pipeline.test.ts))*
   - Generate optimized titles, descriptions, categories, vertical metafields, alt text, and FAQ/policy drafts.
   - **Strict Validation (Never Invent Facts)**: Never hallucinate missing specifications, barcodes, or policy terms; convert missing facts into structured questions for the merchant.
-  - **Cost Controls**: Track token usage and enforce a hard limit under **$0.02 per product fixed**.
+  - **Cost Controls**: Track token usage, explicitly set `max_output_tokens: 1500`, and enforce a hard limit under **$0.02 per product fixed**.
 - [ ] **200-Product Golden Test Set (Release Gate)**
   - Construct a comprehensive benchmark dataset: 200 diverse products across key verticals + 20 policy sets.
   - Implement automated evaluation suite measuring fix quality.
