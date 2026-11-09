@@ -180,10 +180,11 @@ export class MockExtractionProvider implements ExtractionProvider {
     }
 
     // Phase
-    const phaseMatch = text.match(/\b(1|3|single|three)\s*-?\s*ph(?:ase)?\b/i);
+    const phaseMatch = text.match(/\b([13])\s*(?:-| )?ph(?:ase)?\b/i) || text.match(/\bsingle-phase\b/i);
     if (phaseMatch) {
+      const isSingle = /single/i.test(phaseMatch[0]);
       verticalMetafields["electrical_phase"] = {
-        value: /^(1|single)$/i.test(phaseMatch[1]) ? "1" : "3",
+        value: isSingle ? "1" : phaseMatch[1],
         quote: phaseMatch[0],
         confidence: 1.0,
       };
@@ -192,8 +193,9 @@ export class MockExtractionProvider implements ExtractionProvider {
     // Refrigerant
     const refrigMatch = text.match(/\b(r-?290|r-?404a|r-?134a|r-?448a)\b/i);
     if (refrigMatch) {
+      const normalizedRefrig = refrigMatch[1].toUpperCase().replace(/^R-?/, "R-");
       verticalMetafields["refrigerant"] = {
-        value: refrigMatch[1].toUpperCase().replace(/^R-?/, "R-"),
+        value: normalizedRefrig,
         quote: refrigMatch[0],
         confidence: 1.0,
       };
