@@ -12,6 +12,7 @@ export default [
   route("app", "routes/app.tsx", [
     index("routes/app._index.tsx"),
     route("agent-qa", "routes/app.agent-qa.tsx"),
+    route("refund-policy-review", "routes/app.refund-policy-review.tsx"),
     route("catalog-scan", "routes/app.catalog-scan.tsx"),
     route("catalog-review", "routes/app.catalog-review.tsx"),
   ]),
