@@ -33,7 +33,7 @@ export const equipmentExperimentSchema = z.object({
             field: z.string().regex(/^specs\.[a-z0-9_]+$/),
             value,
             quote: z.string().min(1),
-            sourceUrl: z.url().startsWith("https://"),
+            sourceUrl: z.string().url().startsWith("https://"),
           }),
         ),
       }),

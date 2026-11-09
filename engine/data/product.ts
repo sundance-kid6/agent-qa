@@ -108,7 +108,7 @@ export const EngineProductSchema = z.object({
    * Which system produced this record — used for diagnostics and to route
    * write-back through the correct path.
    */
-  source: z.enum(["graphql", "csv"]),
+  source: z.enum(["graphql", "csv", "public_storefront"]),
 });
 
 export type EngineProduct = z.infer<typeof EngineProductSchema>;
