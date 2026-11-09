@@ -1,8 +1,8 @@
 import { z } from "zod";
 import db from "../../db.server";
-import { fields } from "./contract";
+import { engineReviewFields } from "./contract";
 import {
-  buildSuggestions,
+  buildSuggestionsForFields,
   sourceFingerprint,
   validateMerchantValue,
 } from "./engine";
@@ -105,7 +105,7 @@ async function approvalChecks(
   validateNativeContent(p);
   const t = p.target;
   if (t.kind === "metafield") {
-    const registered = Object.entries(fields).find(
+    const registered = Object.entries(engineReviewFields).find(
       ([, f]) =>
         t.namespace === "agent_ready" && t.key === f.key && t.type === f.type,
     );
@@ -113,16 +113,25 @@ async function approvalChecks(
       throw new Error(
         "Engine review: this metafield has no registered category validator. Keep it as a draft.",
       );
-    const field = registered[0] as keyof typeof fields;
+    const field = registered[0] as keyof typeof engineReviewFields;
     if (validateMerchantValue(field, p.proposedValue) !== p.proposedValue)
       throw new Error("Engine review: specification value is not canonical.");
     if (
+      (field === "amperage" || field === "wattage") &&
+      !["store_description", "variant_option"].includes(p.evidence.source)
+    )
+      throw new Error(
+        "Engine review: electrical ratings require a store description or exact variant option.",
+      );
+    if (
       ["store_description", "variant_option"].includes(p.evidence.source) &&
-      !buildSuggestions([product]).proposals.some(
+      !buildSuggestionsForFields([product], [field]).proposals.some(
         (s) =>
           s.field === field &&
           s.variantId === p.variantId &&
-          s.proposedValue === p.proposedValue,
+          s.proposedValue === p.proposedValue &&
+          ((field !== "amperage" && field !== "wattage") ||
+            s.evidence.quote === p.evidence.quote),
       )
     )
       throw new Error(

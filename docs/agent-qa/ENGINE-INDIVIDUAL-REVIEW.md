@@ -18,6 +18,7 @@ Approval rereads the source product and exact target, checks the current source 
 | Product description | Current `descriptionHtml` baseline; text and basic paragraph/emphasis/list tags without attributes; explicit full-change source review |
 | Exact variant GTIN | Supported numeric length (8/12/13/14), nonzero value, valid check digit, exact bounded value in evidence, explicit source review and exact current barcode baseline |
 | Registered technical metafield | `agent_ready` voltage, phase or BTU/hour mapping/type; canonical positive values; deterministic owner-specific support for store/variant evidence; current target type and baseline; explicit source review |
+| Imported electrical rating | Amperage or wattage with a single labeled value and unit in the description, or one matching named variant option. Approval checks the exact source excerpt, owner, current type and baseline. |
 
 Barcode reads use the current `barcodes(first:20)` connection. A variant with more than one barcode, or an incomplete barcode page, stays blocked until a set-aware proposal format is implemented. Values are strings so leading zeroes are preserved. GTIN format/check-digit validity does **not** prove GS1 allocation, manufacturer ownership or correctness for the product. Other identifier formats remain drafts in this increment.
 
@@ -29,7 +30,7 @@ Other category fields may still be displayed and rejected, but cannot be approve
 - Source and field reads are preflight snapshots, not an atomic lock on Shopify. Nothing is written, and future writeback must repeat its own checks.
 - Tenant isolation, installation state, 30-day expiry, exact revision and locked-state checks are enforced server-side. The final transaction rechecks the installation and unchanged proposal/revision/status after the network checks.
 - Confidence never bypasses any check. Existing bulk approval continues to exclude v2 engine proposals, including individually approved ones.
-- The existing three-field Generate action has not become an AI producer. Max still needs to connect real engine output to `saveEngineDrafts` and complete a real-batch walkthrough.
+- Amperage and wattage are supported in imported drafts. The queued scan generates voltage, phase and BTU/hour drafts. The full engine worker and live walkthrough remain pending.
 - Validation uses disposable local databases and mocked Shopify reads. No claim is made about live native writes, independently measured factual accuracy, real merchant demand, or external AI shelf rank.
 
 ## API reference

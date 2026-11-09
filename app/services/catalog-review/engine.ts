@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto";
-import { fields, type SpecField } from "./contract";
+import {
+  engineReviewFields,
+  fields,
+  type EngineReviewField,
+  type SpecField,
+} from "./contract";
 export { fields, type SpecField } from "./contract";
 export type ExistingFields = Partial<
   Record<SpecField, { value: string; type: string } | null>
@@ -23,12 +28,12 @@ export type Evidence = {
   field: string;
   quote: string;
 };
-export type Suggestion = {
+export type Suggestion<Field extends EngineReviewField = SpecField> = {
   productId: string;
   productTitle: string;
   variantId: string | null;
   variantTitle: string | null;
-  field: SpecField;
+  field: Field;
   namespace: "agent_ready";
   key: string;
   type: string;
@@ -39,16 +44,16 @@ export type Suggestion = {
   eligible: boolean;
   reason: string;
 };
-export type Unresolved = {
+export type Unresolved<Field extends EngineReviewField = SpecField> = {
   productId: string;
   title: string;
-  field: SpecField;
+  field: Field;
   reason: string;
 };
 export function sourceFingerprint(source: SourceProduct) {
   return createHash("sha256").update(JSON.stringify(source)).digest("hex");
 }
-export function validateMerchantValue(field: SpecField, value: string) {
+export function validateMerchantValue(field: EngineReviewField, value: string) {
   const v = value.trim();
   if (
     !/^\d+(?:\.\d+)?$/.test(v) ||
@@ -63,10 +68,49 @@ export function validateMerchantValue(field: SpecField, value: string) {
     throw new Error("Electrical phase must be 1 or 3.");
   return String(Number(v));
 }
-function extract(
-  field: SpecField,
+function extractElectrical(
+  field: "amperage" | "wattage",
   text: string,
+  namedOption: boolean,
+) {
+  const unit = field === "amperage" ? "(?:amps?|amperes?|A)" : "(?:watts?|W)";
+  const numberWithUnit = `(\\d+(?:\\.\\d+)?)\\s*${unit}`;
+  const labels =
+    field === "amperage"
+      ? "(?:amperage|rated current|operating current)"
+      : "(?:wattage|input power|rated power)";
+  const matches = namedOption
+    ? [...text.matchAll(new RegExp(`^\\s*${numberWithUnit}\\s*$`, "gi"))]
+    : [
+        ...text.matchAll(
+          new RegExp(
+            `(?:^|[;\\n]|\\.(?!\\d))\\s*(${labels}\\s*[:=]\\s*${numberWithUnit})(?=\\s*(?:[;\\n]|\\.(?!\\d)|$))`,
+            "gi",
+          ),
+        ),
+      ];
+  if (matches.length !== 1) return null;
+  if (
+    !namedOption &&
+    [...text.matchAll(new RegExp(`\\b${labels}\\s*[:=]`, "gi"))].length !== 1
+  )
+    return null;
+  const [quote, value] = namedOption
+    ? [matches[0][0].trim(), matches[0][1]]
+    : [matches[0][1], matches[0][2]];
+  try {
+    return { value: validateMerchantValue(field, value), quote };
+  } catch {
+    return null;
+  }
+}
+function extract(
+  field: EngineReviewField,
+  text: string,
+  namedOption = false,
 ): { value: string; quote: string } | null {
+  if (field === "amperage" || field === "wattage")
+    return extractElectrical(field, text, namedOption);
   // Deliberately bounded recognition. Ranges, alternatives and negated values require a human.
   const pattern =
     field === "voltage"
@@ -99,12 +143,21 @@ function extract(
   return new Set(found.map((x) => x.value)).size === 1 ? found[0] : null;
 }
 export function buildSuggestions(products: SourceProduct[]) {
-  const proposals: Suggestion[] = [];
-  const unresolved: Unresolved[] = [];
+  return buildSuggestionsForFields(
+    products,
+    Object.keys(fields) as SpecField[],
+  );
+}
+export function buildSuggestionsForFields<Field extends EngineReviewField>(
+  products: SourceProduct[],
+  requestedFields: readonly Field[],
+) {
+  const proposals: Suggestion<Field>[] = [];
+  const unresolved: Unresolved<Field>[] = [];
   for (const product of products) {
     const snapshotHash = sourceFingerprint(product);
-    for (const field of Object.keys(fields) as SpecField[]) {
-      const definition = fields[field];
+    for (const field of requestedFields) {
+      const definition = engineReviewFields[field];
       const targets: {
         variantId: string | null;
         variantTitle: string | null;
@@ -116,6 +169,8 @@ export function buildSuggestions(products: SourceProduct[]) {
         voltage: ["voltage", "volts"],
         phase: ["phase", "electrical phase"],
         btu: ["btu", "btu/hr", "heat output"],
+        amperage: ["amperage", "amps", "rated current", "operating current"],
+        wattage: ["wattage", "watts", "input power", "rated power"],
       }[field];
       const hasVariantOption = product.variants.some((v) =>
         v.selectedOptions.some((o) =>
@@ -141,14 +196,16 @@ export function buildSuggestions(products: SourceProduct[]) {
         });
       } else {
         for (const variant of product.variants) {
-          const option = variant.selectedOptions.find((o) =>
-            ({
-              voltage: ["voltage", "volts"],
-              phase: ["phase", "electrical phase"],
-              btu: ["btu", "btu/hr", "heat output"],
-            })[field].includes(o.name.toLowerCase().trim()),
+          const matchingOptions = variant.selectedOptions.filter((o) =>
+            optionNames.includes(o.name.toLowerCase().trim()),
           );
-          if (!option) continue;
+          const [option] = matchingOptions;
+          if (
+            !option ||
+            ((field === "amperage" || field === "wattage") &&
+              matchingOptions.length !== 1)
+          )
+            continue;
           let fact: { value: string; quote: string } | null = null;
           try {
             const withUnit =
@@ -156,13 +213,17 @@ export function buildSuggestions(products: SourceProduct[]) {
                 ? `${option.value} V`
                 : field === "phase"
                   ? `${option.value} phase`
-                  : `${option.value} BTU/hr`;
-            fact = extract(field, option.value);
+                  : field === "amperage"
+                    ? `${option.value} A`
+                    : field === "wattage"
+                      ? `${option.value} W`
+                      : `${option.value} BTU/hr`;
+            fact = extract(field, option.value, true);
             if (
               !fact &&
               (field !== "btu" || option.name.toLowerCase().trim() === "btu/hr")
             )
-              fact = extract(field, withUnit);
+              fact = extract(field, withUnit, true);
             const shared =
               product.variants.length === 1
                 ? extract(field, product.description)
@@ -188,7 +249,9 @@ export function buildSuggestions(products: SourceProduct[]) {
       for (const target of targets) {
         if (!target.fact) continue;
         supported++;
-        const existing = target.current[field];
+        const existing = Object.hasOwn(fields, field)
+          ? target.current[field as SpecField]
+          : undefined;
         if (
           existing?.value === target.fact.value &&
           existing.type === definition.type

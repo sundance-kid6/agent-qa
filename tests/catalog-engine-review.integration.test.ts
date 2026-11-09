@@ -38,6 +38,7 @@ let moreBarcodes = false,
   owner = productId,
   metaType = "number_decimal";
 let mutations = 0;
+let selectedOptions: { name: string; value: string }[] = [];
 let onTarget: (() => Promise<void>) | undefined;
 const admin = {
   graphql: async (query: string) => {
@@ -78,7 +79,7 @@ const admin = {
                   {
                     id: variantId,
                     title: "208V",
-                    selectedOptions: [],
+                    selectedOptions,
                     voltage: null,
                     phase: null,
                     btu: null,
@@ -92,10 +93,15 @@ const admin = {
     return { ok: true, json: async () => ({ data }) };
   },
 };
-async function setup(overrides: Record<string, unknown> = {}) {
+async function setup(
+  overrides: Record<string, unknown> = {},
+  sourceDescription = "Electrical: 208V. GTIN: 00012345678905.",
+  options: { name: string; value: string }[] = [],
+) {
   title = "Prep table";
   html = "<p>Electrical: 208V.</p>";
-  description = "Electrical: 208V. GTIN: 00012345678905.";
+  description = sourceDescription;
+  selectedOptions = options;
   barcodes = [];
   moreBarcodes = false;
   owner = productId;
@@ -378,4 +384,109 @@ test("the real engine constructor can import through the adapter and save an ind
     "review_approved",
   );
   assert.equal(mutations, 0);
+});
+
+test("electrical ratings require an unambiguous labeled source and an unchanged target", async () => {
+  for (const [key, value, quote] of [
+    ["amperage", "12.5", "Rated current: 12.5 A"],
+    ["wattage", "1200", "Input power: 1200 W"],
+  ]) {
+    const overrides = {
+      target: {
+        kind: "metafield",
+        owner: "product",
+        namespace: "agent_ready",
+        key,
+        type: "number_decimal",
+      },
+      expectedBefore: "115",
+      proposedValue: value,
+      evidence: { source: "store_description", location: "description", quote },
+    };
+    const p = await setup(overrides, quote + ".");
+    const decision = await reviewEngineDraft(
+      shop,
+      p.id,
+      p.revision,
+      "approve",
+      admin,
+      true,
+    );
+    assert.equal(decision.status, "review_approved");
+    for (const suffix of [" to 1500", " breaker", "; " + quote + " or 1500"]) {
+      const ambiguous = await setup(overrides, quote + suffix + ".");
+      await assert.rejects(
+        () =>
+          reviewEngineDraft(
+            shop,
+            ambiguous.id,
+            ambiguous.revision,
+            "approve",
+            admin,
+            true,
+          ),
+        /not supported/,
+      );
+    }
+    const stale = await setup({ ...overrides, expectedBefore: "999" }, quote);
+    await assert.rejects(
+      () =>
+        reviewEngineDraft(
+          shop,
+          stale.id,
+          stale.revision,
+          "approve",
+          admin,
+          true,
+        ),
+      /baseline changed/,
+    );
+  }
+  assert.equal(mutations, 0);
+});
+
+test("wattage review uses the exact variant option", async () => {
+  const overrides = {
+    variantId,
+    variantTitle: "208V",
+    target: {
+      kind: "metafield",
+      owner: "variant",
+      namespace: "agent_ready",
+      key: "wattage",
+      type: "number_decimal",
+    },
+    expectedBefore: "115",
+    proposedValue: "1200",
+    evidence: {
+      source: "variant_option",
+      location: "Input Power",
+      quote: "1200",
+    },
+  };
+  const options = [{ name: "Input Power", value: "1200" }];
+  const p = await setup(overrides, "Prep table.", options);
+  owner = variantId;
+  assert.equal(
+    (await reviewEngineDraft(shop, p.id, p.revision, "approve", admin, true))
+      .status,
+    "review_approved",
+  );
+  const ambiguous = await setup(overrides, "Prep table.", [
+    ...options,
+    { name: "Wattage", value: "1400" },
+  ]);
+  owner = variantId;
+  await assert.rejects(
+    () =>
+      reviewEngineDraft(
+        shop,
+        ambiguous.id,
+        ambiguous.revision,
+        "approve",
+        admin,
+        true,
+      ),
+    /not supported/,
+  );
 });

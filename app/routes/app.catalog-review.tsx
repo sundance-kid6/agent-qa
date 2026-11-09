@@ -33,6 +33,7 @@ import {
 } from "../services/catalog-review/store.server";
 import {
   CATALOG_REVIEW_TRIGGER,
+  engineReviewFields,
   fields,
   type SpecField,
 } from "../services/catalog-review/contract";
@@ -397,7 +398,7 @@ export default function CatalogReview() {
                 const t = proposal.detail.target;
                 const supported =
                   t.kind !== "metafield" ||
-                  Object.values(fields).some(
+                  Object.values(engineReviewFields).some(
                     (f) =>
                       t.namespace === "agent_ready" &&
                       t.key === f.key &&
