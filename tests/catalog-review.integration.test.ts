@@ -548,3 +548,50 @@ test("catalog scan resumes after a failed page without reading the saved page ag
   );
   assert.deepEqual(cursors, [null, "first-page", "first-page"]);
 });
+
+test("catalog scan stops at 50 even when Shopify returns a short intermediate page", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { executeRun } = await import("../app/services/qa/runner.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER);
+  const sizes: number[] = [];
+  await executeRun(job.id, {
+    adminFor: async () => ({
+      graphql: async (query, options) => {
+        assert.match(query, /ReviewBatch/);
+        const after = Number(options?.variables.after ?? 0);
+        const first = Number(options?.variables.first);
+        sizes.push(first);
+        const count = after === 0 ? first - 1 : first;
+        const end = after + count;
+        return {
+          ok: true,
+          json: async () => ({
+            data: {
+              shop: { myshopifyDomain: shop },
+              products: {
+                nodes: Array.from({ length: count }, (_, index) => ({
+                  ...node(),
+                  id: `gid://shopify/Product/${after + index + 1}`,
+                  amperage: null,
+                  wattage: null,
+                  variants: { nodes: [], pageInfo: { hasNextPage: false } },
+                })),
+                pageInfo: { hasNextPage: end < 51, endCursor: String(end) },
+              },
+            },
+          }),
+        };
+      },
+    }),
+  });
+  const complete = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(complete.status, "complete");
+  const summary = JSON.parse(complete.summaryJson!);
+  const review = await loadReview(shop, summary.reviewId);
+  assert.equal(summary.productsScanned, 50);
+  assert.equal(JSON.parse(review!.sourcesJson).length, 50);
+  assert.equal(review!.moreProducts, true);
+  assert.deepEqual(sizes, [10, 10, 10, 10, 10, 1]);
+});

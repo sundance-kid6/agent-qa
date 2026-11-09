@@ -40,7 +40,7 @@ export async function readSuggestionSources(
   shop: string,
   ids?: string[],
   includeElectrical = false,
-  page?: { after: string | null },
+  page?: { after: string | null; size: number },
 ) {
   const product = productSchema(includeElectrical);
   const metafieldSelection = includeElectrical
@@ -69,7 +69,7 @@ export async function readSuggestionSources(
       variables: ids
         ? { ids }
         : page
-          ? { first: ENGINE_SCAN_LIMIT, after: page.after }
+          ? { first: page.size, after: page.after }
           : { first: includeElectrical ? ENGINE_SCAN_LIMIT : 50 },
     },
   );
@@ -89,7 +89,7 @@ export async function readSuggestionSources(
       shop: z.object({ myshopifyDomain: z.string() }),
       products: z
         .object({
-          nodes: z.array(product).max(page ? ENGINE_SCAN_LIMIT : 50),
+          nodes: z.array(product).max(page?.size ?? 50),
           pageInfo: z.object({
             hasNextPage: z.boolean(),
             endCursor: z.string().nullable().optional(),

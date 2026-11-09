@@ -3,7 +3,7 @@ import { billingState } from "../qa/billing.server";
 import { claimRun, LEASE_MS, ownsRun } from "../qa/store.server";
 import type { TruthAdmin } from "../returns-truth.server";
 import { prepareReviewFromSources } from "./store.server";
-import { readSuggestionSources } from "./reader.server";
+import { ENGINE_SCAN_LIMIT, readSuggestionSources } from "./reader.server";
 import { CATALOG_BATCH_LIMIT } from "./contract";
 import type { SourceProduct } from "./engine";
 
@@ -37,6 +37,10 @@ export async function executeCatalogReview(
     ) {
       const page = await readSuggestionSources(admin, shop, undefined, true, {
         after: checkpoint.after,
+        size: Math.min(
+          ENGINE_SCAN_LIMIT,
+          CATALOG_BATCH_LIMIT - checkpoint.products.length,
+        ),
       });
       if (
         page.moreProducts &&
