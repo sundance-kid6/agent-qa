@@ -99,6 +99,7 @@ const admin = {
           },
         });
       value = String(input.value);
+      if (mode === "decimal_format" && !value.includes(".")) value += ".0";
       digest = "written-" + mutations;
       if (mode === "malformed")
         return response({ metafieldsSet: { metafields: [], userErrors: [] } });
@@ -274,6 +275,20 @@ test("existing value applies with CAS and undo restores the saved original", asy
     () => undoProposal(shop, p.id, row.revision, admin),
     /changed|applied/,
   );
+});
+test("Shopify decimal receipts can add trailing zeros", async () => {
+  const p = await setup();
+  mode = "decimal_format";
+  assert.equal((await applyProposal(shop, p.id, 0, admin)).status, "applied");
+  assert.equal(value, "208.0");
+  const row = await db.catalogProposal.findUniqueOrThrow({
+    where: { id: p.id },
+  });
+  assert.equal(
+    (await undoProposal(shop, p.id, row.revision, admin)).status,
+    "undone",
+  );
+  assert.equal(value, "115.0");
 });
 test("undo preserves later merchant edits without sending a mutation", async () => {
   const p = await setup();

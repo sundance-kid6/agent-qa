@@ -175,6 +175,9 @@ async function start(
   });
   return operationId;
 }
+function normalizeDecimalReceipt(value: string) {
+  return value.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+}
 async function execute(
   shop: string,
   id: string,
@@ -252,7 +255,9 @@ async function execute(
         written.namespace !== p.namespace ||
         written.key !== p.key ||
         written.type !== p.type ||
-        written.value !== value
+        (written.type === "number_decimal"
+          ? normalizeDecimalReceipt(written.value) !== normalizeDecimalReceipt(value)
+          : written.value !== value)
       )
         throw new Error("Unverified write receipt");
       status = action === "apply" ? "applied" : "undone";
