@@ -12,3 +12,12 @@ export const fields = {
   },
 } as const;
 export type SpecField = keyof typeof fields;
+
+export const engineReviewFields = {
+  ...fields,
+  amperage: { label: "Amperage (A)", key: "amperage", type: "number_decimal" },
+  wattage: { label: "Wattage (W)", key: "wattage", type: "number_decimal" },
+} as const;
+export type EngineReviewField = keyof typeof engineReviewFields;
+
+export const CATALOG_REVIEW_TRIGGER = "catalog_review";

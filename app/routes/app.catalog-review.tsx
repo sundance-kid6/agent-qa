@@ -1,3 +1,13 @@
+import db from "../db.server";
+import { kickWorker } from "../services/qa/dashboard.server";
+import { queueRun, recoverInterrupted } from "../services/qa/store.server";
+import { useEffect, useState } from "react";
+import {
+  EngineProposalCard,
+  ProposalScores,
+} from "../components/catalog-proposal-card";
+import { reviewEngineDraft } from "../services/catalog-review/engine-review.server";
+import { rankedProposalRows } from "../services/catalog-review/proposal-contract";
 import type {
   ActionFunctionArgs,
   HeadersFunction,
@@ -9,6 +19,7 @@ import {
   useActionData,
   useLoaderData,
   useNavigation,
+  useRevalidator,
 } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { z } from "zod";
@@ -20,20 +31,44 @@ import {
   bulkApprove,
   addMerchantFact,
 } from "../services/catalog-review/store.server";
-import { fields, type SpecField } from "../services/catalog-review/contract";
+import {
+  CATALOG_REVIEW_TRIGGER,
+  engineReviewFields,
+  type EngineReviewField,
+  fields,
+  type SpecField,
+} from "../services/catalog-review/contract";
 import type {
-  Suggestion,
   SourceProduct,
   Unresolved,
 } from "../services/catalog-review/engine";
+import {
+  applyProposal,
+  undoProposal,
+  catalogWritesEnabled,
+} from "../services/catalog-review/write.server";
 const fieldSchema = z.enum(["voltage", "phase", "btu"]);
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await authenticate.admin(request);
   try {
-    return { run: await loadReview(session.shop), loadError: null };
+    await recoverInterrupted(new Date(), session.shop);
+    const job = await db.qARun.findFirst({
+      where: { shop: session.shop, trigger: CATALOG_REVIEW_TRIGGER },
+      orderBy: { createdAt: "desc" },
+      select: { status: true, error: true },
+    });
+    if (job?.status === "queued") kickWorker();
+    return {
+      job,
+      run: await loadReview(session.shop),
+      loadError: null,
+      writesEnabled: catalogWritesEnabled(session.shop),
+    };
   } catch {
     return {
+      job: null,
       run: null,
+      writesEnabled: false,
       loadError:
         "Saved reviews could not be loaded. Please refresh or check the development database migration.",
     };
@@ -45,7 +80,13 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     const intent = z
       .enum([
+        "engine_approve",
+        "engine_reject",
+        "engine_reset",
+        "apply",
+        "undo",
         "generate",
+        "generate_engine",
         "approve",
         "reject",
         "reset",
@@ -54,15 +95,65 @@ export async function action({ request }: ActionFunctionArgs) {
         "owner_fact",
       ])
       .parse(form.get("intent"));
-    if (intent === "generate") {
+    if (
+      intent === "engine_approve" ||
+      intent === "engine_reject" ||
+      intent === "engine_reset"
+    ) {
+      const decision =
+        intent === "engine_approve"
+          ? "approve"
+          : intent === "engine_reject"
+            ? "reject"
+            : "reset";
+      const result = await reviewEngineDraft(
+        session.shop,
+        z.string().min(1).max(100).parse(form.get("proposalId")),
+        z.coerce.number().int().min(0).parse(form.get("revision")),
+        decision,
+        admin,
+        form.get("sourceReviewed") === "yes",
+      );
+      return {
+        message: `Individual review decision saved: ${result.status}. Nothing was applied to Shopify.`,
+        error: null,
+      };
+    }
+    if (intent === "apply" || intent === "undo") {
+      const result = await (intent === "apply" ? applyProposal : undoProposal)(
+        session.shop,
+        z.string().min(1).max(100).parse(form.get("proposalId")),
+        z.coerce.number().int().min(0).parse(form.get("revision")),
+        admin,
+      );
+      return {
+        message:
+          result.status === "applied"
+            ? "Approved value applied to Shopify. Original value saved for undo."
+            : result.status === "undone"
+              ? "Original Shopify value restored."
+              : result.status.endsWith("rejected")
+                ? "Shopify rejected the update. No success was recorded. Inspect the history before a fresh review."
+                : "The Shopify outcome could not be verified. This proposal is locked. Inspect the saved operation and Shopify before any further update.",
+        error: null,
+      };
+    }
+    if (intent === "generate" || intent === "generate_engine") {
       if (form.get("vertical") !== "restaurant_equipment")
         throw new Error(
           "Choose the restaurant-equipment category before generating suggestions.",
         );
-      await createReview(session.shop, admin);
+      const engine = intent === "generate_engine";
+      if (engine) {
+        await queueRun(session.shop, CATALOG_REVIEW_TRIGGER);
+        kickWorker();
+      } else {
+        await createReview(session.shop, admin);
+      }
       return {
-        message:
-          "Review generated from current Shopify fields. No store changes were made.",
+        message: engine
+          ? "Catalog scan queued. Drafts will appear when the scan finishes."
+          : "Review generated from current Shopify fields.",
         error: null,
       };
     }
@@ -123,7 +214,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const safe =
-      /^(A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
+      /^(Another scan|Engine review|Engine drafts|Catalog writes|Shopify |Only approved|Only applied|Original Shopify|Creating a new field|Review expired|Write outcome|Proposal target|A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
         message,
       );
     return {
@@ -134,20 +225,35 @@ export async function action({ request }: ActionFunctionArgs) {
     };
   }
 }
-const label = (field: SpecField) => fields[field].label;
+const label = (field: EngineReviewField) => engineReviewFields[field].label;
 export default function CatalogReview() {
-  const { run, loadError } = useLoaderData<typeof loader>();
+  const { job, run, loadError, writesEnabled } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
+  const { revalidate, state } = useRevalidator();
+  const scanRunning = job?.status === "queued" || job?.status === "running";
+  useEffect(() => {
+    if (!scanRunning || state !== "idle") return;
+    const timer = setTimeout(() => void revalidate(), 3000);
+    return () => clearTimeout(timer);
+  }, [scanRunning, state, revalidate]);
   const unresolved = run
-    ? (JSON.parse(run.unresolvedJson) as Unresolved[])
+    ? (JSON.parse(run.unresolvedJson) as Unresolved<EngineReviewField>[])
     : [];
   const sources = run ? (JSON.parse(run.sourcesJson) as SourceProduct[]) : [];
-  const proposals =
-    run?.proposals.map((row) => ({
-      ...row,
-      detail: JSON.parse(row.proposalJson) as Suggestion,
-    })) ?? [];
+  const [showAll, setShowAll] = useState(false);
+  const [confidenceFilter, setConfidenceFilter] = useState("all");
+  const ranked = rankedProposalRows(run?.proposals ?? []);
+  const filtered = ranked.filter(
+    (p) =>
+      confidenceFilter === "all" ||
+      (p.proposal.format === "v2" &&
+        (p.proposal.detail.confidence ?? -1) >= 0.9),
+  );
+  const visible = showAll ? filtered : filtered.slice(0, 10);
+  const proposals = ranked.flatMap(({ row, proposal }) =>
+    proposal.format === "legacy" ? [{ ...row, detail: proposal.detail }] : [],
+  );
   const eligible = proposals.filter(
     (p) =>
       p.status === "pending" &&
@@ -156,20 +262,24 @@ export default function CatalogReview() {
   ).length;
   return (
     <s-page heading="Review catalog suggestions">
-      <s-banner heading="Development review only">
-        Review saved suggestions before any future store update. Approving here
-        saves a decision only. Shopify apply and undo are not connected.
+      <s-banner heading="Development apply and undo">
+        Approval saves a decision only. Applying is a separate action for an
+        existing field, with its original value saved for undo. New field
+        creation is blocked.
+        {writesEnabled
+          ? " Development writes are configured; Shopify write permission is checked before each action."
+          : " Store writes are disabled. Shopify permissions have not been expanded."}
+        Undo is available for 30 days and will not overwrite a later merchant
+        change.
       </s-banner>
       {loadError && <p role="alert">{loadError}</p>}
       <s-section heading="Generate evidence-backed suggestions">
         <p>
-          This first restaurant-equipment check covers voltage, electrical phase
-          and heat output. Values come only from explicit store descriptions or
-          named variant options. It does not verify certifications or the full
-          vertical schema.
+          Both scans check voltage, electrical phase and heat output. Values
+          come only from explicit store descriptions or named variant options.
+          It does not verify certifications or the full vertical schema.
         </p>
         <Form method="post">
-          <input type="hidden" name="intent" value="generate" />
           <label htmlFor="review-vertical">Category </label>
           <select id="review-vertical" name="vertical" required defaultValue="">
             <option value="" disabled>
@@ -177,9 +287,20 @@ export default function CatalogReview() {
             </option>
             <option value="restaurant_equipment">Restaurant equipment</option>
           </select>{" "}
-          <button disabled={busy}>
+          <button name="intent" value="generate" disabled={busy || scanRunning}>
             Generate review from first 50 products
+          </button>{" "}
+          <button
+            name="intent"
+            value="generate_engine"
+            disabled={busy || scanRunning}
+          >
+            Queue engine-format draft scan
           </button>
+          <p>
+            The queued scan samples up to 10 products and includes amperage and
+            wattage for individual review.
+          </p>
         </Form>
         <p>
           <Link to="/app/catalog-scan">Catalog coverage check</Link> ·{" "}
@@ -190,6 +311,11 @@ export default function CatalogReview() {
             Reading current sources and saving review changes…
           </p>
         )}
+        {job && (
+          <p role="status">
+            Latest queued scan: {job.status}. {job.error}
+          </p>
+        )}
         {result?.message && <p role="status">{result.message}</p>}
         {result?.error && <p role="alert">{result.error}</p>}
       </s-section>
@@ -197,9 +323,12 @@ export default function CatalogReview() {
         <>
           <s-section heading="Saved review">
             <p>
-              {sources.length} products sampled. {proposals.length} proposals.{" "}
+              {sources.length} products sampled. {ranked.length} proposals.{" "}
               {proposals.filter((p) => p.status === "approved").length} approved
-              for review. {unresolved.length} source gaps. Saved{" "}
+              for technical review.{" "}
+              {ranked.filter((p) => p.row.status === "review_approved").length}{" "}
+              engine drafts individually approved for review.{" "}
+              {unresolved.length} source gaps. Saved{" "}
               {new Date(run.createdAt).toLocaleString()}.
             </p>
             <p>
@@ -223,105 +352,346 @@ export default function CatalogReview() {
             </Form>
           </s-section>
           <s-section heading="Suggested changes">
-            {!proposals.length && (
+            <p>
+              Showing {visible.length} of {filtered.length} matching proposals.
+              Reported impact first, then engine confidence. Older proposals
+              have no impact or confidence estimate.
+            </p>
+            <label htmlFor="confidence-filter">Display filter </label>
+            <select
+              id="confidence-filter"
+              value={confidenceFilter}
+              onChange={(e) => {
+                setConfidenceFilter(e.target.value);
+                setShowAll(false);
+              }}
+            >
+              <option value="all">All proposals</option>
+              <option value="high">
+                Engine confidence at least 90% (display only)
+              </option>
+            </select>{" "}
+            {filtered.length > 10 && (
+              <button type="button" onClick={() => setShowAll(!showAll)}>
+                {showAll ? "Show top 10" : `Show all ${filtered.length}`}
+              </button>
+            )}
+            <p>
+              The display filter does not change bulk-approval eligibility.
+              Engine drafts stay review-only, including high-confidence drafts.
+            </p>
+            {!ranked.length && (
               <p>
                 No unambiguous technical specifications were found. No values
                 were invented. You may skip the missing-fact form.
               </p>
             )}
-            {proposals.map((p) => (
-              <article
-                key={p.id}
-                style={{
-                  border: "1px solid #ddd",
-                  borderRadius: 8,
-                  padding: 16,
-                  marginBottom: 16,
-                }}
-              >
-                <h3>
-                  {p.detail.productTitle}
-                  {p.detail.variantTitle
-                    ? ` / ${p.detail.variantTitle}`
-                    : ""}: {label(p.detail.field)}
-                </h3>
-                <p>
-                  Target: {p.detail.variantId ? "Variant" : "Product"} ·{" "}
-                  {p.detail.namespace}.{p.detail.key} · {p.detail.type}
-                </p>
-                <p>
-                  <strong>Before:</strong>{" "}
-                  {p.detail.expectedBefore ?? "Not set"} →{" "}
-                  <strong>Proposed:</strong> {p.detail.proposedValue}
-                </p>
-                <p>
-                  <strong>Evidence ({p.detail.evidence.source}):</strong> “
-                  {p.detail.evidence.quote}” in {p.detail.evidence.field}
-                </p>
-                <p>
-                  {p.detail.reason} <strong>Status: {p.status}</strong>
-                </p>
-                <Form method="post">
-                  <input type="hidden" name="proposalId" value={p.id} />
-                  <input type="hidden" name="revision" value={p.revision} />
-                  <button
-                    name="intent"
-                    value="approve"
-                    disabled={
-                      busy || !p.detail.eligible || p.status !== "pending"
+            {visible.map(({ row, proposal }) => {
+              if (proposal.format === "invalid")
+                return (
+                  <p key={row.id} role="alert">
+                    This saved proposal has an unsupported or invalid format. It
+                    cannot be approved or applied.
+                  </p>
+                );
+              if (proposal.format === "v2") {
+                const t = proposal.detail.target;
+                const supported =
+                  t.kind !== "metafield" ||
+                  Object.values(engineReviewFields).some(
+                    (f) =>
+                      t.namespace === "agent_ready" &&
+                      t.key === f.key &&
+                      t.type === f.type,
+                  );
+                const editable = [
+                  "engine_draft",
+                  "review_approved",
+                  "review_rejected",
+                ].includes(row.status);
+                return (
+                  <EngineProposalCard
+                    key={row.id}
+                    proposal={proposal.detail}
+                    status={row.status}
+                    reviewControls={
+                      <>
+                        {!supported && (
+                          <p>
+                            This category field has no registered validator. It
+                            can be rejected or kept as a draft.
+                          </p>
+                        )}
+                        <Form method="post">
+                          <input
+                            type="hidden"
+                            name="proposalId"
+                            value={row.id}
+                          />
+                          <input
+                            type="hidden"
+                            name="revision"
+                            value={row.revision}
+                          />
+                          <p>
+                            <label>
+                              <input
+                                type="checkbox"
+                                name="sourceReviewed"
+                                value="yes"
+                              />{" "}
+                              I reviewed the entire proposed change against an
+                              authoritative source for this exact product or
+                              variant, including any barcode. The displayed
+                              quote and confidence alone are not proof.
+                            </label>
+                          </p>
+                          <button
+                            name="intent"
+                            value="engine_approve"
+                            disabled={
+                              busy ||
+                              !supported ||
+                              row.status !== "engine_draft"
+                            }
+                          >
+                            Approve individual review
+                          </button>{" "}
+                          <button
+                            name="intent"
+                            value="engine_reject"
+                            disabled={busy || !editable}
+                          >
+                            Reject draft
+                          </button>{" "}
+                          <button
+                            name="intent"
+                            value="engine_reset"
+                            disabled={
+                              busy || !editable || row.status === "engine_draft"
+                            }
+                          >
+                            Return to draft
+                          </button>
+                        </Form>
+                        <details>
+                          <summary>
+                            Review history ({row.events.length})
+                          </summary>
+                          {row.events.length ? (
+                            <ol>
+                              {row.events.map((e) => (
+                                <li key={e.id}>
+                                  {e.action} ·{" "}
+                                  {new Date(e.createdAt).toLocaleString()}
+                                </li>
+                              ))}
+                            </ol>
+                          ) : (
+                            <p>No decisions yet.</p>
+                          )}
+                        </details>
+                      </>
                     }
-                  >
-                    Approve for review
-                  </button>{" "}
-                  <button name="intent" value="reject" disabled={busy}>
-                    Reject
-                  </button>{" "}
-                  <button name="intent" value="reset" disabled={busy}>
-                    Return to pending
-                  </button>
-                </Form>
-                <details>
-                  <summary>Edit proposed value</summary>
+                  />
+                );
+              }
+              const p = { ...row, detail: proposal.detail };
+              return (
+                <article
+                  key={p.id}
+                  style={{
+                    border: "1px solid #ddd",
+                    borderRadius: 8,
+                    padding: 16,
+                    marginBottom: 16,
+                  }}
+                >
+                  <h3>
+                    {p.detail.productTitle}
+                    {p.detail.variantTitle ? ` / ${p.detail.variantTitle}` : ""}
+                    : {label(p.detail.field)}
+                  </h3>
+                  <p>
+                    Target: {p.detail.variantId ? "Variant" : "Product"} ·{" "}
+                    {p.detail.namespace}.{p.detail.key} · {p.detail.type}
+                  </p>
+                  <p>
+                    <strong>Before:</strong>{" "}
+                    {p.detail.expectedBefore ?? "Not set"} →{" "}
+                    <strong>Proposed:</strong> {p.detail.proposedValue}
+                  </p>
+                  <p>
+                    <strong>Evidence ({p.detail.evidence.source}):</strong> “
+                    {p.detail.evidence.quote}” in {p.detail.evidence.field}
+                  </p>
+                  <p>
+                    {p.detail.reason} <strong>Status: {p.status}</strong>
+                  </p>
+                  <ProposalScores />
                   <Form method="post">
-                    <input type="hidden" name="intent" value="edit" />
                     <input type="hidden" name="proposalId" value={p.id} />
                     <input type="hidden" name="revision" value={p.revision} />
-                    <label htmlFor={`value-${p.id}`}>
-                      Value (numeric, without units){" "}
-                    </label>
-                    <input
-                      id={`value-${p.id}`}
-                      name="value"
-                      defaultValue={p.detail.proposedValue}
-                      maxLength={30}
-                      required
-                    />
-                    <p>
-                      <label>
-                        <input type="checkbox" name="attested" value="yes" /> I
-                        confirm a changed value is a specification I supplied
-                        and verified for this exact product or variant.
-                      </label>
-                    </p>
-                    <button disabled={busy}>Save edit for review</button>
+                    <button
+                      name="intent"
+                      value="approve"
+                      disabled={
+                        busy || !p.detail.eligible || p.status !== "pending"
+                      }
+                    >
+                      Approve for review
+                    </button>{" "}
+                    <button
+                      name="intent"
+                      value="reject"
+                      disabled={
+                        busy ||
+                        ![
+                          "pending",
+                          "approved",
+                          "rejected",
+                          "stale",
+                          "needs_review",
+                        ].includes(p.status)
+                      }
+                    >
+                      Reject
+                    </button>{" "}
+                    <button
+                      name="intent"
+                      value="reset"
+                      disabled={
+                        busy ||
+                        ![
+                          "pending",
+                          "approved",
+                          "rejected",
+                          "stale",
+                          "needs_review",
+                        ].includes(p.status)
+                      }
+                    >
+                      Return to pending
+                    </button>
                   </Form>
-                </details>
-                <details>
-                  <summary>Decision history ({p.events.length})</summary>
-                  {p.events.length ? (
-                    <ol>
-                      {p.events.map((e) => (
-                        <li key={e.id}>
-                          {e.action} · {new Date(e.createdAt).toLocaleString()}
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p>No decisions yet.</p>
+                  <Form method="post">
+                    <input type="hidden" name="proposalId" value={p.id} />
+                    <input type="hidden" name="revision" value={p.revision} />
+                    <button
+                      name="intent"
+                      value="apply"
+                      disabled={
+                        busy ||
+                        !writesEnabled ||
+                        p.status !== "approved" ||
+                        p.detail.expectedBefore === null
+                      }
+                    >
+                      Apply approved value to Shopify
+                    </button>{" "}
+                    <button
+                      name="intent"
+                      value="undo"
+                      disabled={
+                        busy || !writesEnabled || p.status !== "applied"
+                      }
+                    >
+                      Undo Shopify update
+                    </button>
+                  </Form>
+                  {p.detail.expectedBefore === null && (
+                    <p>
+                      New field: saved for review only. Safe undo of field
+                      creation is not supported yet.
+                    </p>
                   )}
-                </details>
-              </article>
-            ))}
+                  {["applying", "undoing", "write_uncertain"].includes(
+                    p.status,
+                  ) && (
+                    <p role="alert">
+                      This operation needs investigation before any retry. Check
+                      Shopify and the saved history.
+                    </p>
+                  )}
+                  <details>
+                    <summary>Edit proposed value</summary>
+                    <Form method="post">
+                      <input type="hidden" name="intent" value="edit" />
+                      <input type="hidden" name="proposalId" value={p.id} />
+                      <input type="hidden" name="revision" value={p.revision} />
+                      <label htmlFor={`value-${p.id}`}>
+                        Value (numeric, without units){" "}
+                      </label>
+                      <input
+                        id={`value-${p.id}`}
+                        name="value"
+                        defaultValue={p.detail.proposedValue}
+                        maxLength={30}
+                        required
+                      />
+                      <p>
+                        <label>
+                          <input type="checkbox" name="attested" value="yes" />{" "}
+                          I confirm a changed value is a specification I
+                          supplied and verified for this exact product or
+                          variant.
+                        </label>
+                      </p>
+                      <button
+                        disabled={
+                          busy ||
+                          ![
+                            "pending",
+                            "approved",
+                            "rejected",
+                            "stale",
+                            "needs_review",
+                          ].includes(p.status)
+                        }
+                      >
+                        Save edit for review
+                      </button>
+                    </Form>
+                  </details>
+                  <details>
+                    <summary>Decision history ({p.events.length})</summary>
+                    {p.events.length ? (
+                      <ol>
+                        {p.events.map((e) => (
+                          <li key={e.id}>
+                            {e.action} ·{" "}
+                            {new Date(e.createdAt).toLocaleString()}
+                            {(e.action.startsWith("apply_") ||
+                              e.action.startsWith("undo_")) && (
+                              <details>
+                                <summary>Saved Shopify operation</summary>
+                                <pre
+                                  style={{
+                                    whiteSpace: "pre-wrap",
+                                    overflowWrap: "anywhere",
+                                  }}
+                                >
+                                  {JSON.stringify(
+                                    {
+                                      before: JSON.parse(e.beforeJson),
+                                      after: JSON.parse(e.afterJson),
+                                    },
+                                    null,
+                                    2,
+                                  )}
+                                </pre>
+                              </details>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p>No decisions yet.</p>
+                    )}
+                  </details>
+                </article>
+              );
+            })}
           </s-section>
           <s-section heading="Missing facts (optional)">
             <p>

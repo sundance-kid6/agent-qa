@@ -24,7 +24,7 @@ This is an incremental implementation of the scan → validate → owner review 
 - Changing a proposed value requires explicit confirmation that it is a merchant-supplied, verified fact. Its evidence is relabelled merchant-supplied, and any approval is reset.
 - Bulk review approval only includes pending, compatible, exact-source suggestions. Merchant-supplied values require individual review. This is a rule-based eligibility filter, not calibrated AI confidence.
 - One optional form allows the merchant to supply a missing numeric fact for an exact product/variant. Unknown values can be skipped. Duplicate targets cannot silently overwrite existing proposals.
-- Decisions have before/after audit events. Store isolation is enforced at reads and changes. Review runs and their dependent records expire after 30 days and are erased on uninstall/redaction.
+- Decisions have before/after audit events. Store isolation is enforced at reads and changes. Review runs and their dependent records normally expire after 30 days and are erased on uninstall/redaction. The later development apply/undo increment retains in-flight or uncertain operations for investigation; see CATALOG-WRITES-2026-11-06.md.
 
 ## Validation
 
@@ -46,3 +46,7 @@ Evidence: `outputs/catalog-review-2026-11-06/review-live.png` and `review-visibl
 The SQLite schema adds CatalogReviewRun, CatalogProposal and CatalogReviewEvent. PostgreSQL migration `202611060001_catalog_review` adds the same tables, relations and indexes. Regenerate Prisma Client, apply the appropriate reviewed migration and restart the app when deploying; no production deployment was performed here.
 
 Next increments are the full vertical schema and evidence-backed AI improvements, impact-ranked proposals, appropriate equipment-fixture browser checks, scoped apply with stale-value verification, conflict-aware undo and audit, policy proposal lifecycle, durable catalog batches/resume, API pacing, before/after fixed-query evaluations and scale gates. The complete 200-product/20-policy golden acceptance gate is not satisfied by these unit/integration tests. Billing remains disabled; the draft QA prices still need alignment with v4 before any activation. Official global catalog/shelf access remains a separately verified v1.1 integration.
+
+## Later development increment
+
+The separate safe-apply/undo branch adds gated updates and rollback of existing technical fields only. See [CATALOG-WRITES-2026-11-06.md](CATALOG-WRITES-2026-11-06.md). This does not enable store writes, add missing fields, or complete the full v4 writeback scope. The validation counts above describe the earlier review increment.

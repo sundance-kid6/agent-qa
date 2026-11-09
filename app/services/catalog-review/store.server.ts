@@ -1,7 +1,11 @@
+import { engineReviewFields, type EngineReviewField } from "./contract";
 import db from "../../db.server";
+import { parseSavedProposal, proposalTargetKey } from "./proposal-contract";
+import { adaptUnifiedSuggestion } from "./engine-adapter.server";
 import { settingsFor } from "../qa/store.server";
 import {
   buildSuggestions,
+  buildSuggestionsForFields,
   sourceFingerprint,
   validateMerchantValue,
   fields,
@@ -10,36 +14,94 @@ import {
   type SpecField,
 } from "./engine";
 import { readSuggestionSources, type ReviewReader } from "./reader.server";
-const key = (p: Pick<Suggestion, "productId" | "variantId" | "field">) =>
-  `${p.productId}/${p.variantId ?? "product"}/${p.field}`;
-export async function createReview(shop: string, admin: ReviewReader) {
+const key = (
+  p: Pick<Suggestion<EngineReviewField>, "productId" | "variantId" | "field">,
+) => `${p.productId}/${p.variantId ?? "product"}/${p.field}`;
+export async function prepareReview(
+  shop: string,
+  admin: ReviewReader,
+  format: "legacy" | "engine" = "legacy",
+) {
+  const source = await readSuggestionSources(
+    admin,
+    shop,
+    undefined,
+    format === "engine",
+  );
+  const result =
+    format === "engine"
+      ? buildSuggestionsForFields(
+          source.products,
+          Object.keys(engineReviewFields) as EngineReviewField[],
+        )
+      : buildSuggestions(source.products);
+  const proposals = result.proposals.map((suggestion) => {
+    if (format === "legacy") {
+      return {
+        targetKey: key(suggestion),
+        proposalJson: JSON.stringify(suggestion),
+        status: suggestion.eligible ? "pending" : "needs_review",
+      };
+    }
+
+    // The extractor and saved drafts share the same in-process source snapshot.
+    const { proposal } = adaptUnifiedSuggestion({
+      ...suggestion,
+      field: suggestion.key,
+      evidence: {
+        ...suggestion.evidence,
+        field:
+          suggestion.evidence.source === "variant_option"
+            ? suggestion.evidence.field.slice(
+                `variants/${suggestion.variantId}/selectedOptions/`.length,
+              )
+            : suggestion.evidence.field,
+        source:
+          suggestion.evidence.source === "store_description"
+            ? "description"
+            : suggestion.evidence.source,
+      },
+    });
+    return {
+      targetKey: proposalTargetKey(proposal),
+      proposalJson: JSON.stringify(proposal),
+      status: "engine_draft",
+    };
+  });
+  return {
+    shop,
+    ...(format === "engine"
+      ? { schemaVersion: "catalog-review-v2-drafts" }
+      : {}),
+    sourcesJson: JSON.stringify(source.products),
+    unresolvedJson: JSON.stringify(result.unresolved),
+    budgetJson: JSON.stringify(source.budget),
+    moreProducts: source.moreProducts,
+    proposals: { create: proposals },
+  };
+}
+export async function createReview(
+  shop: string,
+  admin: ReviewReader,
+  format: "legacy" | "engine" = "legacy",
+) {
   await settingsFor(shop);
-  const source = await readSuggestionSources(admin, shop);
-  const result = buildSuggestions(source.products);
+  const data = await prepareReview(shop, admin, format);
   return db.$transaction(async (tx) => {
     const settings = await tx.qASettings.findUnique({ where: { shop } });
     if (!settings?.installed) throw new Error("App is not installed.");
-    return tx.catalogReviewRun.create({
-      data: {
-        shop,
-        sourcesJson: JSON.stringify(source.products),
-        unresolvedJson: JSON.stringify(result.unresolved),
-        budgetJson: JSON.stringify(source.budget),
-        moreProducts: source.moreProducts,
-        proposals: {
-          create: result.proposals.map((p) => ({
-            targetKey: key(p),
-            proposalJson: JSON.stringify(p),
-            status: p.eligible ? "pending" : "needs_review",
-          })),
-        },
-      },
-    });
+    return tx.catalogReviewRun.create({ data });
   });
 }
 export async function loadReview(shop: string, runId?: string) {
   await db.catalogReviewRun.deleteMany({
-    where: { shop, createdAt: { lt: new Date(Date.now() - 30 * 86400000) } },
+    where: {
+      shop,
+      createdAt: { lt: new Date(Date.now() - 30 * 86400000) },
+      proposals: {
+        none: { status: { in: ["applying", "undoing", "write_uncertain"] } },
+      },
+    },
   });
   return db.catalogReviewRun.findFirst({
     where: { shop, ...(runId ? { id: runId } : {}) },
@@ -65,7 +127,12 @@ export async function reviewProposal(
     where: { id: proposalId, run: { shop } },
   });
   if (!row) throw new Error("Proposal not found.");
-  const original = JSON.parse(row.proposalJson) as Suggestion;
+  const parsed = parseSavedProposal(row.proposalJson);
+  if (parsed.format !== "legacy")
+    throw new Error(
+      "Engine drafts are review-only. Their validation and write adapters are not connected.",
+    );
+  const original = parsed.detail;
   const current = await readSuggestionSources(admin, shop, [
     original.productId,
   ]);
@@ -79,6 +146,14 @@ export async function reviewProposal(
     });
     if (!old)
       throw new Error("This proposal changed. Refresh before reviewing it.");
+    if (
+      !["pending", "approved", "rejected", "stale", "needs_review"].includes(
+        old.status,
+      )
+    )
+      throw new Error(
+        "This proposal is locked after a write operation. Inspect its history before continuing.",
+      );
     let next = JSON.parse(old.proposalJson) as Suggestion;
     let status = stale
       ? "stale"
@@ -154,7 +229,11 @@ export async function bulkApprove(
   });
   if (!run) throw new Error("Review run not found.");
   const candidates = run.proposals
-    .filter((p) => p.status === "pending")
+    .filter(
+      (p) =>
+        p.status === "pending" &&
+        parseSavedProposal(p.proposalJson).format === "legacy",
+    )
     .map((row) => ({
       row,
       proposal: JSON.parse(row.proposalJson) as Suggestion,

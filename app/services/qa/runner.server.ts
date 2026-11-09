@@ -1,3 +1,5 @@
+import { CATALOG_REVIEW_TRIGGER } from "../catalog-review/contract";
+import { executeCatalogReview } from "../catalog-review/worker.server";
 import {
   executeProductRun,
   type ProductDeps,
@@ -36,6 +38,10 @@ export type RunDeps = ProductDeps & {
 const fingerprint = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function executeRun(id: string, deps: RunDeps) {
   const candidate = await db.qARun.findUnique({ where: { id } });
+  if (candidate?.trigger === CATALOG_REVIEW_TRIGGER) {
+    await executeCatalogReview(candidate.id, candidate.shop, deps.adminFor);
+    return;
+  }
   if (candidate?.trigger === PRODUCT_TRIGGER) {
     await executeProductRun(id, deps);
     return;
@@ -131,7 +137,7 @@ export async function executeRun(id: string, deps: RunDeps) {
       where: {
         shop: run.shop,
         status: "complete",
-        trigger: { not: PRODUCT_TRIGGER },
+        trigger: { notIn: [PRODUCT_TRIGGER, CATALOG_REVIEW_TRIGGER] },
         id: { not: id },
       },
       orderBy: { createdAt: "desc" },
@@ -280,13 +286,37 @@ export async function queueDue(now = new Date()) {
         shop: setting.shop,
         nextRunAt: setting.nextRunAt,
         scheduleEnabled: true,
+        activeRunId: null,
       },
       data: { nextRunAt: new Date(+now + setting.intervalHours * 3600000) },
     });
-    if (claimed.count) await queueRun(setting.shop, "schedule");
+    if (claimed.count) {
+      try {
+        await queueRun(setting.shop, "schedule");
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          error.message !== "Another scan is in progress for this store."
+        )
+          throw error;
+        await db.qASettings.updateMany({
+          where: {
+            shop: setting.shop,
+            scheduleEnabled: true,
+            nextRunAt: new Date(+now + setting.intervalHours * 3600000),
+          },
+          data: { nextRunAt: setting.nextRunAt },
+        });
+      }
+    }
   }
   await db.catalogReviewRun.deleteMany({
-    where: { createdAt: { lt: new Date(+now - 30 * 86400000) } },
+    where: {
+      createdAt: { lt: new Date(+now - 30 * 86400000) },
+      proposals: {
+        none: { status: { in: ["applying", "undoing", "write_uncertain"] } },
+      },
+    },
   });
   // Expired history is removed by a worker, including associated question rows.
   for (const s of await db.qASettings.findMany()) {

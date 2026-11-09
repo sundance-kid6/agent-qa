@@ -236,3 +236,240 @@ test("review reader refuses partial errors, other-store data and removed product
     /removed/,
   );
 });
+
+test("engine drafts persist with exact ownership and scores, but cannot be approved or bulk approved", async () => {
+  const { saveEngineDrafts } =
+    await import("../app/services/catalog-review/drafts.server");
+  const { readSuggestionSources } =
+    await import("../app/services/catalog-review/reader.server");
+  const { sourceFingerprint } =
+    await import("../app/services/catalog-review/engine");
+  const { draft } = await import("./fixtures/catalog-proposal-v2");
+  await db.qASettings.update({ where: { shop }, data: { installed: true } });
+  const gid = "gid://shopify/Product/1";
+  const gidVariant = "gid://shopify/ProductVariant/2";
+  const reader = {
+    graphql: async () => ({
+      ok: true,
+      json: async () => ({
+        data: {
+          shop: { myshopifyDomain: shop },
+          nodes: [
+            {
+              ...node(),
+              id: gid,
+              variants: {
+                nodes: [{ ...node().variants.nodes[0], id: gidVariant }],
+                pageInfo: { hasNextPage: false },
+              },
+            },
+          ],
+        },
+      }),
+    }),
+  };
+  const current = (await readSuggestionSources(reader, shop, [gid]))
+    .products[0];
+  const item = draft({
+    productId: gid,
+    productTitle: current.title,
+    expectedBefore: current.title,
+    snapshotHash: sourceFingerprint(current),
+  });
+  const run = await saveEngineDrafts(shop, [item], reader);
+  const loaded = (await loadReview(shop, run.id))!;
+  const p = loaded.proposals[0];
+  assert.equal(p.status, "engine_draft");
+  assert.equal(JSON.parse(p.proposalJson).confidence, 0.92);
+  assert.equal(await loadReview("other.myshopify.com", run.id), null);
+  await assert.rejects(
+    () => reviewProposal(shop, p.id, 0, "approve", reader),
+    /review-only/,
+  );
+  assert.deepEqual(await bulkApprove(shop, run.id, reader), {
+    approved: 0,
+    stale: 0,
+  });
+  // Even a stale/corrupted status must not convert a high score into approval.
+  await db.catalogProposal.update({
+    where: { id: p.id },
+    data: { status: "pending" },
+  });
+  assert.deepEqual(await bulkApprove(shop, run.id, reader), {
+    approved: 0,
+    stale: 0,
+  });
+  for (const invalid of [
+    { ...item, snapshotHash: "b".repeat(64) },
+    {
+      ...item,
+      evidence: {
+        source: "store_description",
+        location: "description",
+        quote: "invented 999V",
+      },
+    },
+    { ...item, expectedBefore: "wrong title" },
+    {
+      ...item,
+      variantId: "gid://shopify/ProductVariant/999",
+      variantTitle: "Wrong",
+      target: { kind: "variant_field", field: "barcode" },
+    },
+  ])
+    await assert.rejects(() => saveEngineDrafts(shop, [invalid], reader));
+  await assert.rejects(
+    () => saveEngineDrafts(shop, [item, item], reader),
+    /Duplicate/,
+  );
+  assert.equal(mutations, 0);
+});
+
+test("engine generation saves source-backed drafts and missing facts from one scan", async () => {
+  let reads = 0;
+  const reader = {
+    graphql: async (
+      query: string,
+      options?: { variables: Record<string, unknown> },
+    ) => {
+      assert.match(query, /^query/);
+      reads++;
+      if (query.includes("ReviewFirstProducts")) {
+        assert.equal(options?.variables.first, 10);
+        assert.match(query, /amperage:metafield/);
+        assert.match(query, /wattage:metafield/);
+      }
+      const product = {
+        ...node(),
+        id: "gid://shopify/Product/10",
+        description: "Commercial range.",
+        amperage: null,
+        wattage: null,
+        variants: {
+          nodes: [
+            {
+              ...node().variants.nodes[0],
+              id: "gid://shopify/ProductVariant/20",
+              selectedOptions: [
+                { name: "Voltage", value: "208V" },
+                { name: "Amperage", value: "12.5 A" },
+                { name: "Input Power", value: "1200 W" },
+              ],
+              amperage: null,
+              wattage: { value: "1000", type: "number_decimal" },
+            },
+          ],
+          pageInfo: { hasNextPage: false },
+        },
+      };
+      const payload = query.includes("EngineReviewTarget")
+        ? {
+            node: {
+              id: product.variants.nodes[0].id,
+              __typename: "ProductVariant",
+              product: { id: product.id },
+              target:
+                options?.variables.key === "wattage"
+                  ? product.variants.nodes[0].wattage
+                  : null,
+            },
+          }
+        : query.includes("ReviewProducts(")
+          ? { nodes: [product] }
+          : { products: { nodes: [product], pageInfo: { hasNextPage: true } } };
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            shop: { myshopifyDomain: shop },
+            ...payload,
+          },
+        }),
+      };
+    },
+  };
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { drainQueue } = await import("../app/services/qa/runner.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER);
+  assert.equal((await queueRun(shop, CATALOG_REVIEW_TRIGGER)).id, job.id);
+  await assert.rejects(() => queueRun(shop), /Another scan/);
+  await drainQueue({
+    adminFor: async (requestedShop) => {
+      assert.equal(requestedShop, shop);
+      return reader;
+    },
+  });
+  const completed = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(completed.status, "complete");
+  const summary = JSON.parse(completed.summaryJson!);
+  const run = await loadReview(shop, summary.reviewId);
+  assert.ok(run);
+  assert.equal(reads, 1);
+  assert.equal(run.moreProducts, true);
+  assert.equal(JSON.parse(run.unresolvedJson).length, 2);
+  assert.equal(run.proposals.length, 3);
+  const drafts = new Map(
+    run.proposals.map((row) => [JSON.parse(row.proposalJson).target.key, row]),
+  );
+  const row = drafts.get("voltage")!;
+  assert.equal(
+    JSON.parse(drafts.get("amperage")!.proposalJson).proposedValue,
+    "12.5",
+  );
+  assert.equal(
+    JSON.parse(drafts.get("wattage")!.proposalJson).expectedBefore,
+    "1000",
+  );
+  assert.equal(
+    JSON.parse(drafts.get("wattage")!.proposalJson).proposedValue,
+    "1200",
+  );
+  const proposal = JSON.parse(row.proposalJson);
+  assert.equal(row.status, "engine_draft");
+  assert.equal(proposal.variantId, "gid://shopify/ProductVariant/20");
+  assert.equal(proposal.target.owner, "variant");
+  assert.equal(proposal.evidence.location, "Voltage");
+  assert.equal(proposal.proposedValue, "208");
+  assert.equal(proposal.confidence, undefined);
+  assert.deepEqual(await bulkApprove(shop, run.id, reader), {
+    approved: 0,
+    stale: 0,
+  });
+  assert.equal(reads, 1);
+  const { reviewEngineDraft } =
+    await import("../app/services/catalog-review/engine-review.server");
+  for (const draft of drafts.values()) {
+    const decision = await reviewEngineDraft(
+      shop,
+      draft.id,
+      draft.revision,
+      "approve",
+      reader,
+      true,
+    );
+    assert.equal(decision.status, "review_approved");
+  }
+  assert.equal(reads, 7);
+});
+
+test("catalog queue failures release the active slot without saving a partial review", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { executeRun } = await import("../app/services/qa/runner.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const before = await db.catalogReviewRun.count({ where: { shop } });
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER);
+  await executeRun(job.id, {
+    adminFor: async () => {
+      throw new Error("offline");
+    },
+  });
+  const failed = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(failed.status, "error");
+  assert.equal(failed.summaryJson, null);
+  assert.equal(await db.catalogReviewRun.count({ where: { shop } }), before);
+  const settings = await db.qASettings.findUniqueOrThrow({ where: { shop } });
+  assert.equal(settings.activeRunId, null);
+});

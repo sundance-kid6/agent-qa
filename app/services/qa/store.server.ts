@@ -1,3 +1,4 @@
+import { CATALOG_REVIEW_TRIGGER } from "../catalog-review/contract";
 import { randomUUID } from "node:crypto";
 import db from "../../db.server";
 import { installedDomain } from "./client.server";
@@ -20,7 +21,16 @@ export async function queueRun(shop: string, trigger = "manual") {
       const run = await tx.qARun.findFirst({
         where: { id: current.activeRunId, shop },
       });
-      if (run && ["queued", "running"].includes(run.status)) return run;
+      if (run && ["queued", "running"].includes(run.status)) {
+        if (
+          run.trigger !== trigger &&
+          (run.trigger === CATALOG_REVIEW_TRIGGER ||
+            trigger === CATALOG_REVIEW_TRIGGER)
+        ) {
+          throw new Error("Another scan is in progress for this store.");
+        }
+        return run;
+      }
     }
     const id = randomUUID();
     const slot = await tx.qASettings.updateMany({
@@ -98,7 +108,7 @@ export async function readDashboard(shop: string) {
   await db.qAAlert.deleteMany({ where: { shop, createdAt: { lt: cutoff } } });
   const [runs, alerts] = await Promise.all([
     db.qARun.findMany({
-      where: { shop },
+      where: { shop, trigger: { not: CATALOG_REVIEW_TRIGGER } },
       orderBy: { createdAt: "desc" },
       take: 30,
       include: { results: { orderBy: { questionId: "asc" } } },
