@@ -1,4 +1,7 @@
-import { useState } from "react";
+import db from "../db.server";
+import { kickWorker } from "../services/qa/dashboard.server";
+import { queueRun, recoverInterrupted } from "../services/qa/store.server";
+import { useEffect, useState } from "react";
 import {
   EngineProposalCard,
   ProposalScores,
@@ -16,6 +19,7 @@ import {
   useActionData,
   useLoaderData,
   useNavigation,
+  useRevalidator,
 } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { z } from "zod";
@@ -27,7 +31,11 @@ import {
   bulkApprove,
   addMerchantFact,
 } from "../services/catalog-review/store.server";
-import { fields, type SpecField } from "../services/catalog-review/contract";
+import {
+  CATALOG_REVIEW_TRIGGER,
+  fields,
+  type SpecField,
+} from "../services/catalog-review/contract";
 import type {
   SourceProduct,
   Unresolved,
@@ -41,13 +49,22 @@ const fieldSchema = z.enum(["voltage", "phase", "btu"]);
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await authenticate.admin(request);
   try {
+    await recoverInterrupted(new Date(), session.shop);
+    const job = await db.qARun.findFirst({
+      where: { shop: session.shop, trigger: CATALOG_REVIEW_TRIGGER },
+      orderBy: { createdAt: "desc" },
+      select: { status: true, error: true },
+    });
+    if (job?.status === "queued") kickWorker();
     return {
+      job,
       run: await loadReview(session.shop),
       loadError: null,
       writesEnabled: catalogWritesEnabled(session.shop),
     };
   } catch {
     return {
+      job: null,
       run: null,
       writesEnabled: false,
       loadError:
@@ -125,10 +142,15 @@ export async function action({ request }: ActionFunctionArgs) {
           "Choose the restaurant-equipment category before generating suggestions.",
         );
       const engine = intent === "generate_engine";
-      await createReview(session.shop, admin, engine ? "engine" : "legacy");
+      if (engine) {
+        await queueRun(session.shop, CATALOG_REVIEW_TRIGGER);
+        kickWorker();
+      } else {
+        await createReview(session.shop, admin);
+      }
       return {
         message: engine
-          ? "Engine-format drafts generated from current Shopify fields for individual review."
+          ? "Catalog scan queued. Drafts will appear when the scan finishes."
           : "Review generated from current Shopify fields.",
         error: null,
       };
@@ -190,7 +212,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const safe =
-      /^(Engine review|Engine drafts|Catalog writes|Shopify |Only approved|Only applied|Original Shopify|Creating a new field|Review expired|Write outcome|Proposal target|A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
+      /^(Another scan|Engine review|Engine drafts|Catalog writes|Shopify |Only approved|Only applied|Original Shopify|Creating a new field|Review expired|Write outcome|Proposal target|A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
         message,
       );
     return {
@@ -203,9 +225,16 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 const label = (field: SpecField) => fields[field].label;
 export default function CatalogReview() {
-  const { run, loadError, writesEnabled } = useLoaderData<typeof loader>();
+  const { job, run, loadError, writesEnabled } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
+  const { revalidate, state } = useRevalidator();
+  const scanRunning = job?.status === "queued" || job?.status === "running";
+  useEffect(() => {
+    if (!scanRunning || state !== "idle") return;
+    const timer = setTimeout(() => void revalidate(), 3000);
+    return () => clearTimeout(timer);
+  }, [scanRunning, state, revalidate]);
   const unresolved = run
     ? (JSON.parse(run.unresolvedJson) as Unresolved[])
     : [];
@@ -257,11 +286,15 @@ export default function CatalogReview() {
             </option>
             <option value="restaurant_equipment">Restaurant equipment</option>
           </select>{" "}
-          <button name="intent" value="generate" disabled={busy}>
+          <button name="intent" value="generate" disabled={busy || scanRunning}>
             Generate review from first 50 products
           </button>{" "}
-          <button name="intent" value="generate_engine" disabled={busy}>
-            Generate engine-format drafts
+          <button
+            name="intent"
+            value="generate_engine"
+            disabled={busy || scanRunning}
+          >
+            Queue engine-format draft scan
           </button>
           <p>
             Both options use the same technical extraction rules. Engine-format
@@ -275,6 +308,11 @@ export default function CatalogReview() {
         {busy && (
           <p role="status">
             Reading current sources and saving review changes…
+          </p>
+        )}
+        {job && (
+          <p role="status">
+            Latest queued scan: {job.status}. {job.error}
           </p>
         )}
         {result?.message && <p role="status">{result.message}</p>}

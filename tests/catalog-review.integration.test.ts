@@ -369,8 +369,23 @@ test("engine generation saves source-backed drafts and missing facts from one sc
       };
     },
   };
-  const created = await createReview(shop, reader, "engine");
-  const run = await loadReview(shop, created.id);
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { drainQueue } = await import("../app/services/qa/runner.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER);
+  assert.equal((await queueRun(shop, CATALOG_REVIEW_TRIGGER)).id, job.id);
+  await assert.rejects(() => queueRun(shop), /Another scan/);
+  await drainQueue({
+    adminFor: async (requestedShop) => {
+      assert.equal(requestedShop, shop);
+      return reader;
+    },
+  });
+  const completed = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(completed.status, "complete");
+  const summary = JSON.parse(completed.summaryJson!);
+  const run = await loadReview(shop, summary.reviewId);
   assert.ok(run);
   assert.equal(reads, 1);
   assert.equal(run.moreProducts, true);
@@ -401,4 +416,24 @@ test("engine generation saves source-backed drafts and missing facts from one sc
   );
   assert.equal(decision.status, "review_approved");
   assert.equal(reads, 3);
+});
+
+test("catalog queue failures release the active slot without saving a partial review", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { executeRun } = await import("../app/services/qa/runner.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const before = await db.catalogReviewRun.count({ where: { shop } });
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER);
+  await executeRun(job.id, {
+    adminFor: async () => {
+      throw new Error("offline");
+    },
+  });
+  const failed = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(failed.status, "error");
+  assert.equal(failed.summaryJson, null);
+  assert.equal(await db.catalogReviewRun.count({ where: { shop } }), before);
+  const settings = await db.qASettings.findUniqueOrThrow({ where: { shop } });
+  assert.equal(settings.activeRunId, null);
 });

@@ -14,12 +14,11 @@ import {
 import { readSuggestionSources, type ReviewReader } from "./reader.server";
 const key = (p: Pick<Suggestion, "productId" | "variantId" | "field">) =>
   `${p.productId}/${p.variantId ?? "product"}/${p.field}`;
-export async function createReview(
+export async function prepareReview(
   shop: string,
   admin: ReviewReader,
   format: "legacy" | "engine" = "legacy",
 ) {
-  await settingsFor(shop);
   const source = await readSuggestionSources(admin, shop);
   const result = buildSuggestions(source.products);
   const proposals = result.proposals.map((suggestion) => {
@@ -55,22 +54,29 @@ export async function createReview(
       status: "engine_draft",
     };
   });
+  return {
+    shop,
+    ...(format === "engine"
+      ? { schemaVersion: "catalog-review-v2-drafts" }
+      : {}),
+    sourcesJson: JSON.stringify(source.products),
+    unresolvedJson: JSON.stringify(result.unresolved),
+    budgetJson: JSON.stringify(source.budget),
+    moreProducts: source.moreProducts,
+    proposals: { create: proposals },
+  };
+}
+export async function createReview(
+  shop: string,
+  admin: ReviewReader,
+  format: "legacy" | "engine" = "legacy",
+) {
+  await settingsFor(shop);
+  const data = await prepareReview(shop, admin, format);
   return db.$transaction(async (tx) => {
     const settings = await tx.qASettings.findUnique({ where: { shop } });
     if (!settings?.installed) throw new Error("App is not installed.");
-    return tx.catalogReviewRun.create({
-      data: {
-        shop,
-        ...(format === "engine"
-          ? { schemaVersion: "catalog-review-v2-drafts" }
-          : {}),
-        sourcesJson: JSON.stringify(source.products),
-        unresolvedJson: JSON.stringify(result.unresolved),
-        budgetJson: JSON.stringify(source.budget),
-        moreProducts: source.moreProducts,
-        proposals: { create: proposals },
-      },
-    });
+    return tx.catalogReviewRun.create({ data });
   });
 }
 export async function loadReview(shop: string, runId?: string) {

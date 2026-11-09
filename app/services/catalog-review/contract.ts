@@ -12,3 +12,5 @@ export const fields = {
   },
 } as const;
 export type SpecField = keyof typeof fields;
+
+export const CATALOG_REVIEW_TRIGGER = "catalog_review";
