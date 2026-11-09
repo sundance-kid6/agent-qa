@@ -40,6 +40,7 @@ export async function readSuggestionSources(
   shop: string,
   ids?: string[],
   includeElectrical = false,
+  page?: { after: string | null },
 ) {
   const product = productSchema(includeElectrical);
   const metafieldSelection = includeElectrical
@@ -61,11 +62,15 @@ export async function readSuggestionSources(
   const response = await admin.graphql(
     ids
       ? `query ReviewProducts($ids:[ID!]!){shop{myshopifyDomain} nodes(ids:$ids){... on Product{${productQuery}}}}`
-      : `query ReviewFirstProducts($first:Int!){shop{myshopifyDomain} products(first:$first,sortKey:UPDATED_AT,reverse:true){nodes{${productQuery}} pageInfo{hasNextPage}}}`,
+      : page
+        ? `query ReviewBatch($first:Int!,$after:String){shop{myshopifyDomain} products(first:$first,after:$after,sortKey:ID,reverse:true){nodes{${productQuery}} pageInfo{hasNextPage endCursor}}}`
+        : `query ReviewFirstProducts($first:Int!){shop{myshopifyDomain} products(first:$first,sortKey:UPDATED_AT,reverse:true){nodes{${productQuery}} pageInfo{hasNextPage}}}`,
     {
       variables: ids
         ? { ids }
-        : { first: includeElectrical ? ENGINE_SCAN_LIMIT : 50 },
+        : page
+          ? { first: ENGINE_SCAN_LIMIT, after: page.after }
+          : { first: includeElectrical ? ENGINE_SCAN_LIMIT : 50 },
     },
   );
   if (!response.ok)
@@ -84,8 +89,11 @@ export async function readSuggestionSources(
       shop: z.object({ myshopifyDomain: z.string() }),
       products: z
         .object({
-          nodes: z.array(product).max(50),
-          pageInfo: z.object({ hasNextPage: z.boolean() }),
+          nodes: z.array(product).max(page ? ENGINE_SCAN_LIMIT : 50),
+          pageInfo: z.object({
+            hasNextPage: z.boolean(),
+            endCursor: z.string().nullable().optional(),
+          }),
         })
         .optional(),
       nodes: z.array(product.nullable()).max(50).optional(),
@@ -128,5 +136,6 @@ export async function readSuggestionSources(
     products,
     moreProducts: body.data.products?.pageInfo.hasNextPage ?? false,
     budget: body.extensions?.cost ?? null,
+    endCursor: body.data.products?.pageInfo.endCursor ?? null,
   };
 }

@@ -1,8 +1,18 @@
 import db from "../../db.server";
 import { billingState } from "../qa/billing.server";
-import { claimRun, ownsRun } from "../qa/store.server";
+import { claimRun, LEASE_MS, ownsRun } from "../qa/store.server";
 import type { TruthAdmin } from "../returns-truth.server";
-import { prepareReview } from "./store.server";
+import { prepareReviewFromSources } from "./store.server";
+import { readSuggestionSources } from "./reader.server";
+import { CATALOG_BATCH_LIMIT } from "./contract";
+import type { SourceProduct } from "./engine";
+
+type CatalogCheckpoint = {
+  products: SourceProduct[];
+  after: string | null;
+  moreProducts: boolean;
+  budget: unknown;
+};
 
 export async function executeCatalogReview(
   id: string,
@@ -16,12 +26,59 @@ export async function executeCatalogReview(
     if (!(await ownsRun(id, shop, token))) return;
     const admin = await adminFor(shop);
     if (!(await billingState(admin)).allowed) throw new Error("Billing gate");
-    const data = await prepareReview(shop, admin, "engine");
+    const run = await db.qARun.findUniqueOrThrow({ where: { id } });
+    const checkpoint: CatalogCheckpoint = run.discoveryJson
+      ? JSON.parse(run.discoveryJson)
+      : { products: [], after: null, moreProducts: true, budget: null };
+    const seen = new Set(checkpoint.products.map((product) => product.id));
+    while (
+      checkpoint.moreProducts &&
+      checkpoint.products.length < CATALOG_BATCH_LIMIT
+    ) {
+      const page = await readSuggestionSources(admin, shop, undefined, true, {
+        after: checkpoint.after,
+      });
+      if (
+        page.moreProducts &&
+        (!page.products.length ||
+          !page.endCursor ||
+          page.endCursor === checkpoint.after)
+      )
+        throw new Error("Shopify did not advance the catalog cursor.");
+      for (const product of page.products) {
+        if (seen.has(product.id))
+          throw new Error("Shopify returned a repeated product.");
+        seen.add(product.id);
+      }
+      if (
+        checkpoint.products.length + page.products.length >
+        CATALOG_BATCH_LIMIT
+      )
+        throw new Error("Shopify exceeded the catalog scan limit.");
+      checkpoint.products.push(...page.products);
+      checkpoint.after = page.endCursor;
+      checkpoint.moreProducts = page.moreProducts;
+      checkpoint.budget = page.budget;
+      const now = new Date();
+      const saved = await db.qARun.updateMany({
+        where: { ...owned, leaseUntil: { gt: now } },
+        data: {
+          discoveryJson: JSON.stringify(checkpoint),
+          summaryJson: JSON.stringify({
+            productsScanned: checkpoint.products.length,
+          }),
+          leaseUntil: new Date(+now + LEASE_MS),
+        },
+      });
+      if (!saved.count) return;
+    }
+    const data = prepareReviewFromSources(shop, checkpoint, "engine");
     await db.$transaction(async (tx) => {
       const finished = await tx.qARun.updateMany({
         where: { ...owned, leaseUntil: { gt: new Date() } },
         data: {
           status: "complete",
+          discoveryJson: null,
           finishedAt: new Date(),
           leaseToken: null,
           leaseUntil: null,
@@ -39,6 +96,7 @@ export async function executeCatalogReview(
         data: {
           summaryJson: JSON.stringify({
             reviewId: review.id,
+            productsScanned: checkpoint.products.length,
             drafts: data.proposals.create.length,
           }),
         },
@@ -51,7 +109,7 @@ export async function executeCatalogReview(
         data: {
           status: "error",
           error:
-            "Catalog scan failed. Check the store connection and queue a new scan.",
+            "Catalog scan failed. Check the store connection before resuming or starting a new scan.",
           finishedAt: new Date(),
           leaseToken: null,
           leaseUntil: null,

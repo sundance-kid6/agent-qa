@@ -32,6 +32,7 @@ import {
   addMerchantFact,
 } from "../services/catalog-review/store.server";
 import {
+  CATALOG_BATCH_LIMIT,
   CATALOG_REVIEW_TRIGGER,
   engineReviewFields,
   type EngineReviewField,
@@ -47,6 +48,9 @@ import {
   undoProposal,
   catalogWritesEnabled,
 } from "../services/catalog-review/write.server";
+const progressSchema = z.object({
+  productsScanned: z.number().int().nonnegative(),
+});
 const fieldSchema = z.enum(["voltage", "phase", "btu"]);
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await authenticate.admin(request);
@@ -55,11 +59,20 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const job = await db.qARun.findFirst({
       where: { shop: session.shop, trigger: CATALOG_REVIEW_TRIGGER },
       orderBy: { createdAt: "desc" },
-      select: { status: true, error: true },
+      select: { id: true, status: true, error: true, summaryJson: true },
     });
     if (job?.status === "queued") kickWorker();
     return {
-      job,
+      job: job
+        ? {
+            id: job.id,
+            status: job.status,
+            error: job.error,
+            productsScanned:
+              progressSchema.safeParse(JSON.parse(job.summaryJson ?? "null"))
+                .data?.productsScanned ?? 0,
+          }
+        : null,
       run: await loadReview(session.shop),
       loadError: null,
       writesEnabled: catalogWritesEnabled(session.shop),
@@ -87,6 +100,7 @@ export async function action({ request }: ActionFunctionArgs) {
         "undo",
         "generate",
         "generate_engine",
+        "resume_engine",
         "approve",
         "reject",
         "reset",
@@ -135,6 +149,15 @@ export async function action({ request }: ActionFunctionArgs) {
               : result.status.endsWith("rejected")
                 ? "Shopify rejected the update. No success was recorded. Inspect the history before a fresh review."
                 : "The Shopify outcome could not be verified. This proposal is locked. Inspect the saved operation and Shopify before any further update.",
+        error: null,
+      };
+    }
+    if (intent === "resume_engine") {
+      const id = z.string().uuid().parse(form.get("runId"));
+      await queueRun(session.shop, CATALOG_REVIEW_TRIGGER, id);
+      kickWorker();
+      return {
+        message: "Catalog scan queued to resume from the last saved batch.",
         error: null,
       };
     }
@@ -214,7 +237,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const safe =
-      /^(Another scan|Engine review|Engine drafts|Catalog writes|Shopify |Only approved|Only applied|Original Shopify|Creating a new field|Review expired|Write outcome|Proposal target|A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
+      /^(Catalog scan cannot be resumed|Another scan|Engine review|Engine drafts|Catalog writes|Shopify |Only approved|Only applied|Original Shopify|Creating a new field|Review expired|Write outcome|Proposal target|A changed value|Confirm that|Enter a positive|Electrical phase|Source changed|Choose the|This proposal changed|Resolve the source|Product is not|Variant is not|App is not|Review run not|Proposal not)/.test(
         message,
       );
     return {
@@ -298,8 +321,8 @@ export default function CatalogReview() {
             Queue engine-format draft scan
           </button>
           <p>
-            The queued scan samples up to 10 products and includes amperage and
-            wattage for individual review.
+            The queued scan checks up to {CATALOG_BATCH_LIMIT} products in
+            batches and includes amperage and wattage for individual review.
           </p>
         </Form>
         <p>
@@ -313,8 +336,24 @@ export default function CatalogReview() {
         )}
         {job && (
           <p role="status">
-            Latest queued scan: {job.status}. {job.error}
+            Latest queued scan: {job.status}. {job.productsScanned} products
+            checked. {job.error}
           </p>
+        )}
+        {scanRunning && (
+          <progress
+            aria-label="Products checked toward the scan limit"
+            max={CATALOG_BATCH_LIMIT}
+            value={job?.productsScanned ?? 0}
+          />
+        )}
+        {job?.status === "error" && job.productsScanned > 0 && (
+          <Form method="post">
+            <input type="hidden" name="runId" value={job.id} />
+            <button name="intent" value="resume_engine" disabled={busy}>
+              Resume saved scan
+            </button>
+          </Form>
         )}
         {result?.message && <p role="status">{result.message}</p>}
         {result?.error && <p role="alert">{result.error}</p>}
