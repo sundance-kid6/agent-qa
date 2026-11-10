@@ -20,4 +20,5 @@ export const engineReviewFields = {
 } as const;
 export type EngineReviewField = keyof typeof engineReviewFields;
 
+export const CATALOG_BATCH_LIMIT = 50;
 export const CATALOG_REVIEW_TRIGGER = "catalog_review";

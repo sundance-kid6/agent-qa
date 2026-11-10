@@ -28,6 +28,13 @@ export async function prepareReview(
     undefined,
     format === "engine",
   );
+  return prepareReviewFromSources(shop, source, format);
+}
+export function prepareReviewFromSources(
+  shop: string,
+  source: { products: SourceProduct[]; budget: unknown; moreProducts: boolean },
+  format: "legacy" | "engine",
+) {
   const result =
     format === "engine"
       ? buildSuggestionsForFields(
