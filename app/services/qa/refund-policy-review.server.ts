@@ -51,7 +51,7 @@ export async function readRefundPolicy(admin: PolicyReader, shop: string) {
 export async function saveRefundPolicyDecision(
   shop: string,
   revision: string,
-  sourceHash: string,
+  source: Awaited<ReturnType<typeof readRefundPolicy>>,
   decision: { intent: "save"; proposedText: string } | { intent: "approve" },
 ) {
   await db.$transaction(async (tx) => {
@@ -73,22 +73,27 @@ export async function saveRefundPolicyDecision(
 
     const nextRevision = randomUUID();
     if (decision.intent === "approve") {
-      if (!draft || draft.sourceHash !== sourceHash)
+      if (!draft || draft.sourceHash !== source.hash)
         throw new Error(
           "The Shopify policy changed. Review the current policy and save a new draft first.",
         );
       await tx.refundPolicyDraft.update({
         where: { shop },
-        data: { revision: nextRevision, approvedAt: new Date() },
+        data: {
+          revision: nextRevision,
+          approvedAt: new Date(),
+          originalBody: source.body,
+        },
       });
       return;
     }
 
     const data = {
       revision: nextRevision,
-      sourceHash,
+      sourceHash: source.hash,
       proposedText: decision.proposedText,
       approvedAt: null,
+      originalBody: null,
     };
     await tx.refundPolicyDraft.upsert({
       where: { shop },

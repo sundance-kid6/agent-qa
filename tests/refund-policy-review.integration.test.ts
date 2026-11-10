@@ -61,7 +61,7 @@ test("refund policy review is shop-scoped, checks the saved revision and clears 
   const source = await readRefundPolicy(reader, shop);
   assert.match(source.body, /14 days/);
   await db.qASettings.create({ data: { shop } });
-  await saveRefundPolicyDecision(shop, "", source.hash, {
+  await saveRefundPolicyDecision(shop, "", source, {
     intent: "save",
     proposedText: "Return in 30 days.",
   });
@@ -70,24 +70,25 @@ test("refund policy review is shop-scoped, checks the saved revision and clears 
   });
   await assert.rejects(
     () =>
-      saveRefundPolicyDecision(shop, "", source.hash, { intent: "approve" }),
+      saveRefundPolicyDecision(shop, "", source, { intent: "approve" }),
     /draft changed/,
   );
   await assert.rejects(
     () =>
-      saveRefundPolicyDecision(shop, draft.revision, "changed", {
+      saveRefundPolicyDecision(shop, draft.revision, { ...source, hash: "changed" }, {
         intent: "approve",
       }),
     /policy changed/,
   );
-  await saveRefundPolicyDecision(shop, draft.revision, source.hash, {
+  await saveRefundPolicyDecision(shop, draft.revision, source, {
     intent: "approve",
   });
   const approved = await db.refundPolicyDraft.findUniqueOrThrow({
     where: { shop },
   });
   assert.ok(approved.approvedAt);
-  await saveRefundPolicyDecision(shop, approved.revision, source.hash, {
+  assert.equal(approved.originalBody, source.body);
+  await saveRefundPolicyDecision(shop, approved.revision, source, {
     intent: "save",
     proposedText: "Return in 21 days.",
   });
@@ -95,11 +96,12 @@ test("refund policy review is shop-scoped, checks the saved revision and clears 
     where: { shop },
   });
   assert.equal(edited.approvedAt, null);
+  assert.equal(edited.originalBody, null);
   await disableShop(shop);
   assert.equal(await db.refundPolicyDraft.count({ where: { shop } }), 0);
   await assert.rejects(
     () =>
-      saveRefundPolicyDecision(shop, "", source.hash, {
+      saveRefundPolicyDecision(shop, "", source, {
         intent: "save",
         proposedText: "Return in 21 days.",
       }),

@@ -20,7 +20,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     where: { shop: session.shop },
   });
   const source = await readRefundPolicy(admin, session.shop).catch(() => null);
-  return { draft, source };
+  const policiesUrl = `https://${session.shop}/admin/settings/policies`;
+  return { draft, source, policiesUrl };
 }
 
 const decisionInput = z.discriminatedUnion("intent", [
@@ -50,7 +51,7 @@ export async function action({ request }: ActionFunctionArgs) {
     await saveRefundPolicyDecision(
       session.shop,
       revision,
-      source.hash,
+      source,
       decision.data,
     );
     return {
@@ -73,7 +74,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function RefundPolicyReview() {
-  const { draft, source } = useLoaderData<typeof loader>();
+  const { draft, source, policiesUrl } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const stale = Boolean(draft && source && draft.sourceHash !== source.hash);
@@ -106,6 +107,57 @@ export default function RefundPolicyReview() {
           </p>
         )}
         {draft?.approvedAt && !stale && <p>Approved for review.</p>}
+        {draft?.approvedAt && draft.originalBody != null && (
+          <s-section heading="Apply or restore in Shopify">
+            <p>
+              <a href={policiesUrl} target="_blank" rel="noreferrer">
+                Open Shopify policy settings
+              </a>
+            </p>
+            {source && !stale ? (
+              <p>
+                Open Written policies, then Return and refund policy. Compare
+                the editor with the saved original before pasting and saving.
+                Stop if the policy changed.
+              </p>
+            ) : (
+              <p>
+                The original policy no longer matches Shopify or could not be
+                checked. Use the approved text below only as a reference.
+              </p>
+            )}
+            <label htmlFor="approved-refund-text">Approved policy text</label>
+            <textarea
+              id="approved-refund-text"
+              rows={6}
+              readOnly
+              value={draft.proposedText}
+            />
+            <p>
+              Keep a copy of the original before publishing or replacing this
+              draft. To restore it in Shopify, first confirm the current policy
+              still matches what you published. If someone has edited it since,
+              reconcile their changes before saving.
+            </p>
+            {draft.originalBody ? (
+              <>
+                <label htmlFor="original-refund-html">Original policy HTML</label>
+                <textarea
+                  id="original-refund-html"
+                  rows={6}
+                  readOnly
+                  value={draft.originalBody}
+                />
+                <p>Use the Shopify editor's HTML view to restore formatting.</p>
+              </>
+            ) : (
+              <p>The original policy was empty. Restore it by clearing the editor.</p>
+            )}
+          </s-section>
+        )}
+        {draft?.approvedAt && draft.originalBody == null && (
+          <p>Save and approve this draft again to capture the original policy.</p>
+        )}
         {source && (
           <>
             <Form method="post" key={draft?.revision ?? "new"}>
