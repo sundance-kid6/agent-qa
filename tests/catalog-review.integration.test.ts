@@ -334,7 +334,7 @@ test("engine generation saves source-backed drafts and missing facts from one sc
     ) => {
       assert.match(query, /^query/);
       reads++;
-      if (query.includes("ReviewFirstProducts")) {
+      if (query.includes("ReviewBatch")) {
         assert.equal(options?.variables.first, 10);
         assert.match(query, /amperage:metafield/);
         assert.match(query, /wattage:metafield/);
@@ -376,7 +376,9 @@ test("engine generation saves source-backed drafts and missing facts from one sc
           }
         : query.includes("ReviewProducts(")
           ? { nodes: [product] }
-          : { products: { nodes: [product], pageInfo: { hasNextPage: true } } };
+          : {
+              products: { nodes: [product], pageInfo: { hasNextPage: false } },
+            };
       return {
         ok: true,
         json: async () => ({
@@ -407,7 +409,7 @@ test("engine generation saves source-backed drafts and missing facts from one sc
   const run = await loadReview(shop, summary.reviewId);
   assert.ok(run);
   assert.equal(reads, 1);
-  assert.equal(run.moreProducts, true);
+  assert.equal(run.moreProducts, false);
   assert.equal(JSON.parse(run.unresolvedJson).length, 2);
   assert.equal(run.proposals.length, 3);
   const drafts = new Map(
@@ -472,4 +474,124 @@ test("catalog queue failures release the active slot without saving a partial re
   assert.equal(await db.catalogReviewRun.count({ where: { shop } }), before);
   const settings = await db.qASettings.findUniqueOrThrow({ where: { shop } });
   assert.equal(settings.activeRunId, null);
+});
+
+test("catalog scan resumes after a failed page without reading the saved page again", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { executeRun } = await import("../app/services/qa/runner.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER);
+  const cursors: unknown[] = [];
+  let fail = true;
+  const adminFor = async () => ({
+    graphql: async (
+      query: string,
+      options?: { variables: Record<string, unknown> },
+    ) => {
+      assert.match(query, /ReviewBatch/);
+      const after = options?.variables.after;
+      cursors.push(after);
+      if (after === "first-page" && fail) throw new Error("interrupted");
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            shop: { myshopifyDomain: shop },
+            products: {
+              nodes: [
+                {
+                  ...node(),
+                  id: after ? "p2" : "p1",
+                  amperage: null,
+                  wattage: null,
+                  variants: { nodes: [], pageInfo: { hasNextPage: false } },
+                },
+              ],
+              pageInfo: {
+                hasNextPage: !after,
+                endCursor: after ? "last-page" : "first-page",
+              },
+            },
+          },
+        }),
+      };
+    },
+  });
+  await executeRun(job.id, { adminFor });
+  const failed = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(failed.status, "error");
+  assert.equal(JSON.parse(failed.summaryJson!).productsScanned, 1);
+  assert.equal(JSON.parse(failed.discoveryJson!).after, "first-page");
+  await assert.rejects(
+    () => queueRun("other.myshopify.com", CATALOG_REVIEW_TRIGGER, job.id),
+    /cannot be resumed/,
+  );
+  fail = false;
+  assert.equal(
+    (await queueRun(shop, CATALOG_REVIEW_TRIGGER, job.id)).id,
+    job.id,
+  );
+  await executeRun(job.id, { adminFor });
+  const complete = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(complete.status, "complete");
+  assert.equal(complete.discoveryJson, null);
+  const review = await loadReview(
+    shop,
+    JSON.parse(complete.summaryJson!).reviewId,
+  );
+  assert.deepEqual(
+    JSON.parse(review!.sourcesJson).map(
+      (product: { id: string }) => product.id,
+    ),
+    ["p1", "p2"],
+  );
+  assert.deepEqual(cursors, [null, "first-page", "first-page"]);
+});
+
+test("catalog scan stops at 50 even when Shopify returns a short intermediate page", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { executeRun } = await import("../app/services/qa/runner.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER);
+  const sizes: number[] = [];
+  await executeRun(job.id, {
+    adminFor: async () => ({
+      graphql: async (query, options) => {
+        assert.match(query, /ReviewBatch/);
+        const after = Number(options?.variables.after ?? 0);
+        const first = Number(options?.variables.first);
+        sizes.push(first);
+        const count = after === 0 ? first - 1 : first;
+        const end = after + count;
+        return {
+          ok: true,
+          json: async () => ({
+            data: {
+              shop: { myshopifyDomain: shop },
+              products: {
+                nodes: Array.from({ length: count }, (_, index) => ({
+                  ...node(),
+                  id: `gid://shopify/Product/${after + index + 1}`,
+                  amperage: null,
+                  wattage: null,
+                  variants: { nodes: [], pageInfo: { hasNextPage: false } },
+                })),
+                pageInfo: { hasNextPage: end < 51, endCursor: String(end) },
+              },
+            },
+          }),
+        };
+      },
+    }),
+  });
+  const complete = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(complete.status, "complete");
+  const summary = JSON.parse(complete.summaryJson!);
+  const review = await loadReview(shop, summary.reviewId);
+  assert.equal(summary.productsScanned, 50);
+  assert.equal(JSON.parse(review!.sourcesJson).length, 50);
+  assert.equal(review!.moreProducts, true);
+  assert.deepEqual(sizes, [10, 10, 10, 10, 10, 1]);
 });
