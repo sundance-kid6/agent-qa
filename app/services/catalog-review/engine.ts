@@ -135,7 +135,7 @@ function extract(
       /(?:not|no|without|unsupported|incompatible|except)\b[^.!?;]*$/i.test(
         prefix,
       ) ||
-      /[/–—-]\s*$/.test(prefix)
+      /[/–—-]\s*$|\d\s+(?:or|to|through|and)\s*$/i.test(prefix)
     )
       return null;
     try {
