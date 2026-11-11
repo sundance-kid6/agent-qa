@@ -114,6 +114,7 @@ export default function QADashboard() {
             Catalog data check: first 50 products
           </Link>
         </p>
+        <p><Link to="/app/refund-policy-review">Review a refund policy draft</Link></p>
         <nav className="qa-tabs" aria-label="Agent QA views">
           {["dashboard", "products", "history", "settings", "plans"].map(
             (t) => (

@@ -68,6 +68,7 @@ model QASettings {
   language        String    @default("en")
   alertsEnabled   Boolean   @default(true)
   updatedAt       DateTime  @updatedAt
+  refundPolicyDraft RefundPolicyDraft?
 }
 
 model QARun {
@@ -164,4 +165,16 @@ model CatalogReviewEvent {
   createdAt  DateTime        @default(now())
 
   @@index([proposalId, createdAt])
+}
+
+
+model RefundPolicyDraft {
+  shop          String     @id
+  settings      QASettings @relation(fields: [shop], references: [shop], onDelete: Cascade)
+  revision      String     @default(uuid())
+  sourceHash    String
+  proposedText  String
+  originalBody  String?
+  approvedAt    DateTime?
+  updatedAt     DateTime   @updatedAt
 }
