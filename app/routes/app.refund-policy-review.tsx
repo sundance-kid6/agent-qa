@@ -20,7 +20,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     where: { shop: session.shop },
   });
   const source = await readRefundPolicy(admin, session.shop).catch(() => null);
-  const policiesUrl = `https://${session.shop}/admin/settings/policies`;
+  const policiesUrl = `https://${session.shop}/admin/settings/legal`;
   return { draft, source, policiesUrl };
 }
 
@@ -137,7 +137,8 @@ export default function RefundPolicyReview() {
               Keep a copy of the original before publishing or replacing this
               draft. To restore it in Shopify, first confirm the current policy
               still matches what you published. If someone has edited it since,
-              reconcile their changes before saving.
+              reconcile their changes before saving. If the original policy was
+              automated, restore the automation setting in Shopify.
             </p>
             {draft.originalBody ? (
               <>
