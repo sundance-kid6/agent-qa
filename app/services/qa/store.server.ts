@@ -11,7 +11,11 @@ export async function settingsFor(shop: string) {
     update: {},
   });
 }
-export async function queueRun(shop: string, trigger = "manual") {
+export async function queueRun(
+  shop: string,
+  trigger = "manual",
+  resumeId?: string,
+) {
   await settingsFor(shop);
   await recoverInterrupted(new Date(), shop);
   return db.$transaction(async (tx) => {
@@ -29,17 +33,36 @@ export async function queueRun(shop: string, trigger = "manual") {
         ) {
           throw new Error("Another scan is in progress for this store.");
         }
+        if (resumeId && run.id !== resumeId)
+          throw new Error("Another scan is in progress for this store.");
         return run;
       }
     }
-    const id = randomUUID();
+    if (resumeId && trigger !== CATALOG_REVIEW_TRIGGER)
+      throw new Error("Catalog scan cannot be resumed.");
+    const id = resumeId ?? randomUUID();
+    if (resumeId) {
+      const resumed = await tx.qARun.updateMany({
+        where: {
+          id,
+          shop,
+          trigger,
+          status: "error",
+          discoveryJson: { not: null },
+        },
+        data: { status: "queued", error: null, finishedAt: null },
+      });
+      if (!resumed.count) throw new Error("Catalog scan cannot be resumed.");
+    }
     const slot = await tx.qASettings.updateMany({
       where: { shop, activeRunId: current.activeRunId },
       data: { activeRunId: id },
     });
     if (!slot.count)
       throw new Error("Another run was queued. Refresh the dashboard.");
-    return tx.qARun.create({ data: { id, shop, trigger } });
+    return resumeId
+      ? tx.qARun.findUniqueOrThrow({ where: { id } })
+      : tx.qARun.create({ data: { id, shop, trigger } });
   });
 }
 export async function recoverInterrupted(now = new Date(), shop?: string) {
@@ -57,7 +80,9 @@ export async function recoverInterrupted(now = new Date(), shop?: string) {
         data: {
           status: "error",
           error:
-            "Worker interrupted. Previously sent questions were not automatically repeated.",
+            run.trigger === CATALOG_REVIEW_TRIGGER
+              ? "Catalog worker interrupted. Resume from the last saved batch, or start a new scan."
+              : "Worker interrupted. Previously sent questions were not automatically repeated.",
           finishedAt: now,
           leaseToken: null,
           leaseUntil: null,
@@ -134,6 +159,7 @@ export async function disableShop(shop: string, erase = false) {
         activeRunId: null,
       },
     });
+    await tx.refundPolicyDraft.deleteMany({ where: { shop } });
     await tx.catalogReviewRun.deleteMany({ where: { shop } });
     await tx.qARun.deleteMany({ where: { shop } });
     await tx.qAAlert.deleteMany({ where: { shop } });
