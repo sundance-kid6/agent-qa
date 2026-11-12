@@ -53,6 +53,17 @@ test("conflicting voltage and ranges are not inferred", () => {
     );
   }
 });
+test("alternatives and ranges with a shared unit stay unresolved", () => {
+  for (const description of [
+    "1 or 3 phase.",
+    "30,000 or 40,000 BTU/hr.",
+    "30,000 to 40,000 BTU/hr.",
+    "Between 30,000 and 40,000 BTU/hr.",
+  ]) {
+    const result = buildSuggestions([{ ...source, description }]);
+    assert.equal(result.proposals.length, 0, description);
+  }
+});
 test("variant descriptions never become shared product facts", () => {
   const variants = [
     {
