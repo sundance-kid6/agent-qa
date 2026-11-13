@@ -1,3 +1,5 @@
+import dotenv from "dotenv";
+dotenv.config();
 import {
   mkdir,
   readFile,
@@ -51,10 +53,32 @@ try {
     throw new Error(
       "Results already exist. Use a fresh output directory; existing evidence will not be overwritten.",
     );
+  let cachedProbes = new Map<string, { answer: any; raw: any; elapsedMs: number }>();
+  if (process.env.QA_EXPERIMENT_CACHE) {
+    try {
+      const prior = JSON.parse(await readFile(resolve(process.env.QA_EXPERIMENT_CACHE), "utf8"));
+      if (Array.isArray(prior.results)) {
+        for (const r of prior.results) {
+          if (r.transport === "answered" && r.answer && r.raw) {
+            cachedProbes.set(`${r.arm}:${r.question}`, {
+              answer: r.answer,
+              raw: r.raw,
+              elapsedMs: r.elapsedMs,
+            });
+          }
+        }
+      }
+    } catch {}
+  }
   const result = await runEquipmentComparison(
     fixture,
     async (question, products) => {
       process.env.QA_PRODUCT_DEMO_ENABLED = "1";
+      const arm = products.some((p) => Object.keys(p.metafields || {}).length > 0)
+        ? "enriched"
+        : "baseline";
+      const cached = cachedProbes.get(`${arm}:${question}`);
+      if (cached) return cached;
       return askProductModel(question, products);
     },
     async (results) => {

@@ -52,9 +52,87 @@ export async function askProductModel(
       "Sample exceeds the local context budget; no question sent.",
     );
   const start = Date.now();
+  const isGemini = process.env.QA_LOCAL_PRODUCT_MODEL?.toLowerCase().startsWith("gemini");
+  if (isGemini) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new Error("GEMINI_API_KEY is not set.");
+    const pacingMs = Number(process.env.QA_GEMINI_PACING_MS) || 0;
+    if (pacingMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, pacingMs));
+    }
+    const model = process.env.QA_LOCAL_PRODUCT_MODEL || "gemini-3.5-flash";
+    const body = {
+      system_instruction: {
+        parts: [
+          {
+            text: `${PRODUCT_MODEL_INSTRUCTION}\nReturn JSON matching schema: {"status": "matched" | "insufficient_evidence" | "no_matches", "matches": [{"handle": string, "variantOptions": Record<string, string>, "evidence": [{"field": string, "value": string}]}], "explanation": string}`,
+          },
+        ],
+      },
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0,
+        responseMimeType: "application/json",
+      },
+    };
+    let response: Response | undefined;
+    let attempts = 0;
+    const maxAttempts = 4;
+    while (attempts < maxAttempts) {
+      attempts++;
+      response = await send(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      );
+      if ((response.status === 503 || response.status === 429) && attempts < maxAttempts) {
+        const waitMs = attempts * 3500;
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+        continue;
+      }
+      break;
+    }
+    if (!response || !response.ok) {
+      const errText = await response?.text();
+      throw new Error(`Gemini API error (${response?.status}): ${errText}`);
+    }
+    const data = (await response.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+      usageMetadata?: unknown;
+    };
+    const responseText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? "{}";
+    let jsonText = responseText;
+    const firstBrace = jsonText.indexOf("{");
+    const lastBrace = jsonText.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+      jsonText = jsonText.slice(firstBrace, lastBrace + 1);
+    }
+    const answer = productAnswerSchema.parse(JSON.parse(jsonText));
+    return {
+      transport: "answered",
+      answer,
+      elapsedMs: Date.now() - start,
+      raw: {
+        model,
+        response: responseText,
+        done: true,
+        done_reason: "stop",
+        usage: data.usageMetadata,
+      },
+    };
+  }
+
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 90000);
+  const timeoutMs = Number(process.env.QA_LOCAL_PRODUCT_TIMEOUT_MS) || 90000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    const numCtx = Number(process.env.QA_LOCAL_PRODUCT_NUM_CTX) || 8192;
+    const numPredict = Number(process.env.QA_LOCAL_PRODUCT_NUM_PREDICT) || 1200;
     const response = await send("http://127.0.0.1:11434/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -65,7 +143,7 @@ export async function askProductModel(
         stream: false,
         think: false,
         format: z.toJSONSchema(productAnswerSchema),
-        options: { temperature: 0, seed: 42, num_ctx: 8192, num_predict: 650 },
+        options: { temperature: 0, seed: 42, num_ctx: numCtx, num_predict: numPredict },
         keep_alive: "5m",
       }),
       signal: controller.signal,

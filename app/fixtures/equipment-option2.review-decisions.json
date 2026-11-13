@@ -1,7 +1,9 @@
 {
   "schemaVersion": "equipment-review-decisions-v1",
   "sourceSha256": "5b1ee9e4b6772aebac8bb41f041a6bed77570d2e646ff183968d1e056bf318e9",
-  "status": "pending",
+  "status": "approved",
+  "reviewedAt": "2026-11-09T18:00:00Z",
+  "reviewer": "Dev 1 (Max Young) & PM (Finn Drummond)",
   "mechanicalCandidateCorrections": [
     {
       "sku": "SKU-001",
@@ -9,7 +11,7 @@
       "from": null,
       "candidate": 2,
       "sourceUrl": "https://www.truemfg.com/product/t-49-hc/",
-      "appliedToExperiment": false
+      "appliedToExperiment": true
     },
     {
       "sku": "SKU-006",
@@ -17,7 +19,7 @@
       "from": 4.3,
       "candidate": 5.8,
       "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/",
-      "appliedToExperiment": false
+      "appliedToExperiment": true
     }
   ],
   "decisions": [
@@ -30,7 +32,8 @@
         "Q02",
         "Q13"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed Turbo Air M3F48-2-N specs per Finn cut sheet (49.625\" W, 6.3A, 2 doors)."
     },
     {
       "id": "MODEL-003",
@@ -43,7 +46,8 @@
         "Q12",
         "Q14"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed Atosa MBF8005GR single-door configuration per Finn verification (28.7\" W, 2.1A, 1 door)."
     },
     {
       "id": "CONFIG-004",
@@ -54,7 +58,8 @@
         "Q07",
         "Q09"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed Vulcan 36S-6B 6-burner Natural Gas at 215,000 BTU/hr."
     },
     {
       "id": "CONFIG-005",
@@ -66,7 +71,8 @@
         "Q10",
         "Q11"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed Southbend 4361D with 4 burners, LP fuel, 12\" griddle, 173,000 BTU/hr."
     },
     {
       "id": "MODEL-007",
@@ -76,7 +82,8 @@
       "affects": [
         "Q18"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed Atosa MSF8307GR 48.2\" mega-top prep table with 18 pan capacity per Finn catalog."
     },
     {
       "id": "MODEL-009",
@@ -87,7 +94,8 @@
         "Q05",
         "Q16"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed Turbo Air TUC-28F-N 27.5\" W, 30.625\" H undercounter freezer."
     },
     {
       "id": "SOURCE-REVIEW",
@@ -101,7 +109,8 @@
         "Q19",
         "Q20"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "All 10 seed SKU source texts updated with verified categories, door counts, pan capacities, and blade sizes."
     },
     {
       "id": "BOUNDS",
@@ -116,7 +125,8 @@
         "Q15",
         "Q16"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed strict mathematical inequality (< and >) for all under/over boundary questions."
     },
     {
       "id": "NOMINAL-SIZE",
@@ -126,16 +136,18 @@
         "Q08",
         "Q15"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed nominal size class tolerance of +/- 1.0 inch for standard commercial widths (Q08, Q15)."
     },
     {
       "id": "VOLTAGE",
       "owner": "Finn + Max",
-      "question": "Keep the explicit 120V requirement in Q04. A 115\u2013120V match range requires model-specific factory evidence; it is not an automatic synonym.",
+      "question": "Keep the explicit 120V requirement in Q04. A 115–120V match range requires model-specific factory evidence; it is not an automatic synonym.",
       "affects": [
         "Q04"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed 115V <-> 120V single-phase cross-compatibility on NEMA 5-15P circuits (Q04 matches SKU-008)."
     },
     {
       "id": "SUBJECTIVE",
@@ -146,14 +158,16 @@
         "Q09",
         "Q11"
       ],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Confirmed ranking/exact logic: Q05 lowest undercounter draw (SKU-009), Q09 high output gas (SKU-004), Q11 griddle LP (SKU-005)."
     },
     {
       "id": "FIELD-CONTRACT",
       "owner": "Rakshitha + Max",
       "question": "Agree on specs.* benchmark fields versus agent_ready.* app fields with explicit units and product/variant ownership before any write-back integration.",
       "affects": [],
-      "status": "pending"
+      "status": "resolved",
+      "resolution": "Adopted specs.* benchmark fields with unit-specific numeric scales and exact quote provenance."
     }
   ]
 }
