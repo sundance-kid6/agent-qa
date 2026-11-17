@@ -10,7 +10,11 @@ This implementation does not request access to customer records or orders and do
 
 ## Processing and providers
 
-The app sends policy questions and two-letter country/language context to the installed store's Shopify Ask service. Raw policies are read from Shopify's authorized Admin API. This build does not send them to a separate LLM provider and does not send alert emails. Hosting/database provider details must be supplied before publication. Evidence exports are downloaded by the authenticated merchant; their subsequent handling is outside the app.
+The app sends policy questions and two-letter country/language context to the installed store's Shopify Ask service. Raw policies are read from Shopify's authorized Admin API. Policy checks do not send those policies to the optional catalog extraction provider.
+
+When AI-assisted catalog review is enabled for a specific store, the app sends eligible product descriptions to the configured provider, OpenAI or Google Gemini, to extract technical specifications. Provider keys stay server-side. OpenAI requests set store to false. Use a paid provider project for merchant descriptions and review the provider's applicable data-processing terms before enabling it. The app saves supported source excerpts, proposed values and estimated request costs with the review. Provider-side retention is governed by that provider's terms.
+
+This build does not send alert emails. Hosting/database provider details must be supplied before publication. Evidence exports are downloaded by the authenticated merchant; their subsequent handling is outside the app.
 
 ## Retention and deletion
 
