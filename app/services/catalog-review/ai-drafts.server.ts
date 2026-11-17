@@ -4,6 +4,7 @@ import {
   type ExtractionProvider,
 } from "../../../engine/ai/adapter";
 import { runAiFixPipeline } from "../../../engine/ai/pipeline";
+import { OpenAiExtractionProvider } from "../../../engine/ai/openai";
 import type { EngineProduct } from "../../../engine/data/product";
 import {
   CATALOG_AI_PRODUCT_LIMIT,
@@ -19,15 +20,22 @@ import {
 const fields = Object.keys(engineReviewFields) as EngineReviewField[];
 
 export function catalogAiEnabled(shop: string) {
-  return process.env.CATALOG_AI_SHOP === shop && Boolean(process.env.GEMINI_API_KEY?.trim());
+  if (process.env.CATALOG_AI_SHOP !== shop) return false;
+  if (process.env.CATALOG_AI_PROVIDER === "openai")
+    return Boolean(process.env.OPENAI_API_KEY?.trim());
+  if (process.env.CATALOG_AI_PROVIDER && process.env.CATALOG_AI_PROVIDER !== "gemini")
+    return false;
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
 }
 
-export function catalogAiProvider(shop: string) {
-  if (catalogAiEnabled(shop))
-    return new GeminiFlashProvider({
+export function catalogAiProvider(shop: string): ExtractionProvider | undefined {
+  if (!catalogAiEnabled(shop)) return;
+  if (process.env.CATALOG_AI_PROVIDER === "openai")
+    return new OpenAiExtractionProvider();
+  return new GeminiFlashProvider({
       modelName: GEMINI_31_FLASH_LITE,
       evidenceFields: fields.map((field) => engineReviewFields[field].key),
-    });
+  });
 }
 
 export async function verifyAiDrafts(
@@ -48,6 +56,7 @@ export async function verifyAiDrafts(
       break;
     if (
       !source.description || source.description.length > 12_000 ||
+      (provider.name === "OpenAI" && source.description.length > 2_000) ||
       source.moreVariants || source.variants.length !== 1
     )
       continue;

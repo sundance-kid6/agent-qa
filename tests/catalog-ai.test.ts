@@ -8,6 +8,7 @@ import {
 } from "../engine/ai/adapter";
 import { catalogAiEnabled, verifyAiDrafts } from "../app/services/catalog-review/ai-drafts.server";
 import type { SourceProduct } from "../app/services/catalog-review/engine";
+import { OpenAiExtractionProvider, OPENAI_EXTRACTION_MODEL } from "../engine/ai/openai";
 
 const product: SourceProduct = {
   id: "gid://shopify/Product/1",
@@ -146,4 +147,49 @@ test("Gemini request uses a bounded extraction prompt and prices both output and
   assert.equal(called, true);
   assert.equal(result.quotesByTarget.size, 1);
   assert.equal(result.estimatedCostUsd, 0.000475);
+});
+
+test("OpenAI extraction reaches the same verified review path with usage and strict output", async () => {
+  const send: typeof fetch = async (url, options) => {
+    assert.equal(url, "https://api.openai.com/v1/responses");
+    const body = JSON.parse(String(options?.body));
+    assert.equal(body.model, OPENAI_EXTRACTION_MODEL);
+    assert.equal(body.store, false);
+    assert.equal(body.max_output_tokens, 800);
+    assert.equal(body.reasoning.effort, "none");
+    assert.equal(body.text.format.strict, true);
+    assert.deepEqual(Object.keys(JSON.parse(body.input)), ["description"]);
+    return Response.json({
+      status: "completed",
+      usage: { input_tokens: 500, output_tokens: 100 },
+      output: [{
+        type: "message",
+        content: [{
+          type: "output_text",
+          text: JSON.stringify({
+            voltage: { value: "115", quote: "115 V", confidence: 1 },
+            electrical_phase: null, btu_per_hour: null, amperage: null, wattage: null,
+          }),
+        }],
+      }],
+    });
+  };
+  const openai = new OpenAiExtractionProvider("test-key", send);
+  const result = await verifyAiDrafts([product], openai, ownsRun);
+  assert.equal(result.completed, 1);
+  assert.equal(result.quotesByTarget.get(product.id + "/voltage"), "115 V");
+  assert.equal(result.estimatedCostUsd, 0.0022);
+});
+
+test("OpenAI errors and incomplete responses stop extraction without importing output", async () => {
+  for (const response of [
+    new Response("do not log this body", { status: 401 }),
+    Response.json({ status: "incomplete", output: [] }),
+    Response.json({ status: "completed", output: [] }),
+  ]) {
+    const send: typeof fetch = async () => response;
+    const result = await verifyAiDrafts([product], new OpenAiExtractionProvider("test", send), ownsRun);
+    assert.equal(result.failed, true);
+    assert.equal(result.quotesByTarget.size, 0);
+  }
 });

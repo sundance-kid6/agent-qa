@@ -60,7 +60,7 @@ export function prepareReviewFromSources(
       ...suggestion,
       field: suggestion.key,
       reason: aiQuote
-        ? "Gemini proposed this value and the catalog check independently verified it. Confirm the evidence before approving."
+        ? "AI proposed this value and the catalog check independently verified it. Confirm the evidence before approving."
         : suggestion.reason,
       evidence: {
         ...suggestion.evidence,

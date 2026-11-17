@@ -653,11 +653,11 @@ test("queued Gemini review saves only independently supported model evidence and
   assert.equal(voltage.status, "engine_draft");
   const draft = JSON.parse(voltage.proposalJson);
   assert.equal(draft.evidence.quote, "Electrical: 208V");
-  assert.match(draft.reason, /Gemini proposed/);
+  assert.match(draft.reason, /AI proposed/);
   const phase = review.proposals.map((row) => JSON.parse(row.proposalJson))
     .find((proposal) => proposal.target.key === "electrical_phase");
   assert.equal(phase.proposedValue, "3");
-  assert.doesNotMatch(phase.reason, /Gemini proposed/);
+  assert.doesNotMatch(phase.reason, /AI proposed/);
   await assert.rejects(
     () => reviewEngineDraft(shop, voltage.id, voltage.revision, "approve", reader),
     /Confirm/,

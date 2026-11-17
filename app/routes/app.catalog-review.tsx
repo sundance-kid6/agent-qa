@@ -336,7 +336,7 @@ export default function CatalogReview() {
             The queued scan checks up to {CATALOG_BATCH_LIMIT} products in
             batches and includes amperage and wattage for individual review.
             {aiEnabled &&
-              ` Gemini checks descriptions for up to ${CATALOG_AI_PRODUCT_LIMIT} eligible products. Drafts require independent source checks and individual approval.`}
+              ` AI checks descriptions for up to ${CATALOG_AI_PRODUCT_LIMIT} eligible products. Drafts require independent source checks and individual approval.`}
           </p>
         </Form>
         <p>
@@ -356,11 +356,11 @@ export default function CatalogReview() {
         )}
         {job?.ai && (
           <p role="status">
-            Gemini completed {job.ai.completed} of {job.ai.attempted} product requests.
+            AI completed {job.ai.completed} of {job.ai.attempted} product requests.
             {" "}{job.ai.supportedDrafts} drafts independently verified.
             {" "}Estimated cost of completed requests: ${job.ai.estimatedCostUsd.toFixed(6)}.
-            {job.ai.failed && " Gemini stopped after a request failed. Catalog checks are still available."}
-            {job.ai.overBudget && " Gemini stopped after a product exceeded the cost target."}
+            {job.ai.failed && " AI stopped after a request failed. Catalog checks are still available."}
+            {job.ai.overBudget && " AI stopped after a product exceeded the cost target."}
           </p>
         )}
         {scanRunning && (
