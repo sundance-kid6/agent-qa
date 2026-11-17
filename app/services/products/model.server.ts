@@ -114,7 +114,6 @@ export async function askProductModel(
     }
     const answer = productAnswerSchema.parse(JSON.parse(jsonText));
     return {
-      transport: "answered",
       answer,
       elapsedMs: Date.now() - start,
       raw: {

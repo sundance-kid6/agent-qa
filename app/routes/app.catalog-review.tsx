@@ -7,6 +7,7 @@ import {
   ProposalScores,
 } from "../components/catalog-proposal-card";
 import { reviewEngineDraft } from "../services/catalog-review/engine-review.server";
+import { catalogAiEnabled } from "../services/catalog-review/ai-drafts.server";
 import { rankedProposalRows } from "../services/catalog-review/proposal-contract";
 import type {
   ActionFunctionArgs,
@@ -33,6 +34,7 @@ import {
 } from "../services/catalog-review/store.server";
 import {
   CATALOG_BATCH_LIMIT,
+  CATALOG_AI_PRODUCT_LIMIT,
   CATALOG_REVIEW_TRIGGER,
   engineReviewFields,
   type EngineReviewField,
@@ -50,6 +52,14 @@ import {
 } from "../services/catalog-review/write.server";
 const progressSchema = z.object({
   productsScanned: z.number().int().nonnegative(),
+  ai: z.object({
+    attempted: z.number().int().nonnegative(),
+    completed: z.number().int().nonnegative(),
+    supportedDrafts: z.number().int().nonnegative(),
+    estimatedCostUsd: z.number().nonnegative(),
+    failed: z.boolean(),
+    overBudget: z.boolean(),
+  }).optional(),
 });
 const fieldSchema = z.enum(["voltage", "phase", "btu"]);
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -62,26 +72,28 @@ export async function loader({ request }: LoaderFunctionArgs) {
       select: { id: true, status: true, error: true, summaryJson: true },
     });
     if (job?.status === "queued") kickWorker();
+    const progress = progressSchema.safeParse(JSON.parse(job?.summaryJson ?? "null")).data;
     return {
       job: job
         ? {
             id: job.id,
             status: job.status,
             error: job.error,
-            productsScanned:
-              progressSchema.safeParse(JSON.parse(job.summaryJson ?? "null"))
-                .data?.productsScanned ?? 0,
+            productsScanned: progress?.productsScanned ?? 0,
+            ai: progress?.ai,
           }
         : null,
       run: await loadReview(session.shop),
       loadError: null,
       writesEnabled: catalogWritesEnabled(session.shop),
+      aiEnabled: catalogAiEnabled(session.shop),
     };
   } catch {
     return {
       job: null,
       run: null,
       writesEnabled: false,
+      aiEnabled: false,
       loadError:
         "Saved reviews could not be loaded. Please refresh or check the development database migration.",
     };
@@ -250,7 +262,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 const label = (field: EngineReviewField) => engineReviewFields[field].label;
 export default function CatalogReview() {
-  const { job, run, loadError, writesEnabled } = useLoaderData<typeof loader>();
+  const { job, run, loadError, writesEnabled, aiEnabled } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const { revalidate, state } = useRevalidator();
@@ -318,11 +330,13 @@ export default function CatalogReview() {
             value="generate_engine"
             disabled={busy || scanRunning}
           >
-            Queue engine-format draft scan
+            {aiEnabled ? "Queue AI-assisted draft scan" : "Queue engine-format draft scan"}
           </button>
           <p>
             The queued scan checks up to {CATALOG_BATCH_LIMIT} products in
             batches and includes amperage and wattage for individual review.
+            {aiEnabled &&
+              ` Gemini checks descriptions for up to ${CATALOG_AI_PRODUCT_LIMIT} eligible products. Drafts require independent source checks and individual approval.`}
           </p>
         </Form>
         <p>
@@ -338,6 +352,15 @@ export default function CatalogReview() {
           <p role="status">
             Latest queued scan: {job.status}. {job.productsScanned} products
             checked. {job.error}
+          </p>
+        )}
+        {job?.ai && (
+          <p role="status">
+            Gemini completed {job.ai.completed} of {job.ai.attempted} product requests.
+            {" "}{job.ai.supportedDrafts} drafts independently verified.
+            {" "}Estimated cost of completed requests: ${job.ai.estimatedCostUsd.toFixed(6)}.
+            {job.ai.failed && " Gemini stopped after a request failed. Catalog checks are still available."}
+            {job.ai.overBudget && " Gemini stopped after a product exceeded the cost target."}
           </p>
         )}
         {scanRunning && (

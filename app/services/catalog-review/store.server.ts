@@ -34,6 +34,7 @@ export function prepareReviewFromSources(
   shop: string,
   source: { products: SourceProduct[]; budget: unknown; moreProducts: boolean },
   format: "legacy" | "engine",
+  aiQuotes?: ReadonlyMap<string, string>,
 ) {
   const result =
     format === "engine"
@@ -52,11 +53,18 @@ export function prepareReviewFromSources(
     }
 
     // The extractor and saved drafts share the same in-process source snapshot.
+    const aiQuote = suggestion.variantId === null
+      ? aiQuotes?.get(`${suggestion.productId}/${suggestion.key}`)
+      : undefined;
     const { proposal } = adaptUnifiedSuggestion({
       ...suggestion,
       field: suggestion.key,
+      reason: aiQuote
+        ? "Gemini proposed this value and the catalog check independently verified it. Confirm the evidence before approving."
+        : suggestion.reason,
       evidence: {
         ...suggestion.evidence,
+        quote: aiQuote ?? suggestion.evidence.quote,
         field:
           suggestion.evidence.source === "variant_option"
             ? suggestion.evidence.field.slice(
