@@ -6,6 +6,7 @@ import { prepareReviewFromSources } from "./store.server";
 import { ENGINE_SCAN_LIMIT, readSuggestionSources } from "./reader.server";
 import { CATALOG_BATCH_LIMIT } from "./contract";
 import type { SourceProduct } from "./engine";
+import { catalogAiProvider, verifyAiDrafts } from "./ai-drafts.server";
 
 type CatalogCheckpoint = {
   products: SourceProduct[];
@@ -18,6 +19,7 @@ export async function executeCatalogReview(
   id: string,
   shop: string,
   adminFor: (shop: string) => Promise<TruthAdmin>,
+  provider = catalogAiProvider(shop),
 ) {
   const token = await claimRun(id);
   if (!token) return;
@@ -76,7 +78,10 @@ export async function executeCatalogReview(
       });
       if (!saved.count) return;
     }
-    const data = prepareReviewFromSources(shop, checkpoint, "engine");
+    const ai = provider
+      ? await verifyAiDrafts(checkpoint.products, provider, () => ownsRun(id, shop, token))
+      : undefined;
+    const data = prepareReviewFromSources(shop, checkpoint, "engine", ai?.quotesByTarget);
     await db.$transaction(async (tx) => {
       const finished = await tx.qARun.updateMany({
         where: { ...owned, leaseUntil: { gt: new Date() } },
@@ -102,6 +107,16 @@ export async function executeCatalogReview(
             reviewId: review.id,
             productsScanned: checkpoint.products.length,
             drafts: data.proposals.create.length,
+            ...(ai && {
+              ai: {
+                attempted: ai.attempted,
+                completed: ai.completed,
+                supportedDrafts: ai.quotesByTarget.size,
+                estimatedCostUsd: ai.estimatedCostUsd,
+                failed: ai.failed,
+                overBudget: ai.overBudget,
+              },
+            }),
           }),
         },
       });

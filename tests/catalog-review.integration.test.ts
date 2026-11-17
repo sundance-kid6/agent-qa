@@ -595,3 +595,75 @@ test("catalog scan stops at 50 even when Shopify returns a short intermediate pa
   assert.equal(review!.moreProducts, true);
   assert.deepEqual(sizes, [10, 10, 10, 10, 10, 1]);
 });
+
+test("queued Gemini review saves only independently supported model evidence and still requires approval", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { executeCatalogReview } = await import("../app/services/catalog-review/worker.server");
+  const { reviewEngineDraft } = await import("../app/services/catalog-review/engine-review.server");
+  const { CATALOG_REVIEW_TRIGGER } = await import("../app/services/catalog-review/contract");
+  const { MockExtractionProvider } = await import("../engine/ai/adapter");
+  const product = {
+    ...node(),
+    id: "gid://shopify/Product/500",
+    description: "Electrical: 208V, 3 phase. 30,000 BTU/hr.",
+    amperage: null,
+    wattage: null,
+    variants: {
+      nodes: [{
+        ...node().variants.nodes[0],
+        id: "gid://shopify/ProductVariant/501",
+        amperage: null,
+        wattage: null,
+      }],
+      pageInfo: { hasNextPage: false },
+    },
+  };
+  const reader = {
+    graphql: async (query: string) => {
+      assert.doesNotMatch(query, /mutation/);
+      const data = query.includes("EngineReviewTarget")
+        ? { node: { id: product.id, __typename: "Product", title: product.title, descriptionHtml: product.description, target: null } }
+        : query.includes("ReviewProducts(")
+          ? { nodes: [product] }
+          : { products: { nodes: [product], pageInfo: { hasNextPage: false } } };
+      return { ok: true, json: async () => ({ data: { shop: { myshopifyDomain: shop }, ...data } }) };
+    },
+  };
+  const provider = new MockExtractionProvider({
+    verticalMetafields: {
+      voltage: { value: "208", quote: "Electrical: 208V", confidence: 1 },
+      electrical_phase: { value: "1", quote: "Electrical: 208V", confidence: 1 },
+    },
+  });
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER);
+  await executeCatalogReview(job.id, shop, async () => reader, provider);
+  const complete = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(complete.status, "complete");
+  const summary = JSON.parse(complete.summaryJson!);
+  assert.equal(summary.ai.attempted, 1);
+  assert.equal(summary.ai.completed, 1);
+  assert.equal(summary.ai.supportedDrafts, 1);
+  assert.ok(summary.ai.estimatedCostUsd > 0);
+  const review = await loadReview(shop, summary.reviewId);
+  assert.ok(review);
+  const voltage = review.proposals.find(
+    (row) => JSON.parse(row.proposalJson).target.key === "voltage",
+  );
+  assert.ok(voltage);
+  assert.equal(voltage.status, "engine_draft");
+  const draft = JSON.parse(voltage.proposalJson);
+  assert.equal(draft.evidence.quote, "Electrical: 208V");
+  assert.match(draft.reason, /AI proposed/);
+  const phase = review.proposals.map((row) => JSON.parse(row.proposalJson))
+    .find((proposal) => proposal.target.key === "electrical_phase");
+  assert.equal(phase.proposedValue, "3");
+  assert.doesNotMatch(phase.reason, /AI proposed/);
+  await assert.rejects(
+    () => reviewEngineDraft(shop, voltage.id, voltage.revision, "approve", reader),
+    /Confirm/,
+  );
+  assert.equal(
+    (await reviewEngineDraft(shop, voltage.id, voltage.revision, "approve", reader, true)).status,
+    "review_approved",
+  );
+});
