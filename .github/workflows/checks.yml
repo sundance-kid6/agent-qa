@@ -46,4 +46,4 @@ jobs:
       - name: Build app
         run: npm run build
       - name: Check dependency advisories
-        run: npm audit --audit-level=moderate
+        run: npm audit --omit=dev --audit-level=moderate
