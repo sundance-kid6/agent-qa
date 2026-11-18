@@ -1,3 +1,4 @@
+import { requestDeliveryReadAccess } from "./delivery-access.server";
 import {
   MERCHANT_QUESTION_TRIGGER,
   questionRequest,
@@ -88,11 +89,18 @@ const reviewVerdicts = z.enum([
   "source_conflict",
 ]);
 export async function dashboardAction(request: Request) {
-  const { session, admin } = await authenticate.admin(request),
+  const { session, admin, scopes } = await authenticate.admin(request),
     shop = session.shop;
   const form = await request.formData(),
     intent = String(form.get("intent") ?? "run");
   try {
+    if (intent === "delivery_access") {
+      const result = await requestDeliveryReadAccess(scopes);
+      return {
+        error: result.ready ? null : result.message,
+        message: result.ready ? result.message : null,
+      };
+    }
     if (intent === "retest") {
       if (!(await billingState(admin)).allowed)
         return { error: "Paid features are not configured.", message: null };
@@ -212,6 +220,7 @@ export async function dashboardAction(request: Request) {
     }
     return { error: "Unknown action.", message: null };
   } catch (error) {
+    if (error instanceof Response) throw error;
     return {
       error:
         error instanceof z.ZodError

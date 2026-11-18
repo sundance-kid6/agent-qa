@@ -1,3 +1,4 @@
+import type { DeliverySettings } from "../services/qa/delivery-settings";
 import { compareQuestionRuns } from "../services/qa/phase-one";
 import ProductExperiment from "./product-experiment";
 import { useEffect, useState } from "react";
@@ -75,6 +76,10 @@ export default function QADashboard() {
           { ...newContext, results: run.results },
         )
       : [];
+  const delivery = parsed<{ delivery?: DeliverySettings }>(
+    run?.truthJson ?? null,
+    {},
+  ).delivery;
   const actualAnswers =
     run?.results.filter((r) => Boolean(r.answer?.trim())).length ?? 0;
   const reviewed = run?.results.filter((r) => r.reviewedVerdict).length ?? 0;
@@ -444,6 +449,63 @@ export default function QADashboard() {
                   shipping charges and pickup timing may require context we
                   cannot verify.
                 </p>
+                <section className="qa-source-coverage">
+                  <h4>Shipping and pickup source coverage</h4>
+                  <p>
+                    <strong>
+                      Shipping:{" "}
+                      {delivery?.shipping.status?.replaceAll("_", " ") ??
+                        "not captured"}
+                      .
+                    </strong>{" "}
+                    {delivery?.shipping.reason ??
+                      "Run a new test to capture delivery settings when the app has permission."}
+                  </p>
+                  <p>
+                    <strong>
+                      Pickup:{" "}
+                      {delivery?.pickup.status?.replaceAll("_", " ") ??
+                        "not captured"}
+                      .
+                    </strong>{" "}
+                    {delivery?.pickup.reason ??
+                      "No enabled or disabled pickup value has been inferred."}
+                  </p>
+                  {(delivery?.shipping.status === "not_authorized" ||
+                    delivery?.pickup.status === "not_authorized") && (
+                    <>
+                      <p>
+                        Checking this configuration needs optional read access
+                        to shipping and location settings. Shopify will ask you
+                        to approve or decline. This does not grant permission to
+                        change those settings.
+                      </p>
+                      <Form method="post">
+                        <input
+                          type="hidden"
+                          name="intent"
+                          value="delivery_access"
+                        />
+                        <button
+                          disabled={running || navigation.state !== "idle"}
+                        >
+                          Review optional shipping and pickup access
+                        </button>
+                      </Form>
+                    </>
+                  )}
+                  {delivery?.pickup.status === "available" && (
+                    <p>
+                      {
+                        delivery.pickup.locations.filter(
+                          (l) => l.active && l.enabled,
+                        ).length
+                      }{" "}
+                      active locations have pickup enabled. Configured estimates
+                      do not confirm stock, hours or order readiness.
+                    </p>
+                  )}
+                </section>
                 {comparison.length > 0 && (
                   <section className="qa-before-after">
                     <h3>Before and after</h3>

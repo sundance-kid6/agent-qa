@@ -1,3 +1,5 @@
+import { readDeliverySettings } from "./qa/delivery-settings.server";
+import type { DeliverySettings } from "./qa/delivery-settings";
 import { z } from "zod";
 export const POLICY_QUERY = `#graphql
 query AgentQAPolicyTruth {
@@ -65,6 +67,7 @@ export interface ReturnsTruth {
     hasNextPage: boolean | null;
   };
   policies?: { type: string; body: string; url: string; updatedAt: string }[];
+  delivery?: DeliverySettings;
   issues: string[];
 }
 async function payload(admin: TruthAdmin, query: string) {
@@ -85,6 +88,7 @@ async function payload(admin: TruthAdmin, query: string) {
 }
 export async function readReturnsTruth(
   admin: TruthAdmin,
+  options: { includeDelivery?: boolean } = {},
 ): Promise<ReturnsTruth> {
   const truth: ReturnsTruth = {
     capturedAt: new Date().toISOString(),
@@ -155,5 +159,7 @@ export async function readReturnsTruth(
       "Structured return rules unavailable. Verify read_legal_policies permission and the API schema.",
     );
   }
+  if (options.includeDelivery)
+    truth.delivery = await readDeliverySettings(admin);
   return truth;
 }

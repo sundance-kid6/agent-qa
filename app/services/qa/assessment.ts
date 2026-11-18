@@ -1,3 +1,4 @@
+import { deliverySources } from "./delivery-settings";
 import { z } from "zod";
 import type { ReturnsTruth } from "../returns-truth.server";
 import { plainPolicy } from "../returns-compare";
@@ -32,7 +33,7 @@ export function assessmentSources(
           text: JSON.stringify(p.returnRules),
           source: "Shopify default return rules",
         });
-  return sources;
+  return [...sources, ...deliverySources(truth.delivery, topic)];
 }
 export const assessmentSchema = z.object({
   verdict: z.enum(["correct", "wrong", "missing", "off_topic", "needs_review"]),

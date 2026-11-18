@@ -1,3 +1,4 @@
+import { deliveryGuidance } from "./delivery-settings";
 import type { ReturnsTruth } from "../returns-truth.server";
 import { plainPolicy } from "../returns-compare";
 import { resolveCategory } from "./grader";
@@ -82,16 +83,15 @@ export const PHASE_ONE_QUESTIONS: StoreQuestion[] = [
   {
     id: "shipping-standard",
     category: "shipping",
-    query:
-      "What does standard domestic shipping cost, and what is the estimated transit time?",
+    query: "Which shipping destinations and methods are listed for your store?",
   },
   {
     id: "pickup-standard",
     category: "pickup",
-    query: "Do you offer in-store or curbside pickup, and at which locations?",
+    query: "Do you offer local pickup, and at which locations?",
   },
 ];
-export const PHASE_ONE_VERSION = "phase-one-15-v1";
+export const PHASE_ONE_VERSION = "phase-one-15-v2";
 export function guidanceFor(id: string, shop: string, truth: ReturnsTruth) {
   if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop))
     throw new Error("Use the installed Shopify store.");
@@ -119,6 +119,9 @@ export function guidanceFor(id: string, shop: string, truth: ReturnsTruth) {
       ? `Default return window: ${rule.returnWindowDays} days; starts from ${rule.returnWindowStartingFrom ?? "an unspecified event"}. Product eligibility and exceptions still apply.`
       : null;
   const expectedAnswer =
+    (["shipping", "pickup", "international"].includes(category)
+      ? deliveryGuidance(truth.delivery, category).slice(0, 4000)
+      : null) ??
     returnFact ??
     (evidence.length
       ? evidence.join("\n").slice(0, 2400)
@@ -127,7 +130,9 @@ export function guidanceFor(id: string, shop: string, truth: ReturnsTruth) {
     expectedAnswer,
     suggestedFix:
       category === "shipping" || category === "pickup"
-        ? "Check the written policy and the applicable shipping or pickup settings. Exact rates and availability need a basket, address or location; do not invent them."
+        ? category === "pickup"
+          ? "Review Settings > Shipping and delivery > Pickup in store, select the location, and check whether pickup is enabled and its checkout estimate. Resolve policy disagreements manually and test again. Do not change stock or promise order readiness."
+          : "Review Settings > Shipping and delivery, open the relevant shipping profile, and check the destination zone, method, conditions and configured rate. Market-driven shipping may override profiles. Correct only information you can verify, then test again."
         : "Review the captured policy and return rules, resolve any disagreement, then manually correct the inaccurate information in Shopify and test again.",
     settingsUrl: `https://admin.shopify.com/store/${handle}/settings/${category === "shipping" || category === "pickup" ? "shipping" : "legal"}`,
     settingsLabel:

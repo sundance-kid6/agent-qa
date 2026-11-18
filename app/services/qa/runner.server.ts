@@ -76,7 +76,7 @@ export async function executeRun(id: string, deps: RunDeps) {
     stage = "Shopify policy settings read";
     const truth: ReturnsTruth = run.truthJson
       ? JSON.parse(run.truthJson)
-      : await readReturnsTruth(admin);
+      : await readReturnsTruth(admin, { includeDelivery: true });
     if (truth.shop && truth.shop !== run.shop)
       throw new Error("Truth snapshot belongs to a different store.");
     // Keep the source snapshot even if discovery cannot start.
@@ -256,7 +256,7 @@ export async function executeRun(id: string, deps: RunDeps) {
       if (!stop) await (deps.pause ?? pause)(4000);
     }
     stage = "final Shopify settings verification";
-    const finalTruth = await readReturnsTruth(admin);
+    const finalTruth = await readReturnsTruth(admin, { includeDelivery: true });
     const stable = truthFingerprint(truth) === truthFingerprint(finalTruth);
     if (!stable) {
       for (let i = 0; i < grades.length; i++) {

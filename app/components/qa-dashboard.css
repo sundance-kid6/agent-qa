@@ -257,3 +257,11 @@ blockquote {
     grid-template-columns: 1fr;
   }
 }
+
+.qa-source-coverage {
+  background: #f3f6f5;
+  border: 1px solid #d7dfdb;
+  border-radius: 10px;
+  padding: 16px;
+  margin: 18px 0;
+}
