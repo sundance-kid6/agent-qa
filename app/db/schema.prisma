@@ -83,6 +83,7 @@ model QARun {
   leaseUntil    DateTime?
   truthJson     String?
   finalTruthJson String?
+  requestJson   String?
   discoveryJson String?
   summaryJson   String?
   error         String?

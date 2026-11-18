@@ -1,3 +1,8 @@
+import {
+  MERCHANT_QUESTION_TRIGGER,
+  questionRequest,
+  assessMerchantAnswer,
+} from "./merchant-question";
 import { CATALOG_REVIEW_TRIGGER } from "../catalog-review/contract";
 import { executeCatalogReview } from "../catalog-review/worker.server";
 import {
@@ -69,7 +74,13 @@ export async function executeRun(id: string, deps: RunDeps) {
       where: { shop: run.shop },
     });
     const context = { country: settings.country, language: settings.language };
-    const qs = deps.questions ?? generateStoreQuestions(truth, context);
+    const custom =
+      run.trigger === MERCHANT_QUESTION_TRIGGER
+        ? questionRequest.parse(JSON.parse(run.requestJson ?? "null"))
+        : null;
+    const qs = custom
+      ? [{ id: "merchant-question", query: custom.query }]
+      : (deps.questions ?? generateStoreQuestions(truth, context));
     const grades: Grade[] = [];
     let stop = !discovery.available;
     for (const q of qs) {
@@ -85,7 +96,9 @@ export async function executeRun(id: string, deps: RunDeps) {
             rateLimited: false,
           }
         : await (deps.ask ?? ask)(run.shop, q.query, context);
-      const grade = gradePolicyAnswer(q.id, probe.answer, probe.status, truth);
+      const grade = custom
+        ? assessMerchantAnswer(custom.topic, probe.answer, probe.status, truth)
+        : gradePolicyAnswer(q.id, probe.answer, probe.status, truth);
       grades.push(grade);
       if (!(await ownsRun(id, run.shop, token))) return;
       await db.qAResult.create({
@@ -132,12 +145,32 @@ export async function executeRun(id: string, deps: RunDeps) {
         });
       }
     }
-    const summary = { ...summarize(grades), stable };
+    const summary = {
+      ...summarize(grades),
+      ...(custom
+        ? {
+            score: null,
+            graded: 0,
+            coverage: 0,
+            label:
+              "Merchant-authored question; human review required. No automatic correctness score.",
+          }
+        : {}),
+      stable,
+    };
     const previous = await db.qARun.findFirst({
       where: {
         shop: run.shop,
         status: "complete",
-        trigger: { notIn: [PRODUCT_TRIGGER, CATALOG_REVIEW_TRIGGER] },
+        trigger: custom
+          ? MERCHANT_QUESTION_TRIGGER
+          : {
+              notIn: [
+                PRODUCT_TRIGGER,
+                CATALOG_REVIEW_TRIGGER,
+                MERCHANT_QUESTION_TRIGGER,
+              ],
+            },
         id: { not: id },
       },
       orderBy: { createdAt: "desc" },
@@ -184,9 +217,10 @@ export async function executeRun(id: string, deps: RunDeps) {
           key:
             "truth:" + previous.id + ":" + fingerprint(truthFingerprint(truth)),
         });
-      const oldSummary = previous?.summaryJson
-        ? JSON.parse(previous.summaryJson)
-        : null;
+      const oldSummary =
+        !custom && previous?.summaryJson
+          ? JSON.parse(previous.summaryJson)
+          : null;
       const gradedIds = grades
         .map((g, i) =>
           ["correct", "wrong", "missing", "off_topic"].includes(g.verdict)
@@ -218,6 +252,7 @@ export async function executeRun(id: string, deps: RunDeps) {
         });
       for (let i = 0; i < grades.length; i++)
         if (
+          !custom &&
           ["wrong", "source_conflict"].includes(grades[i].verdict) &&
           !previous?.results.some(
             (r) => r.questionId === qs[i].id && r.verdict === grades[i].verdict,

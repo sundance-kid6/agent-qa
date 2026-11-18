@@ -1,3 +1,7 @@
+import {
+  MERCHANT_QUESTION_TRIGGER,
+  questionRequest,
+} from "./merchant-question";
 import { productDemoGate } from "../products/model.server";
 import { PRODUCT_TRIGGER } from "../products/runner.server";
 import { z } from "zod";
@@ -73,6 +77,27 @@ export async function dashboardAction(request: Request) {
   const form = await request.formData(),
     intent = String(form.get("intent") ?? "run");
   try {
+    if (intent === "ask_question") {
+      const billing = await billingState(admin);
+      if (!billing.allowed) return { error: billing.reason, message: null };
+      const question = questionRequest.parse({
+        query: form.get("query"),
+        topic: form.get("topic"),
+      });
+      const run = await queueRun(
+        shop,
+        MERCHANT_QUESTION_TRIGGER,
+        undefined,
+        question,
+      );
+      kickWorker();
+      return {
+        error: null,
+        message:
+          "Question queued. The store answer and available evidence will appear here.",
+        runId: run.id,
+      };
+    }
     if (intent === "product_run") {
       if (!productDemoGate(shop).enabled)
         return {
