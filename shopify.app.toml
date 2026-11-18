@@ -1,7 +1,7 @@
 # Link the company development app before using Shopify CLI. No app is registered by this file.
-client_id = ""
+client_id = "75fb101e9d0ba3c40950f58a00ef4a2e"
 name = "Equipment catalog review"
-application_url = "http://localhost:3000"
+application_url = "https://neuroheart-agent-qa.onrender.com"
 embedded = true
 
 [build]
@@ -11,7 +11,10 @@ automatically_update_urls_on_dev = true
 scopes = "read_products,read_legal_policies"
 
 [auth]
-redirect_urls = ["http://localhost:3000/auth/callback"]
+redirect_urls = [
+  "https://neuroheart-agent-qa.onrender.com/auth/callback",
+  "https://neuroheart-agent-qa.onrender.com/api/auth/callback"
+]
 
 [webhooks]
 api_version = "2026-10"
