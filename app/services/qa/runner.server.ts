@@ -54,14 +54,23 @@ export async function executeRun(id: string, deps: RunDeps) {
   const token = await claimRun(id);
   if (!token) return;
   const run = await db.qARun.findUniqueOrThrow({ where: { id } });
+  let stage = "Shopify session access";
   try {
     if (!(await ownsRun(id, run.shop, token))) return;
     const admin = await deps.adminFor(run.shop);
+    stage = "plan verification";
     const billing = await billingState(admin);
     if (!billing.allowed) throw new Error("Paid features are not configured.");
+    stage = "Shopify policy settings read";
     const truth = await readReturnsTruth(admin);
     if (truth.shop && truth.shop !== run.shop)
       throw new Error("Truth snapshot belongs to a different store.");
+    // Keep the source snapshot even if discovery cannot start.
+    await db.qARun.updateMany({
+      where: { id, leaseToken: token },
+      data: { truthJson: JSON.stringify(truth) },
+    });
+    stage = "answer service discovery";
     const discovery = await (deps.discover ?? discover)(run.shop);
     await db.qARun.updateMany({
       where: { id, leaseToken: token },
@@ -81,6 +90,7 @@ export async function executeRun(id: string, deps: RunDeps) {
     const qs = custom
       ? [{ id: "merchant-question", query: custom.query }]
       : (deps.questions ?? generateStoreQuestions(truth, context));
+    stage = "buyer question execution";
     const grades: Grade[] = [];
     let stop = !discovery.available;
     for (const q of qs) {
@@ -122,6 +132,7 @@ export async function executeRun(id: string, deps: RunDeps) {
       stop = stop || probe.rateLimited;
       if (!stop) await (deps.pause ?? pause)(1100);
     }
+    stage = "final Shopify settings verification";
     const finalTruth = await readReturnsTruth(admin);
     const stable = truthFingerprint(truth) === truthFingerprint(finalTruth);
     if (!stable) {
@@ -291,8 +302,9 @@ export async function executeRun(id: string, deps: RunDeps) {
       where: { id, leaseToken: token },
       data: {
         status: "error",
-        error:
-          "The run could not finish. Verify app permissions, profile configuration and endpoint availability; partial results are retained.",
+        // Stage is a fixed internal label. Never save exception messages, which
+        // may contain upstream credentials, headers or customer information.
+        error: `The run stopped during ${stage}. Check the deployed configuration and service availability. Saved evidence is retained.`,
         finishedAt: new Date(),
         leaseToken: null,
         leaseUntil: null,

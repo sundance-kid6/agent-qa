@@ -138,6 +138,19 @@ test("unavailable endpoint sends nothing and retains an explicit failure result"
   assert.equal(result.verdict, "skipped");
   assert.equal(result.answer, null);
 });
+test("discovery failure preserves truth and exposes only a safe stage message", async () => {
+  const run = await queueRun(shop, T, undefined, { query: "Can I return it?", topic: "returns" });
+  await executeRun(run.id, {
+    ...deps,
+    discover: async () => { throw new Error("sensitive upstream token=DO-NOT-EXPOSE"); },
+  });
+  const saved = await db.qARun.findUniqueOrThrow({ where: { id: run.id } });
+  assert.equal(saved.status, "error");
+  assert.match(saved.error!, /answer service discovery/i);
+  assert.doesNotMatch(saved.error!, /DO-NOT-EXPOSE|token=/);
+  assert.ok(saved.truthJson);
+  assert.equal(JSON.parse(saved.truthJson!).shop, shop);
+});
 test("validation and uninstallation block custom tests before external calls", async () => {
   await assert.rejects(() =>
     queueRun(shop, T, undefined, { query: "x", topic: "returns" }),

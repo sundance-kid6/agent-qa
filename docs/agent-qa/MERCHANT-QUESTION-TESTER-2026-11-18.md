@@ -16,12 +16,12 @@ A merchant can open **Returns QA → Ask a buyer question**, choose a policy top
 
 1. Apply the additive PostgreSQL migration with `npm run db:migrate:production` before starting the new build. Generate the production client with `npm run db:generate:production` as in the existing deployment.
 2. Preserve `read_products,read_legal_policies` and existing Shopify authentication settings. No scope expansion or new credential is needed for this feature.
-3. Confirm `QA_AGENT_PROFILE_URL` points to the reachable hosted `/ucp/ask-profile.json` on the current app origin. A missing production profile configuration blocks policy calls even when the catalog read screen works.
+3. The production runner derives `/ucp/ask-profile.json` from the HTTPS `SHOPIFY_APP_URL` by default. `QA_AGENT_PROFILE_URL` remains an optional explicit override. Verify the profile is publicly reachable after deployment. Failures now identify the failing stage without exposing raw exception details; source settings are retained if discovery fails.
 4. Open the app from Shopify in the test store. Ask a policy question without personal data, inspect the answer/evidence, refresh, and confirm it remains saved. This hosted verification is required after review/merge; local synthetic checks are not proof of a live answer.
 
 ## Validation
 
-- 328 local tests passed, including 7 new input, queue, tenant isolation, transport and conservative-assessment checks.
+- 332 local tests passed, including 11 new input, queue, tenant isolation, transport and conservative-assessment checks.
 - Type checks passed; production build passed.
 - Browser interface tested using the real React dashboard with synthetic loader/action fixtures. No Shopify or model calls were made by that interface check.
 
@@ -32,3 +32,9 @@ A merchant can open **Returns QA → Ask a buyer question**, choose a policy top
 - A human-reviewed independent real-answer set and calibrated LLM fallback are still needed. Synthetic test success is not an accuracy claim on real stores.
 - Checkout/browser probes remain a separate post-launch phase under the original architecture.
 - Listing completion, approved pricing, finalized privacy text, media and Shopify automated checks remain separate release gates.
+
+## Follow-up investigation
+
+The current hosted release produced an error with zero answers on the first-install test store. Its generic error cannot establish the root cause. This change removes the redundant required profile variable and saves safe stage diagnostics, but needs deployment and a hosted rerun before claiming resolution.
+
+The dependency audit still reports GHSA-fc5q-39xc-vjpf against picomatch <=4.0.7; 4.0.7 is still the latest published release. GitHub marks the advisory withdrawn on November 18, while npm audit still reports it. No automatic major downgrade or audit bypass has been applied.
