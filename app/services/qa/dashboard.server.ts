@@ -125,6 +125,8 @@ export async function dashboardAction(request: Request) {
         MERCHANT_QUESTION_TRIGGER,
         undefined,
         question,
+        undefined,
+        String(form.get("conversationRunId") ?? "") || undefined,
       );
       kickWorker();
       return {

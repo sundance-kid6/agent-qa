@@ -21,7 +21,7 @@ execFileSync(
   { env: process.env, stdio: "pipe" },
 );
 const { default: db } = await import("../app/db.server");
-const { queueRun, readDashboard, disableShop } =
+const { queueRun, queueRetest, readDashboard, disableShop } =
   await import("../app/services/qa/store.server");
 const { executeRun } = await import("../app/services/qa/runner.server");
 const { MERCHANT_QUESTION_TRIGGER: T } =
@@ -139,10 +139,15 @@ test("unavailable endpoint sends nothing and retains an explicit failure result"
   assert.equal(result.answer, null);
 });
 test("discovery failure preserves truth and exposes only a safe stage message", async () => {
-  const run = await queueRun(shop, T, undefined, { query: "Can I return it?", topic: "returns" });
+  const run = await queueRun(shop, T, undefined, {
+    query: "Can I return it?",
+    topic: "returns",
+  });
   await executeRun(run.id, {
     ...deps,
-    discover: async () => { throw new Error("sensitive upstream token=DO-NOT-EXPOSE"); },
+    discover: async () => {
+      throw new Error("sensitive upstream token=DO-NOT-EXPOSE");
+    },
   });
   const saved = await db.qARun.findUniqueOrThrow({ where: { id: run.id } });
   assert.equal(saved.status, "error");
@@ -150,6 +155,60 @@ test("discovery failure preserves truth and exposes only a safe stage message", 
   assert.doesNotMatch(saved.error!, /DO-NOT-EXPOSE|token=/);
   assert.ok(saved.truthJson);
   assert.equal(JSON.parse(saved.truthJson!).shop, shop);
+});
+test("saved conversation accepts follow-ups and retests without crossing stores or changing questions", async () => {
+  const first = await queueRun(shop, T, undefined, {
+    query: "What is the return period?",
+    topic: "returns",
+    conversation: { id: "untrusted" },
+  });
+  await executeRun(first.id, deps);
+  const savedFirst = await db.qARun.findUniqueOrThrow({
+    where: { id: first.id },
+  });
+  const initial = JSON.parse(savedFirst.requestJson!);
+  assert.equal(initial.conversation.id, first.id);
+  await assert.rejects(
+    () =>
+      queueRun(
+        "stranger.myshopify.com",
+        T,
+        undefined,
+        { query: "Can I return it?", topic: "returns" },
+        undefined,
+        first.id,
+      ),
+    /Conversation not found/,
+  );
+  const follow = await queueRun(
+    shop,
+    T,
+    undefined,
+    { query: "Can opened items be returned?", topic: "returns" },
+    undefined,
+    first.id,
+  );
+  await executeRun(follow.id, deps);
+  const savedFollow = await db.qARun.findUniqueOrThrow({
+    where: { id: follow.id },
+  });
+  const metadata = JSON.parse(savedFollow.requestJson!);
+  assert.deepEqual(metadata.conversation, initial.conversation);
+  assert.deepEqual(metadata.context, initial.context);
+  assert.equal(metadata.query, "Can opened items be returned?");
+  const retry = await queueRetest(shop, follow.id);
+  assert.equal(retry.parentRunId, follow.id);
+  assert.deepEqual(
+    JSON.parse(retry.requestJson!).conversation,
+    initial.conversation,
+  );
+  await executeRun(retry.id, deps);
+  const isolated = await queueRun(shop, T, undefined, {
+    query: "What is your shipping policy?",
+    topic: "shipping",
+  });
+  assert.notEqual(JSON.parse(isolated.requestJson!).conversation.id, first.id);
+  await executeRun(isolated.id, deps);
 });
 test("validation and uninstallation block custom tests before external calls", async () => {
   await assert.rejects(() =>

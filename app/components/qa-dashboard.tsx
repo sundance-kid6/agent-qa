@@ -1,7 +1,4 @@
-import type { DeliverySettings } from "../services/qa/delivery-settings";
-import { compareQuestionRuns } from "../services/qa/phase-one";
-import ProductExperiment from "./product-experiment";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -12,38 +9,403 @@ import {
 } from "react-router";
 import type { DashboardData } from "../services/qa/dashboard.server";
 import type { action } from "../routes/app.agent-qa";
+import type { DeliverySettings } from "../services/qa/delivery-settings";
 import type { ReturnTypeSummary } from "../services/qa/ui-types";
+import { compareQuestionRuns } from "../services/qa/phase-one";
+import {
+  effectiveVerdict,
+  friendlyDate,
+  groupConversations,
+  latestConversationResults,
+  readJson,
+  reviewCounts,
+  runSummary,
+  verdictLabels as labels,
+} from "../services/qa/merchant-view";
+import ProductExperiment from "./product-experiment";
 import "./qa-dashboard.css";
-function parsed<T>(json: string | null, fallback: T): T {
-  try {
-    return json ? JSON.parse(json) : fallback;
-  } catch {
-    return fallback;
-  }
+type Run = DashboardData["runs"][number];
+type Result = Run["results"][number];
+const finished = (run: Run) => ["complete", "error"].includes(run.status);
+function Badge({ result }: { result: Result }) {
+  const verdict = effectiveVerdict(result);
+  return (
+    <span className={`qa-badge qa-${verdict}`}>
+      {result.reviewedAt && result.reviewedVerdict ? "Reviewed: " : ""}
+      {labels[verdict] ?? "Review needed"}
+    </span>
+  );
 }
-const labels: Record<string, string> = {
-  correct: "Correct",
-  wrong: "Wrong",
-  missing: "Missing answer",
-  off_topic: "Off topic",
-  needs_review: "Needs review",
-  truth_unavailable: "Evidence unavailable",
-  source_conflict: "Sources disagree",
-  endpoint_error: "Endpoint unavailable",
-  skipped: "Not sent",
-};
+function Retest({
+  run,
+  disabled,
+  label = "Test again",
+}: {
+  run: Run;
+  disabled: boolean;
+  label?: string;
+}) {
+  return (
+    <Form method="post">
+      <input type="hidden" name="intent" value="retest" />
+      <input type="hidden" name="runId" value={run.id} />
+      <button disabled={disabled || !finished(run)}>{label}</button>
+    </Form>
+  );
+}
+function ResultCard({
+  result: r,
+  run,
+  shop,
+  disabled,
+  chat = false,
+}: {
+  result: Result;
+  run: Run;
+  shop: string;
+  disabled: boolean;
+  chat?: boolean;
+}) {
+  const verdict = effectiveVerdict(r);
+  const assessment = readJson<{
+    assessment?: {
+      expectedAnswer?: string;
+      suggestedFix?: string;
+      settingsUrl?: string;
+      settingsLabel?: string;
+      assessmentMethod?: string;
+    };
+  }>(r.rawJson, {}).assessment;
+  const url = assessment?.settingsUrl?.startsWith(
+    `https://admin.shopify.com/store/${shop.split(".")[0]}/settings/`,
+  )
+    ? assessment.settingsUrl
+    : null;
+  const evidence = readJson<{ source: string; quote: string }[]>(
+    r.evidenceJson,
+    [],
+  );
+  const problem =
+    verdict === "truth_unavailable"
+      ? "Your store does not provide a clear rule for this question."
+      : verdict === "source_conflict"
+        ? "Your store’s policies and settings disagree."
+        : verdict === "endpoint_error"
+          ? "The answer service could not complete this check. Try again later."
+          : verdict === "skipped"
+            ? "This question has not been tested."
+            : verdict === "needs_review"
+              ? "This answer needs a check against your store’s information."
+              : verdict === "missing"
+                ? "Your store did not answer this question."
+                : verdict === "correct"
+                  ? "The answer was marked as supported by your store’s information."
+                  : verdict === "off_topic"
+                    ? "The answer does not address the buyer’s question."
+                    : "The answer was marked as inconsistent with your store’s information.";
+  return (
+    <article className={`qa-problem-card ${chat ? "qa-chat-message" : ""}`}>
+      <div className="qa-row">
+        <Badge result={r} />
+        <small>
+          {r.reviewedAt
+            ? "Human reviewed"
+            : assessment?.assessmentMethod === "ai_with_source_validation"
+              ? "AI assessed with source checks"
+              : "Automated check"}
+        </small>
+      </div>
+      <div className="qa-buyer-bubble">
+        <h4>Buyer asked</h4>
+        <p>{r.question}</p>
+      </div>
+      <div className="qa-store-bubble">
+        <h4>Your store answered</h4>
+        <p>{r.answer?.trim() || "No answer received."}</p>
+      </div>
+      <div className={`qa-outcome qa-${verdict}`}>
+        <strong>{labels[verdict] ?? "Review needed"}</strong>
+        <p>{r.reviewedAt && r.reviewNote ? r.reviewNote : problem}</p>
+      </div>
+      {verdict !== "correct" && (
+        <div className="qa-recommendation">
+          <h4>Recommended action</h4>
+          <p>
+            {verdict === "truth_unavailable"
+              ? "Confirm the intended rule, add clear information in Shopify, then test again. Do not assume a default."
+              : verdict === "endpoint_error" || verdict === "skipped"
+                ? "Run the test again when the answer service is available. No store changes are needed for a service error."
+                : verdict === "needs_review"
+                  ? "Check the answer against the evidence. Save your review below, or correct inaccurate store information and test again."
+                  : assessment?.suggestedFix?.replaceAll("captured", "saved") ||
+                    "Check your store’s information, correct any inaccuracies and test again."}
+          </p>
+          <div className="qa-actions">
+            {url && (
+              <a
+                className="qa-button qa-primary"
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open Shopify settings ↗
+              </a>
+            )}
+            <Retest
+              run={run}
+              disabled={disabled}
+              label={
+                run.results.length === 1
+                  ? "Test again"
+                  : "Retest this question set"
+              }
+            />
+          </div>
+        </div>
+      )}
+      <details className="qa-evidence">
+        <summary>View evidence and review</summary>
+        {assessment?.expectedAnswer && (
+          <>
+            <h4>Store information used for this check</h4>
+            <p className="qa-expected">{assessment.expectedAnswer}</p>
+          </>
+        )}
+        {evidence.map((e, i) => (
+          <blockquote key={i}>
+            <p>{e.quote}</p>
+            <small>{e.source}</small>
+          </blockquote>
+        ))}
+        {!evidence.length && (
+          <p>No supporting source was saved for this answer.</p>
+        )}
+        <Form
+          method="post"
+          className="qa-review"
+          key={`${r.id}-${r.reviewedAt ?? "unreviewed"}`}
+        >
+          <input type="hidden" name="intent" value="review" />
+          <input type="hidden" name="resultId" value={r.id} />
+          <label>
+            Your reviewed verdict
+            <select
+              name="verdict"
+              defaultValue={r.reviewedVerdict ?? "needs_review"}
+            >
+              {Object.entries(labels)
+                .filter(([v]) => !["endpoint_error", "skipped"].includes(v))
+                .map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Why did you choose this result?
+            <textarea
+              name="note"
+              defaultValue={r.reviewNote ?? ""}
+              minLength={5}
+              maxLength={1000}
+              required
+            />
+          </label>
+          <button disabled={disabled}>Save human review</button>
+        </Form>
+        {r.reviewedAt && (
+          <p className="qa-notice">
+            Review saved {friendlyDate(r.reviewedAt)}. Automated result:{" "}
+            {labels[r.verdict] ?? r.verdict}. Your review does not change the
+            store’s settings.
+          </p>
+        )}
+        <details className="qa-advanced">
+          <summary>Advanced evidence</summary>
+          <p>Original automated result: {labels[r.verdict] ?? r.verdict}</p>
+          <p>{r.explanation}</p>
+          <pre>{JSON.stringify(readJson(r.rawJson, {}), null, 2)}</pre>
+        </details>
+      </details>
+    </article>
+  );
+}
+function SourceCoverage({ run, disabled }: { run?: Run; disabled: boolean }) {
+  const delivery = readJson<{ delivery?: DeliverySettings }>(
+    run?.truthJson,
+    {},
+  ).delivery;
+  const needsAccess =
+    delivery?.shipping.status === "not_authorized" ||
+    delivery?.pickup.status === "not_authorized";
+  return (
+    <details className="qa-source-coverage">
+      <summary>What information can this test check?</summary>
+      <p>
+        Policies and available return rules are read from Shopify. Shipping
+        charges, arrival dates and pickup readiness may need additional order
+        information.
+      </p>
+      <p>
+        Shipping settings:{" "}
+        {delivery?.shipping.status === "available"
+          ? "Available"
+          : delivery?.shipping.status === "not_authorized"
+            ? "Permission needed"
+            : "Not fully available"}
+        .
+      </p>
+      <p>
+        Pickup settings:{" "}
+        {delivery?.pickup.status === "available"
+          ? "Available"
+          : delivery?.pickup.status === "not_authorized"
+            ? "Permission needed"
+            : "Not fully available"}
+        .
+      </p>
+      {needsAccess && (
+        <>
+          <p>
+            To check shipping and pickup configuration, you can approve optional
+            read access. This does not let the app change those settings.
+          </p>
+          <Form method="post">
+            <input type="hidden" name="intent" value="delivery_access" />
+            <button disabled={disabled}>
+              Review shipping and pickup permissions
+            </button>
+          </Form>
+        </>
+      )}
+      <details className="qa-advanced">
+        <summary>Advanced source details</summary>
+        <pre>{JSON.stringify(delivery ?? {}, null, 2)}</pre>
+      </details>
+    </details>
+  );
+}
+function RunEvidence({
+  run,
+  download,
+}: {
+  run: Run;
+  download: (run: Run) => void;
+}) {
+  return (
+    <details className="qa-advanced">
+      <summary>Advanced test evidence</summary>
+      <p>Test ID: {run.id}</p>
+      <p>
+        Original answers and automated results remain unchanged when a human
+        review is saved.
+      </p>
+      <button onClick={() => download(run)}>Download evidence JSON</button>
+      <pre>
+        {JSON.stringify(
+          {
+            before: readJson(run.truthJson, {}),
+            after: readJson(run.finalTruthJson, {}),
+          },
+          null,
+          2,
+        )}
+      </pre>
+    </details>
+  );
+}
+function Comparison({ run, runs }: { run: Run; runs: Run[] }) {
+  const parent = runs.find((r) => r.id === run.parentRunId);
+  if (!run.parentRunId) return null;
+  if (!parent)
+    return (
+      <p className="qa-date-divider">
+        Retest · Earlier answers are outside the available history.
+      </p>
+    );
+  const a = readJson<{ context?: { country: string; language: string } }>(
+    parent.requestJson,
+    {},
+  ).context;
+  const b = readJson<{ context?: { country: string; language: string } }>(
+    run.requestJson,
+    {},
+  ).context;
+  const changes =
+    a && b
+      ? compareQuestionRuns(
+          { ...a, results: parent.results },
+          { ...b, results: run.results },
+        )
+      : [];
+  return (
+    <section className="qa-before-after">
+      <h4>Before and after</h4>
+      <p>Same questions tested again. Store changes are not assumed.</p>
+      {changes.length ? (
+        changes.map((c, i) => (
+          <article key={i}>
+            <h4>{c.question}</h4>
+            <div className="qa-comparison-columns">
+              <div>
+                <small>Before · {friendlyDate(parent.createdAt)}</small>
+                <p>{c.beforeAnswer || "No answer received"}</p>
+                <span className={`qa-badge qa-${c.beforeVerdict}`}>
+                  {labels[c.beforeVerdict]}
+                </span>
+              </div>
+              <div>
+                <small>After · {friendlyDate(run.createdAt)}</small>
+                <p>{c.afterAnswer || "No answer received"}</p>
+                <span className={`qa-badge qa-${c.afterVerdict}`}>
+                  {labels[c.afterVerdict]}
+                </span>
+              </div>
+            </div>
+            {c.change === "resolved" && (
+              <p className="qa-notice">
+                Previously failed. The new automated check passed.
+              </p>
+            )}
+          </article>
+        ))
+      ) : (
+        <p>
+          A comparison will appear when matching answers and buyer settings are
+          available.
+        </p>
+      )}
+      <small>
+        Comparison shows original automated results. Human reviews appear with
+        each answer.
+      </small>
+    </section>
+  );
+}
 export default function QADashboard() {
   const data = useLoaderData() as DashboardData,
     result = useActionData<typeof action>(),
     navigation = useNavigation(),
     revalidator = useRevalidator();
-  const [clientReady, setClientReady] = useState(false);
+  const [clientReady, setClientReady] = useState(false),
+    [tab, setTab] = useState("dashboard"),
+    [selected, setSelected] = useState<string | null>(null),
+    [newChat, setNewChat] = useState(false),
+    [query, setQuery] = useState(""),
+    [attentionOnly, setAttentionOnly] = useState(true),
+    [showAll, setShowAll] = useState(false);
+  const problemsRef = useRef<HTMLElement>(null);
+  const messageHistoryRef = useRef<HTMLDivElement>(null);
   useEffect(() => setClientReady(true), []);
-  const [tab, setTab] = useState("ask"),
-    [selected, setSelected] = useState<string | null>(null);
   const running = data.runs.some((r) =>
     ["queued", "running"].includes(r.status),
   );
+  const disabled =
+    !clientReady ||
+    running ||
+    navigation.state !== "idle" ||
+    !data.billing.allowed;
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => {
@@ -52,116 +414,180 @@ export default function QADashboard() {
     return () => clearInterval(timer);
   }, [running, revalidator]);
   useEffect(() => {
-    if (result && "runId" in result && result.runId) setSelected(result.runId);
+    if (result && "runId" in result && result.runId) {
+      setSelected(result.runId);
+      setNewChat(false);
+      setQuery("");
+    }
   }, [result]);
-  const policyRuns = data.runs.filter(
-    (r) =>
-      r.trigger !== "product_demo" &&
-      (tab === "ask" || tab === "history" || r.trigger !== "merchant_question"),
+  const policyRuns = data.runs.filter((r) => r.trigger !== "product_demo");
+  const conversations = groupConversations(policyRuns);
+  const selectedConversation =
+    conversations.find((c) => c.runs.some((r) => r.id === selected)) ??
+    conversations[0];
+  const conversation = newChat ? undefined : selectedConversation;
+  const run =
+    tab === "ask"
+      ? conversation?.latest
+      : (policyRuns.find(
+          (r) => r.id === selected && r.trigger !== "merchant_question",
+        ) ??
+        policyRuns.find((r) => r.trigger !== "merchant_question") ??
+        policyRuns[0]);
+  const conversationCounts = reviewCounts(
+    latestConversationResults(conversation?.runs ?? []),
   );
-  const run = policyRuns.find((r) => r.id === selected) ?? policyRuns[0],
-    summary = parsed<ReturnTypeSummary | null>(run?.summaryJson ?? null, null);
-  const parent = data.runs.find((r) => r.id === run?.parentRunId);
-  const contextFor = (r: typeof run | undefined) =>
-    parsed<{ context?: { country: string; language: string } }>(
-      r?.requestJson ?? null,
-      {},
-    ).context;
-  const oldContext = contextFor(parent),
-    newContext = contextFor(run);
-  const comparison =
-    parent && run && oldContext && newContext
-      ? compareQuestionRuns(
-          { ...oldContext, results: parent.results },
-          { ...newContext, results: run.results },
-        )
-      : [];
-  const delivery = parsed<{ delivery?: DeliverySettings }>(
-    run?.truthJson ?? null,
-    {},
-  ).delivery;
-  const actualAnswers =
-    run?.results.filter((r) => Boolean(r.answer?.trim())).length ?? 0;
-  const reviewed = run?.results.filter((r) => r.reviewedVerdict).length ?? 0;
-  function download() {
-    if (!run) return;
+  useEffect(() => {
+    if (tab === "ask" && messageHistoryRef.current)
+      messageHistoryRef.current.scrollTop =
+        messageHistoryRef.current.scrollHeight;
+  }, [
+    tab,
+    conversation?.id,
+    conversation?.runs.length,
+    conversation?.latest.results.length,
+  ]);
+  const counts = reviewCounts(run?.results ?? []);
+  const summary = readJson<ReturnTypeSummary | null>(run?.summaryJson, null);
+  const reviewed =
+    run?.results.filter((r) => r.reviewedAt && r.reviewedVerdict).length ?? 0;
+  const priority: Record<string, number> = {
+    wrong: 0,
+    source_conflict: 1,
+    missing: 2,
+    off_topic: 3,
+    needs_review: 4,
+    truth_unavailable: 5,
+    endpoint_error: 6,
+    skipped: 7,
+    correct: 8,
+  };
+  const displayResults = [...(run?.results ?? [])]
+    .filter((r) => !attentionOnly || effectiveVerdict(r) !== "correct")
+    .sort(
+      (a, b) =>
+        (priority[effectiveVerdict(a)] ?? 9) -
+        (priority[effectiveVerdict(b)] ?? 9),
+    );
+  function download(run: Run) {
     const blob = new Blob(
-        [
-          JSON.stringify(
-            {
-              run,
-              scope:
-                "Saved policy-only test. Scores cover supported facts only.",
-            },
-            null,
-            2,
-          ),
-        ],
-        { type: "application/json" },
-      ),
-      url = URL.createObjectURL(blob),
+      [
+        JSON.stringify(
+          {
+            run,
+            scope:
+              "Saved policy test. Human reviews and original automated grades are separate.",
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: "application/json" },
+    );
+    const url = URL.createObjectURL(blob),
       a = document.createElement("a");
     a.href = url;
     a.download = `agent-qa-${run.id}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
+  function openConversation(id: string) {
+    setSelected(id);
+    setNewChat(false);
+    setQuery("");
+    setTab("ask");
+  }
+  function RunButton() {
+    return (
+      <Form method="post">
+        <input type="hidden" name="intent" value="run" />
+        <button className="qa-primary" disabled={disabled}>
+          {running ? "Test in progress…" : "Run all 15 automatic tests"}
+        </button>
+      </Form>
+    );
+  }
+  function QuestionForm() {
+    return (
+      <Form method="post" className="qa-chat-composer">
+        <input type="hidden" name="intent" value="ask_question" />
+        {conversation && (
+          <input
+            type="hidden"
+            name="conversationRunId"
+            value={conversation.latest.id}
+          />
+        )}
+        <label>
+          Question topic
+          <select name="topic" defaultValue="returns">
+            <option value="returns">Returns and refunds</option>
+            <option value="cancellation">Cancellation</option>
+            <option value="shipping">Shipping</option>
+            <option value="pickup">Pickup</option>
+            <option value="international">International shipping</option>
+            <option value="other">Other store policy</option>
+          </select>
+        </label>
+        <div className="qa-composer-row">
+          <label>
+            Buyer question
+            <textarea
+              name="query"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              minLength={5}
+              maxLength={1000}
+              required
+              placeholder="Ask what a shopper would ask…"
+            />
+          </label>
+          <button className="qa-primary" disabled={disabled}>
+            Ask my store
+          </button>
+        </div>
+        <small>
+          Saved automatically after sending. Ask about policies only. Leave out
+          names, order numbers and private details. Each question is tested
+          independently using the conversation’s saved country and language.
+        </small>
+      </Form>
+    );
+  }
   return (
     <s-page heading="Agent QA">
       <div className="qa-shell" aria-busy={!clientReady}>
         <header className="qa-header">
           <div>
-            <p className="qa-eyebrow">
-              {tab === "products"
-                ? "PRODUCT MATCHING EXPERIMENT"
-                : "POLICY ANSWER MONITOR"}
-            </p>
-            <h2>See what your store tells AI shoppers</h2>
+            <p className="qa-eyebrow">AGENT QA</p>
+            <h2>
+              {tab === "ask"
+                ? "Testing Chat"
+                : "See what AI shoppers learn from your store"}
+            </h2>
             <p>
-              Ask buyer questions, compare available facts and review the
-              evidence.
+              {tab === "ask"
+                ? "Ask a buyer question, check the answer and keep retests together."
+                : "Find unclear answers, review the evidence and fix your store’s information."}
             </p>
           </div>
-          {tab !== "products" && tab !== "ask" && (
-            <Form method="post">
-              <input type="hidden" name="intent" value="run" />
-              <button
-                className="qa-primary"
-                disabled={
-                  running ||
-                  navigation.state !== "idle" ||
-                  !data.billing.allowed
-                }
-              >
-                {running ? "Test in progress…" : "Run QA check"}
-              </button>
-            </Form>
-          )}
+          {tab === "dashboard" && <RunButton />}
         </header>
-        {!clientReady && <p role="status">Loading dashboard controls…</p>}
-        <p>
-          <Link to="/app/catalog-scan">
-            Catalog data check: first 50 products
-          </Link>
-        </p>
-        <p>
-          <Link to="/app/refund-policy-review">
-            Review a refund policy draft
-          </Link>
-        </p>
         <nav className="qa-tabs" aria-label="Agent QA views">
-          {["dashboard", "ask", "products", "history", "settings", "plans"].map(
-            (t) => (
-              <button
-                key={t}
-                disabled={!clientReady}
-                aria-current={tab === t ? "page" : undefined}
-                onClick={() => setTab(t)}
-              >
-                {t === "ask" ? "Testing chat" : t[0].toUpperCase() + t.slice(1)}
-              </button>
-            ),
-          )}
+          {["dashboard", "ask", "history", "settings"].map((t) => (
+            <button
+              key={t}
+              disabled={!clientReady}
+              aria-current={tab === t ? "page" : undefined}
+              onClick={() => {
+                setTab(t);
+                setAttentionOnly(true);
+                setShowAll(false);
+              }}
+            >
+              {t === "ask" ? "Testing Chat" : t[0].toUpperCase() + t.slice(1)}
+            </button>
+          ))}
         </nav>
         {result?.error && (
           <p role="alert" className="qa-warning">
@@ -173,562 +599,439 @@ export default function QADashboard() {
             {result.message}
           </p>
         )}
-        {tab === "ask" && (
-          <section className="qa-panel">
-            <h3>Test what your store tells a shopper</h3>
-            <ol className="qa-steps">
-              <li>Run tests or ask a question</li>
-              <li>Compare the answer with store evidence</li>
-              <li>Fix settings and test again</li>
-            </ol>
-            <Form method="post">
-              <input type="hidden" name="intent" value="run" />
-              <button
-                className="qa-primary"
-                disabled={
-                  running ||
-                  navigation.state !== "idle" ||
-                  !data.billing.allowed
-                }
-              >
-                Run all 15 automatic tests
-              </button>
-            </Form>
-            <p>Or type your own buyer question below.</p>
-            <p>
-              Test one question against your own store. See the exact answer
-              with available policy evidence. This is a merchant testing tool,
-              not a customer-facing shop chatbot.
-            </p>
-            <Form method="post" className="qa-form">
-              <input type="hidden" name="intent" value="ask_question" />
-              <label>
-                Topic
-                <select name="topic" defaultValue="returns">
-                  <option value="returns">Returns and refunds</option>
-                  <option value="cancellation">Cancellation</option>
-                  <option value="shipping">Shipping</option>
-                  <option value="pickup">Pickup</option>
-                  <option value="international">International shipping</option>
-                  <option value="other">Other store policy</option>
-                </select>
-              </label>
-              <label>
-                Buyer question
-                <textarea
-                  name="query"
-                  minLength={5}
-                  maxLength={1000}
-                  required
-                  placeholder="Can I return this item after opening the packaging?"
-                />
-              </label>
-              <p>
-                Ask about store policies only. Do not include names, contact
-                details, order numbers or other private information.
-              </p>
-              <button
-                className="qa-primary"
-                disabled={
-                  !clientReady ||
-                  running ||
-                  navigation.state !== "idle" ||
-                  !data.billing.allowed
-                }
-              >
-                {running ? "Check in progress…" : "Ask my store"}
-              </button>
-            </Form>
-            <p>
-              The question is sent to your store’s Shopify answer service.
-              {data.aiAssessmentEnabled
-                ? "AI comparison uses captured store evidence. Ambiguous or unsupported claims stay flagged for review."
-                : "AI comparison is not enabled for this store. Supported facts use bounded checks; other answers require review."}{" "}
-              This test does not create orders or change your store.
-            </p>
-          </section>
+        {!data.aiAssessmentEnabled && (
+          <p className="qa-subtle-note">
+            AI assessment is not enabled for this store. Supported facts are
+            checked automatically; other answers need review.
+          </p>
         )}
-        {tab === "products" ? (
-          <ProductExperiment data={data} running={running} />
-        ) : tab === "plans" ? (
-          <section className="qa-panel">
-            <h3>Proposed plans for review</h3>
-            <p>{data.billing.reason}</p>
-            <div className="qa-metrics">
-              {data.plans.map((p) => (
-                <article key={p.name}>
-                  <h4>{p.name}</h4>
-                  <strong>${p.monthlyUSD}/month</strong>
-                  <p>{p.runsPerMonth} QA runs per month (proposed allowance)</p>
-                </article>
-              ))}
-            </div>
-            <p>
-              No purchase or charge is enabled here. Final limits, pricing and
-              paid feature access require approved Shopify App Pricing
-              configuration.
-            </p>
-          </section>
-        ) : tab === "settings" ? (
-          <section className="qa-panel">
-            <h3>Testing preferences</h3>
-            <Form method="post" className="qa-form">
-              <input type="hidden" name="intent" value="settings" />
-              <label>
-                <input
-                  type="checkbox"
-                  name="scheduleEnabled"
-                  defaultChecked={data.settings.scheduleEnabled}
-                />{" "}
-                Enable scheduled checks
-              </label>
-              <label>
-                Frequency
-                <select
-                  name="intervalHours"
-                  defaultValue={data.settings.intervalHours}
-                >
-                  <option value="24">Daily</option>
-                  <option value="168">Weekly</option>
-                </select>
-              </label>
-              <label>
-                Keep history for
-                <select
-                  name="retentionDays"
-                  defaultValue={data.settings.retentionDays}
-                >
-                  {[7, 14, 30].map((n) => (
-                    <option key={n} value={n}>
-                      {n} days
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Buyer country code
-                <input
-                  name="country"
-                  defaultValue={data.settings.country}
-                  maxLength={2}
-                  required
-                />
-              </label>
-              <label>
-                Language code
-                <input
-                  name="language"
-                  defaultValue={data.settings.language}
-                  maxLength={2}
-                  required
-                />
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  name="alertsEnabled"
-                  defaultChecked={data.settings.alertsEnabled}
-                />{" "}
-                Show new issues and settings changes in this dashboard
-              </label>
-              <button className="qa-primary">Save preferences</button>
-            </Form>
-            <p>
-              {data.schedulerEnabled
-                ? "The server scheduler is enabled."
-                : "An external worker or the server scheduler still needs configuring."}{" "}
-              Schedules run only while the hosted worker is operational. Alerts
-              stay inside this app; no emails are sent. Raw answers and policy
-              snapshots follow the selected retention period.
-            </p>
-          </section>
-        ) : (
+        {tab === "dashboard" && (
           <>
-            {tab === "dashboard" && (
-              <>
-                <div className="qa-metrics">
-                  <article>
-                    <span>Supported-fact score</span>
-                    <strong>
-                      {summary?.score === null || !summary
-                        ? "—"
-                        : `${summary.score}%`}
-                    </strong>
-                    <small>
-                      {summary
-                        ? `${summary.graded} of ${summary.total} questions graded`
-                        : "No completed run yet"}
-                    </small>
-                  </article>
-                  <article>
-                    <span>Evidence coverage</span>
-                    <strong>{summary ? `${summary.coverage}%` : "—"}</strong>
-                    <small>Unknowns are never counted as passes</small>
-                  </article>
-                  <article>
-                    <span>Human reviews</span>
-                    <strong>{reviewed}</strong>
-                    <small>Saved separately from automated checks</small>
-                  </article>
-                </div>
-                {data.alerts.length > 0 && (
-                  <section className="qa-panel">
-                    <h3>New issues and changes</h3>
-                    {data.alerts.map((a) => (
-                      <div className="qa-alert" key={a.id}>
-                        <p>{a.message}</p>
-                        <Form method="post">
-                          <input type="hidden" name="intent" value="dismiss" />
-                          <input type="hidden" name="alertId" value={a.id} />
-                          <button>Mark read</button>
-                        </Form>
-                      </div>
-                    ))}
-                  </section>
-                )}
-              </>
-            )}
-            <section className="qa-panel">
-              <h3>Saved runs</h3>
-              {!policyRuns.length ? (
+            <section className="qa-score-panel">
+              <div className="qa-score">
+                <h3>
+                  Answer score{" "}
+                  <span title="Calculated from the original automated grades only. Unknown and unreviewed answers are not passes.">
+                    ⓘ
+                  </span>
+                </h3>
+                <strong>
+                  {summary?.score == null
+                    ? "Not scored"
+                    : `${summary.score}/100`}
+                </strong>
                 <p>
-                  Start a check to save its questions, exact answers, evidence
-                  and results here.
+                  {summary
+                    ? `${summary.graded} of ${summary.total} questions automatically graded`
+                    : "Run your first test to see results."}
+                </p>
+              </div>
+              <div className="qa-score-details">
+                <p>
+                  <span className="qa-dot qa-wrong">!</span>
+                  <strong>{counts.attention}</strong> answers need attention
+                </p>
+                <p>
+                  <span className="qa-dot qa-source_conflict">!</span>
+                  <strong>{counts.conflicts}</strong> policy conflicts
+                </p>
+                <p>
+                  <span className="qa-dot qa-correct">✓</span>
+                  <strong>{counts.passed}</strong> answers passed
+                  {reviewed > 0 ? ` · ${reviewed} human reviewed` : ""}
+                </p>
+                <small>
+                  Counts include saved human reviews. The score uses automated
+                  grades only.
+                </small>
+              </div>
+              <div className="qa-actions">
+                <button
+                  className="qa-primary"
+                  disabled={!run || !counts.attention}
+                  onClick={() => {
+                    setAttentionOnly(true);
+                    problemsRef.current?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  Review problems
+                </button>
+                {run && <Retest run={run} disabled={disabled} />}
+              </div>
+            </section>
+            {run && (
+              <p className="qa-subtle-note">
+                {friendlyDate(run.createdAt)} · {runSummary(run)} ·{" "}
+                {run.results.filter((r) => r.answer?.trim()).length} store
+                answers received
+                {run.notBefore
+                  ? ` · Resuming after ${friendlyDate(run.notBefore)}`
+                  : ""}
+                . {run.error}
+              </p>
+            )}
+            <div className="qa-dashboard-tools">
+              <button
+                onClick={() => {
+                  setNewChat(true);
+                  setTab("ask");
+                  setQuery("");
+                }}
+              >
+                Ask a custom buyer question
+              </button>
+              <Link to="/app/catalog-scan">Product audit</Link>
+              <Link to="/app/refund-policy-review">Review policy drafts</Link>
+              <button onClick={() => setTab("products")}>
+                Product search experiment
+              </button>
+            </div>
+            <SourceCoverage run={run} disabled={disabled} />
+            <section ref={problemsRef} className="qa-problems">
+              <div className="qa-row">
+                <h3>
+                  {attentionOnly
+                    ? "Answers needing attention"
+                    : "Latest test results"}
+                </h3>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={attentionOnly}
+                    onChange={(e) => setAttentionOnly(e.target.checked)}
+                  />{" "}
+                  Only show problems
+                </label>
+              </div>
+              {!run ? (
+                <div className="qa-empty">
+                  <h3>Your first check starts here</h3>
+                  <p>
+                    Test 15 buyer questions against your store’s policies.
+                    You’ll see the exact answers and which ones need attention.
+                  </p>
+                  <RunButton />
+                </div>
+              ) : !displayResults.length ? (
+                <p>
+                  {running
+                    ? "Answers will appear here as the test runs."
+                    : "No results match this filter."}
                 </p>
               ) : (
-                <div className="qa-run-list">
-                  {policyRuns.map((r) => (
-                    <button
+                <div className="qa-problem-grid">
+                  {displayResults.slice(0, showAll ? undefined : 6).map((r) => (
+                    <ResultCard
                       key={r.id}
-                      aria-pressed={run?.id === r.id}
-                      onClick={() => setSelected(r.id)}
-                    >
-                      {new Date(r.createdAt).toLocaleString()} · {r.status} ·{" "}
-                      {
-                        r.results.filter((x) => Boolean(x.answer?.trim()))
-                          .length
-                      }{" "}
-                      answers / {r.results.length} saved results ·{" "}
-                      {r.trigger === "merchant_question"
-                        ? "Buyer question"
-                        : r.trigger}
-                    </button>
+                      result={r}
+                      run={run}
+                      shop={data.settings.shop}
+                      disabled={disabled}
+                    />
                   ))}
                 </div>
               )}
+              {displayResults.length > 6 && (
+                <button
+                  className="qa-show-more"
+                  onClick={() => setShowAll(!showAll)}
+                >
+                  {showAll
+                    ? "Show fewer results"
+                    : `Show all ${displayResults.length} results`}
+                </button>
+              )}
             </section>
-            {run && (
-              <section className="qa-panel">
-                <div className="qa-row">
-                  <h3>Run details</h3>
-                  <button onClick={download}>Download evidence JSON</button>
-                </div>
-                <p>
-                  Status:{" "}
-                  {run.status === "queued" && run.notBefore
-                    ? "Waiting for Shopify cooldown"
-                    : run.status}
-                  . {run.error}{" "}
-                  {run.notBefore
-                    ? `Next attempt after ${new Date(run.notBefore).toLocaleString()}. `
-                    : ""}
-                  {actualAnswers} actual answers received.{" "}
-                  {run.results.filter((r) => r.transport === "skipped").length}{" "}
-                  not sent.{" "}
-                  {
-                    run.results.filter((r) => r.verdict === "endpoint_error")
-                      .length
-                  }{" "}
-                  service errors.
-                  {summary?.stable === false
-                    ? "Settings changed during this run. Review both snapshots before grading."
-                    : ""}
-                </p>
-                <p>
-                  These checks cover available policy facts. Exact delivery,
-                  shipping charges and pickup timing may require context we
-                  cannot verify.
-                </p>
-                <section className="qa-source-coverage">
-                  <h4>Shipping and pickup source coverage</h4>
-                  <p>
-                    <strong>
-                      Shipping:{" "}
-                      {delivery?.shipping.status?.replaceAll("_", " ") ??
-                        "not captured"}
-                      .
-                    </strong>{" "}
-                    {delivery?.shipping.reason ??
-                      "Run a new test to capture delivery settings when the app has permission."}
+            {run && <RunEvidence run={run} download={download} />}
+          </>
+        )}
+        {tab === "ask" && (
+          <div className="qa-chat-layout">
+            <aside className="qa-conversations">
+              <h3>Conversations</h3>
+              <button
+                className="qa-new-chat"
+                onClick={() => {
+                  setNewChat(true);
+                  setSelected(null);
+                  setQuery("");
+                }}
+              >
+                ＋ New test chat
+              </button>
+              <p className="qa-subtle-note">
+                Saved within your history period. Showing the latest{" "}
+                {policyRuns.length} tests.
+              </p>
+              <div className="qa-conversation-list">
+                {conversations.map((c) => (
+                  <button
+                    key={c.id}
+                    aria-pressed={conversation?.id === c.id}
+                    onClick={() => {
+                      setSelected(c.latest.id);
+                      setNewChat(false);
+                      setQuery("");
+                    }}
+                  >
+                    <strong>{c.title}</strong>
+                    <small>{friendlyDate(c.latest.createdAt)}</small>
+                    <span>
+                      {(() => {
+                        const n = reviewCounts(
+                          latestConversationResults(c.runs),
+                        );
+                        return `${n.passed} passed · ${n.attention} need attention`;
+                      })()}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </aside>
+            <section className="qa-chat-thread">
+              <header className="qa-thread-header">
+                <h3>{conversation?.title ?? "New buyer question"}</h3>
+                <small>
+                  {conversation
+                    ? `${conversation.runs.length} saved tests in this conversation`
+                    : "Your conversation will be saved when you send a question."}
+                </small>
+                {conversation && (
+                  <p className="qa-subtle-note">
+                    {conversationCounts.passed} passed ·{" "}
+                    {conversationCounts.attention} need attention across the
+                    latest answer to each question.
                   </p>
-                  <p>
-                    <strong>
-                      Pickup:{" "}
-                      {delivery?.pickup.status?.replaceAll("_", " ") ??
-                        "not captured"}
-                      .
-                    </strong>{" "}
-                    {delivery?.pickup.reason ??
-                      "No enabled or disabled pickup value has been inferred."}
-                  </p>
-                  {(delivery?.shipping.status === "not_authorized" ||
-                    delivery?.pickup.status === "not_authorized") && (
-                    <>
-                      <p>
-                        Checking this configuration needs optional read access
-                        to shipping and location settings. Shopify will ask you
-                        to approve or decline. This does not grant permission to
-                        change those settings.
+                )}
+              </header>
+              <div className="qa-message-history" ref={messageHistoryRef}>
+                {!conversation ? (
+                  <div className="qa-empty">
+                    <h3>What would a shopper ask?</h3>
+                    <p>
+                      Try a return, cancellation, shipping or pickup question.
+                      Your store’s answer, the result and retests stay here.
+                    </p>
+                  </div>
+                ) : (
+                  conversation.runs.map((item) => (
+                    <section key={item.id} className="qa-thread-run">
+                      <p className="qa-date-divider">
+                        {friendlyDate(item.createdAt)} ·{" "}
+                        {item.parentRunId
+                          ? "Retest"
+                          : item.trigger === "merchant_question"
+                            ? "Buyer question"
+                            : "Automatic test"}{" "}
+                        · {runSummary(item)}
                       </p>
-                      <Form method="post">
-                        <input
-                          type="hidden"
-                          name="intent"
-                          value="delivery_access"
-                        />
-                        <button
-                          disabled={running || navigation.state !== "idle"}
-                        >
-                          Review optional shipping and pickup access
-                        </button>
-                      </Form>
-                    </>
-                  )}
-                  {delivery?.pickup.status === "available" && (
-                    <p>
-                      {
-                        delivery.pickup.locations.filter(
-                          (l) => l.active && l.enabled,
-                        ).length
-                      }{" "}
-                      active locations have pickup enabled. Configured estimates
-                      do not confirm stock, hours or order readiness.
-                    </p>
-                  )}
-                </section>
-                {comparison.length > 0 && (
-                  <section className="qa-before-after">
-                    <h3>Before and after</h3>
-                    <p>
-                      Same questions and buyer context. Before:{" "}
-                      {new Date(parent!.createdAt).toLocaleString()}. After:{" "}
-                      {new Date(run.createdAt).toLocaleString()}.
-                    </p>
-                    {comparison.map((c) => (
-                      <article key={c.question}>
-                        <h4>{c.question}</h4>
-                        <div className="qa-comparison-columns">
-                          <div>
-                            <strong>
-                              Before:{" "}
-                              {labels[c.beforeVerdict] ?? c.beforeVerdict}
-                            </strong>
-                            <p>{c.beforeAnswer ?? "No answer"}</p>
-                          </div>
-                          <div>
-                            <strong>
-                              After: {labels[c.afterVerdict] ?? c.afterVerdict}
-                            </strong>
-                            <p>{c.afterAnswer ?? "No answer"}</p>
-                          </div>
-                        </div>
-                        <p>
-                          {c.change === "resolved"
-                            ? "Previously failed; now supported by the captured evidence."
-                            : c.change === "regressed"
-                              ? "This answer now needs attention."
-                              : "Result: " + c.change}
-                        </p>
-                      </article>
-                    ))}
-                  </section>
-                )}
-                {run.parentRunId && !comparison.length && (
-                  <p>
-                    Before/after comparison is unavailable until matching
-                    questions and context are saved. Older history may have
-                    expired.
-                  </p>
-                )}
-                {run.results.map((r) => {
-                  const assessment = parsed<{
-                    assessment?: {
-                      expectedAnswer?: string;
-                      suggestedFix?: string;
-                      settingsUrl?: string;
-                      settingsLabel?: string;
-                      assessmentMethod?: string;
-                      confidence?: number;
-                    };
-                  }>(r.rawJson, {}).assessment;
-                  const safeSettingsUrl = assessment?.settingsUrl?.startsWith(
-                    `https://admin.shopify.com/store/${data.settings.shop.split(".")[0]}/settings/`,
-                  )
-                    ? assessment.settingsUrl
-                    : null;
-                  return (
-                    <details
-                      className="qa-result"
-                      key={r.id}
-                      open={
-                        tab === "ask" &&
-                        (run.results.length === 1 ||
-                          [
-                            "wrong",
-                            "missing",
-                            "off_topic",
-                            "source_conflict",
-                          ].includes(r.verdict))
-                      }
-                    >
-                      <summary>
-                        <span className={`qa-badge qa-${r.verdict}`}>
-                          {labels[r.verdict] ?? r.verdict}
-                        </span>{" "}
-                        {r.question}
-                      </summary>
-                      <div className="qa-result-body">
-                        <h4>Shopper asked</h4>
-                        <p>{r.question}</p>
-                        <h4>Exact store answer</h4>
-                        <p className="qa-answer">
-                          {r.answer ?? "No answer was received."}
-                        </p>
-                        <h4>Our QA result</h4>
-                        <p>
-                          <strong>{labels[r.verdict] ?? r.verdict}</strong>
-                          {assessment?.assessmentMethod ===
-                          "ai_with_source_validation"
-                            ? " · AI assessment with checked source quotes"
-                            : " · Bounded evidence check or review required"}
-                        </p>
-                        {assessment?.expectedAnswer && (
-                          <>
-                            <h4>Expected answer from captured settings</h4>
-                            <p className="qa-expected">
-                              {assessment.expectedAnswer}
-                            </p>
-                          </>
-                        )}
-                        <h4>Why this result</h4>
-                        <p>{r.explanation}</p>
-                        {assessment?.suggestedFix && (
-                          <>
-                            <h4>What needs to change</h4>
-                            <p>{assessment.suggestedFix}</p>
-                          </>
-                        )}
-                        {safeSettingsUrl && (
-                          <a
-                            className="qa-settings-link"
-                            href={safeSettingsUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {assessment?.settingsLabel ??
-                              "Open Shopify settings"}
-                          </a>
-                        )}
-                        <h4>Source evidence</h4>
-                        {parsed<{ source: string; quote: string }[]>(
-                          r.evidenceJson,
-                          [],
-                        ).map((e, i) => (
-                          <blockquote key={i}>
-                            <p>{e.quote}</p>
-                            <small>{e.source}</small>
-                          </blockquote>
-                        ))}
-                        <details>
-                          <summary>Inspect raw response</summary>
-                          <pre>
-                            {JSON.stringify(parsed(r.rawJson, {}), null, 2)}
-                          </pre>
-                        </details>
-                        <Form method="post" className="qa-review">
-                          <input type="hidden" name="intent" value="review" />
-                          <input type="hidden" name="resultId" value={r.id} />
-                          <label>
-                            Your reviewed verdict
-                            <select
-                              name="verdict"
-                              defaultValue={r.reviewedVerdict ?? "needs_review"}
-                            >
-                              {Object.entries(labels)
-                                .filter(
-                                  ([v]) =>
-                                    !["endpoint_error", "skipped"].includes(v),
-                                )
-                                .map(([v, label]) => (
-                                  <option key={v} value={v}>
-                                    {label}
-                                  </option>
-                                ))}
-                            </select>
-                          </label>
-                          <label>
-                            Evidence-based review note
-                            <textarea
-                              name="note"
-                              defaultValue={r.reviewNote ?? ""}
-                              minLength={5}
-                              maxLength={1000}
-                              required
+                      {item.parentRunId && (
+                        <Comparison run={item} runs={policyRuns} />
+                      )}
+                      {item.results.length > 1 ? (
+                        <details className="qa-suite-results">
+                          <summary>
+                            {item.results.length} saved test results · Open to
+                            review
+                          </summary>
+                          {item.results.map((r) => (
+                            <ResultCard
+                              key={r.id}
+                              result={r}
+                              run={item}
+                              shop={data.settings.shop}
+                              disabled={disabled}
+                              chat
                             />
-                          </label>
-                          <button>Save human review</button>
-                        </Form>
-                        {r.reviewedAt && (
-                          <p>
-                            Reviewed {new Date(r.reviewedAt).toLocaleString()}.
-                            Original automated result retained.
-                          </p>
-                        )}
-                      </div>
-                    </details>
-                  );
-                })}
-                {["complete", "error"].includes(run.status) && (
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="retest" />
-                    <input type="hidden" name="runId" value={run.id} />
-                    <button
-                      className="qa-primary"
-                      disabled={
-                        running ||
-                        navigation.state !== "idle" ||
-                        !data.billing.allowed
-                      }
-                    >
-                      Test again with the same questions
-                    </button>
-                    <p>
-                      Make changes manually in Shopify first. This creates a new
-                      saved test and keeps the previous answers.
-                    </p>
-                  </Form>
+                          ))}
+                        </details>
+                      ) : (
+                        item.results.map((r) => (
+                          <ResultCard
+                            key={r.id}
+                            result={r}
+                            run={item}
+                            shop={data.settings.shop}
+                            disabled={disabled}
+                            chat
+                          />
+                        ))
+                      )}
+                      {!item.results.length && (
+                        <p role="status">
+                          {item.status === "error"
+                            ? "The test did not finish. Check its saved evidence before retrying."
+                            : "Waiting for your store’s answer…"}
+                        </p>
+                      )}
+                      {item.error && <p className="qa-warning">{item.error}</p>}
+                      {finished(item) && (
+                        <div className="qa-actions">
+                          <Retest
+                            run={item}
+                            disabled={disabled}
+                            label={
+                              item.results.length === 1
+                                ? "Test again"
+                                : "Retest these questions"
+                            }
+                          />
+                          <small>
+                            Retesting asks again; it does not change your store.
+                          </small>
+                        </div>
+                      )}
+                      <RunEvidence run={item} download={download} />
+                    </section>
+                  ))
                 )}
-                <details>
-                  <summary>Settings captured before this run</summary>
-                  <pre>
-                    {JSON.stringify(
-                      {
-                        before: parsed(run.truthJson, {}),
-                        after: parsed(run.finalTruthJson, {}),
-                      },
-                      null,
-                      2,
-                    )}
-                  </pre>
-                </details>
+              </div>
+              {QuestionForm()}
+            </section>
+          </div>
+        )}
+        {tab === "history" && (
+          <section className="qa-panel">
+            <h3>Test history</h3>
+            <p>
+              Open a test to see its answers, reviews and linked retests.
+              History is kept for {data.settings.retentionDays} days. Showing
+              the latest {policyRuns.length} tests.
+            </p>
+            <div className="qa-history-list">
+              {policyRuns.map((r) => (
+                <button key={r.id} onClick={() => openConversation(r.id)}>
+                  <strong>
+                    {friendlyDate(r.createdAt)} · {runSummary(r)}
+                  </strong>
+                  <small>
+                    {r.parentRunId
+                      ? "Retest"
+                      : r.trigger === "merchant_question"
+                        ? (r.results[0]?.question ?? "Buyer question")
+                        : "Automatic store check"}
+                  </small>
+                </button>
+              ))}
+            </div>
+            {!policyRuns.length && <p>No saved tests yet.</p>}
+          </section>
+        )}
+        {tab === "products" && (
+          <>
+            <button onClick={() => setTab("dashboard")}>← Dashboard</button>
+            <ProductExperiment data={data} running={running} />
+          </>
+        )}
+        {tab === "settings" && (
+          <>
+            <section className="qa-panel">
+              <h3>Testing preferences</h3>
+              <Form method="post" className="qa-form">
+                <input type="hidden" name="intent" value="settings" />
+                <label>
+                  <input
+                    type="checkbox"
+                    name="scheduleEnabled"
+                    defaultChecked={data.settings.scheduleEnabled}
+                  />{" "}
+                  Enable scheduled checks
+                </label>
+                <label>
+                  Frequency
+                  <select
+                    name="intervalHours"
+                    defaultValue={data.settings.intervalHours}
+                  >
+                    <option value="24">Daily</option>
+                    <option value="168">Weekly</option>
+                  </select>
+                </label>
+                <label>
+                  Keep history for
+                  <select
+                    name="retentionDays"
+                    defaultValue={data.settings.retentionDays}
+                  >
+                    {[7, 14, 30].map((n) => (
+                      <option key={n} value={n}>
+                        {n} days
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Buyer country code
+                  <input
+                    name="country"
+                    defaultValue={data.settings.country}
+                    maxLength={2}
+                    required
+                  />
+                </label>
+                <label>
+                  Language code
+                  <input
+                    name="language"
+                    defaultValue={data.settings.language}
+                    maxLength={2}
+                    required
+                  />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    name="alertsEnabled"
+                    defaultChecked={data.settings.alertsEnabled}
+                  />{" "}
+                  Show new issues and settings changes in this dashboard
+                </label>
+                <button className="qa-primary">Save preferences</button>
+              </Form>
+              <p>
+                {data.schedulerEnabled
+                  ? "The server scheduler is enabled."
+                  : "An external worker or the server scheduler still needs configuring."}{" "}
+                Schedules run only while the hosted worker is operational.
+                Alerts stay inside this app; no emails are sent. Raw answers and
+                policy snapshots follow the selected retention period.
+              </p>
+            </section>
+            <SourceCoverage run={run} disabled={disabled} />
+            <details className="qa-panel">
+              <summary>Plans and allowances</summary>
+              <p>{data.billing.reason}</p>
+              {data.plans.map((p) => (
+                <p key={p.name}>
+                  {p.name}: ${p.monthlyUSD}/month · {p.runsPerMonth} runs/month
+                  (proposal)
+                </p>
+              ))}
+              <p>
+                No purchase or charge is enabled here. Paid access requires
+                approved Shopify pricing.
+              </p>
+            </details>
+            {data.alerts.length > 0 && (
+              <section className="qa-panel">
+                <h3>Notifications</h3>
+                {data.alerts.map((a) => (
+                  <div className="qa-alert" key={a.id}>
+                    <p>{a.message}</p>
+                    <Form method="post">
+                      <input type="hidden" name="intent" value="dismiss" />
+                      <input type="hidden" name="alertId" value={a.id} />
+                      <button>Mark read</button>
+                    </Form>
+                  </div>
+                ))}
               </section>
             )}
           </>
         )}
         <footer className="qa-footer">
-          Read-only development testing. No product edits, carts, orders,
-          payments or ranking measurements. Development preview:{" "}
-          {data.billing.name}.
+          Tests do not change store settings or create orders. Saved answers and
+          reviews follow your history settings.
         </footer>
       </div>
     </s-page>
