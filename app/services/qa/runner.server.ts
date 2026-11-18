@@ -1,4 +1,16 @@
 import {
+  PHASE_ONE_QUESTIONS,
+  PHASE_ONE_VERSION,
+  guidanceFor,
+  retryDelayMs,
+} from "./phase-one";
+import {
+  assessWithAi,
+  configuredQaProvider,
+  newAiBudget,
+  type AssessmentProvider,
+} from "./ai-grader.server";
+import {
   MERCHANT_QUESTION_TRIGGER,
   questionRequest,
   assessMerchantAnswer,
@@ -23,8 +35,7 @@ import {
   truthFingerprint,
   type Grade,
 } from "./grader";
-import { ask, discover, questions, pause, type Probe } from "./client.server";
-import { generateStoreQuestions } from "./questions.server";
+import { ask, discover, pause, type Probe } from "./client.server";
 import { billingState } from "./billing.server";
 import {
   claimRun,
@@ -39,6 +50,7 @@ export type RunDeps = ProductDeps & {
   discover?: typeof discover;
   pause?: typeof pause;
   questions?: Array<{ id: string; query: string }>;
+  assessmentProvider?: AssessmentProvider;
 };
 const fingerprint = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function executeRun(id: string, deps: RunDeps) {
@@ -62,7 +74,9 @@ export async function executeRun(id: string, deps: RunDeps) {
     const billing = await billingState(admin);
     if (!billing.allowed) throw new Error("Paid features are not configured.");
     stage = "Shopify policy settings read";
-    const truth = await readReturnsTruth(admin);
+    const truth: ReturnsTruth = run.truthJson
+      ? JSON.parse(run.truthJson)
+      : await readReturnsTruth(admin);
     if (truth.shop && truth.shop !== run.shop)
       throw new Error("Truth snapshot belongs to a different store.");
     // Keep the source snapshot even if discovery cannot start.
@@ -82,19 +96,57 @@ export async function executeRun(id: string, deps: RunDeps) {
     const settings = await db.qASettings.findUniqueOrThrow({
       where: { shop: run.shop },
     });
-    const context = { country: settings.country, language: settings.language };
+    const frozen = run.requestJson ? JSON.parse(run.requestJson) : {};
+    const context = frozen.context ?? {
+      country: settings.country,
+      language: settings.language,
+    };
     const custom =
       run.trigger === MERCHANT_QUESTION_TRIGGER
         ? questionRequest.parse(JSON.parse(run.requestJson ?? "null"))
         : null;
-    const qs = custom
+    const qs: Array<{ id: string; query: string }> = custom
       ? [{ id: "merchant-question", query: custom.query }]
-      : (deps.questions ?? generateStoreQuestions(truth, context));
+      : (frozen.questions ??
+        deps.questions ??
+        PHASE_ONE_QUESTIONS.map(({ id, query }) => ({ id, query })));
+    await db.qARun.updateMany({
+      where: { id, leaseToken: token },
+      data: {
+        requestJson: JSON.stringify({
+          ...frozen,
+          ...(custom ?? {}),
+          questions: qs,
+          context,
+          suiteVersion: PHASE_ONE_VERSION,
+        }),
+      },
+    });
+    const aiBudget = newAiBudget();
+    const provider = deps.assessmentProvider ?? configuredQaProvider(run.shop);
+    const existingResults = await db.qAResult.findMany({
+      where: { runId: id },
+    });
     stage = "buyer question execution";
     const grades: Grade[] = [];
     let stop = !discovery.available;
     for (const q of qs) {
       if (!(await ownsRun(id, run.shop, token))) return;
+      const existing = existingResults.find(
+        (r) =>
+          r.questionId === q.id &&
+          r.transport !== "http_error" &&
+          r.transport !== "skipped",
+      );
+      if (existing) {
+        grades.push({
+          verdict: existing.verdict as Grade["verdict"],
+          explanation: existing.explanation,
+          evidence: JSON.parse(existing.evidenceJson),
+          scope: "Saved assessment from the same test.",
+        });
+        continue;
+      }
       const probe: Probe = stop
         ? {
             status: "skipped",
@@ -106,13 +158,50 @@ export async function executeRun(id: string, deps: RunDeps) {
             rateLimited: false,
           }
         : await (deps.ask ?? ask)(run.shop, q.query, context);
-      const grade = custom
+      const boundedGrade = custom
         ? assessMerchantAnswer(custom.topic, probe.answer, probe.status, truth)
         : gradePolicyAnswer(q.id, probe.answer, probe.status, truth);
+      if (
+        !custom &&
+        boundedGrade.verdict === "correct" &&
+        !["returns-standard", "cancellation-standard"].includes(q.id)
+      ) {
+        boundedGrade.verdict = "needs_review";
+        boundedGrade.explanation =
+          "A bounded fact matches, but this question asks for additional conditions. The complete answer still needs assessment.";
+      }
+      const guidance = guidanceFor(custom?.topic ?? q.id, run.shop, truth);
+      const grade = await assessWithAi(
+        q.query,
+        custom?.topic ?? q.id,
+        probe.answer,
+        probe.status,
+        truth,
+        boundedGrade,
+        aiBudget,
+        provider,
+      );
+      const assessment = { ...guidance, ...grade };
+      const previousAttempt = existingResults.find(
+        (r) => r.questionId === q.id,
+      );
+      const oldRaw = previousAttempt
+        ? JSON.parse(previousAttempt.rawJson)
+        : null;
+      const attempts = [
+        ...(oldRaw?.attempts ?? []),
+        ...(oldRaw?.probe?.httpStatus === 429 ? [oldRaw.probe] : []),
+      ].slice(-3);
+      const rawEvidence = JSON.stringify({
+        probe: probe.raw,
+        assessment,
+        ...(attempts.length ? { attempts } : {}),
+      });
       grades.push(grade);
       if (!(await ownsRun(id, run.shop, token))) return;
-      await db.qAResult.create({
-        data: {
+      await db.qAResult.upsert({
+        where: { runId_questionId: { runId: id, questionId: q.id } },
+        create: {
           runId: id,
           questionId: q.id,
           question: q.query,
@@ -121,16 +210,50 @@ export async function executeRun(id: string, deps: RunDeps) {
           verdict: grade.verdict,
           explanation: grade.explanation,
           evidenceJson: JSON.stringify(grade.evidence),
-          rawJson: JSON.stringify(probe.raw),
+          rawJson: rawEvidence,
+          elapsedMs: probe.elapsedMs,
+        },
+        update: {
+          answer: probe.answer,
+          transport: probe.status,
+          verdict: grade.verdict,
+          explanation: grade.explanation,
+          evidenceJson: JSON.stringify(grade.evidence),
+          rawJson: rawEvidence,
           elapsedMs: probe.elapsedMs,
         },
       });
+      if (probe.rateLimited) {
+        const raw = probe.raw as { headers?: Record<string, string> };
+        const delay = retryDelayMs(raw?.headers?.["retry-after"]);
+        await db.qARun.updateMany({
+          where: { id, leaseToken: token },
+          data: {
+            status: run.retryCount >= 3 ? "error" : "queued",
+            notBefore:
+              run.retryCount >= 3 ? null : new Date(Date.now() + delay),
+            retryCount: { increment: 1 },
+            error:
+              run.retryCount >= 3
+                ? "Shopify repeatedly limited this test. Saved answers are retained; wait before testing again."
+                : "Shopify asked us to wait. This test will resume from its unanswered question after the cooldown; keep this page open or use the hosted worker.",
+            leaseToken: null,
+            leaseUntil: null,
+          },
+        });
+        if (run.retryCount >= 3)
+          await db.qASettings.updateMany({
+            where: { shop: run.shop, activeRunId: id },
+            data: { activeRunId: null },
+          });
+        return;
+      }
       await db.qARun.updateMany({
         where: { id, leaseToken: token },
         data: { leaseUntil: new Date(Date.now() + LEASE_MS) },
       });
       stop = stop || probe.rateLimited;
-      if (!stop) await (deps.pause ?? pause)(1100);
+      if (!stop) await (deps.pause ?? pause)(4000);
     }
     stage = "final Shopify settings verification";
     const finalTruth = await readReturnsTruth(admin);
@@ -158,15 +281,11 @@ export async function executeRun(id: string, deps: RunDeps) {
     }
     const summary = {
       ...summarize(grades),
-      ...(custom
-        ? {
-            score: null,
-            graded: 0,
-            coverage: 0,
-            label:
-              "Merchant-authored question; human review required. No automatic correctness score.",
-          }
-        : {}),
+      aiAssessment: {
+        enabled: Boolean(provider),
+        calls: aiBudget.calls,
+        stopped: aiBudget.stopped,
+      },
       stable,
     };
     const previous = await db.qARun.findFirst({
@@ -196,6 +315,7 @@ export async function executeRun(id: string, deps: RunDeps) {
         where: { id, leaseToken: token, status: "running" },
         data: {
           status: "complete",
+          error: null,
           summaryJson: JSON.stringify(summary),
           finalTruthJson: JSON.stringify(finalTruth),
           finishedAt: new Date(),
@@ -391,7 +511,10 @@ export function drainQueue(deps: RunDeps) {
     try {
       for (let n = 0; n < 20; n++) {
         const next = await db.qARun.findFirst({
-          where: { status: "queued" },
+          where: {
+            status: "queued",
+            OR: [{ notBefore: null }, { notBefore: { lte: new Date() } }],
+          },
           orderBy: { createdAt: "asc" },
         });
         if (!next) break;
