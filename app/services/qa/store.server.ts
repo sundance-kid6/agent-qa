@@ -21,6 +21,7 @@ export async function queueRun(
   resumeId?: string,
   request?: unknown,
   parentRunId?: string,
+  conversationRunId?: string,
 ) {
   const question =
     trigger === MERCHANT_QUESTION_TRIGGER
@@ -56,6 +57,37 @@ export async function queueRun(
     if (resumeId && trigger !== CATALOG_REVIEW_TRIGGER)
       throw new Error("Catalog scan cannot be resumed.");
     const id = resumeId ?? randomUUID();
+    let conversation: { id: string; title: string } | undefined;
+    let conversationContext: unknown;
+    if (question) {
+      if (conversationRunId) {
+        const anchor = await tx.qARun.findFirst({
+          where: {
+            id: conversationRunId,
+            shop,
+            trigger: { in: [MERCHANT_QUESTION_TRIGGER, "manual"] },
+          },
+        });
+        if (!anchor)
+          throw new Error(
+            "Conversation not found for this store. Start a new test chat.",
+          );
+        const saved = anchor.requestJson ? JSON.parse(anchor.requestJson) : {};
+        conversation = saved.conversation ?? {
+          id: anchor.parentRunId ?? anchor.id,
+          title: String(saved.query ?? "Automatic store check").slice(0, 90),
+        };
+        conversationContext = saved.context;
+      } else if (parentRunId && request && typeof request === "object") {
+        const saved = request as {
+          conversation?: { id: string; title: string };
+          context?: unknown;
+        };
+        conversation = saved.conversation;
+        conversationContext = saved.context;
+      }
+      conversation ??= { id, title: question.query.slice(0, 90) };
+    }
     if (resumeId) {
       const resumed = await tx.qARun.updateMany({
         where: {
@@ -85,7 +117,13 @@ export async function queueRun(
             requestJson: question
               ? JSON.stringify({
                   ...question,
-                  ...(request && typeof request === "object"
+                  conversation,
+                  ...(conversationContext
+                    ? { context: conversationContext }
+                    : {}),
+                  ...(request &&
+                  typeof request === "object" &&
+                  (request as any).context
                     ? { context: (request as any).context }
                     : {}),
                 })
@@ -108,6 +146,10 @@ export async function queueRetest(shop: string, parentRunId: string) {
   )
     throw new Error("Completed policy test not found for this store.");
   const saved = parent.requestJson ? JSON.parse(parent.requestJson) : {};
+  saved.conversation ??= {
+    id: parent.parentRunId ?? parent.id,
+    title: String(saved.query ?? "Automatic store check").slice(0, 90),
+  };
   const request =
     parent.trigger === MERCHANT_QUESTION_TRIGGER
       ? saved

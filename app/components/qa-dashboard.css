@@ -265,3 +265,461 @@ blockquote {
   padding: 16px;
   margin: 18px 0;
 }
+
+/* Merchant overview and saved testing conversations. */
+.qa-shell {
+  max-width: 1220px;
+  padding: 8px 20px;
+}
+.qa-shell h3 {
+  font-size: 18px;
+}
+.qa-shell h4 {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.qa-shell p {
+  line-height: 1.55;
+}
+.qa-shell small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.qa-shell a {
+  color: #17644b;
+}
+.qa-shell .qa-button {
+  display: inline-block;
+  text-decoration: none;
+  border: 1px solid #d5dce0;
+  border-radius: 7px;
+  font-size: 13px;
+  padding: 10px 14px;
+}
+.qa-shell button {
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.qa-shell button:hover:not(:disabled) {
+  background: #edf5f0;
+  border-color: #82a793;
+}
+.qa-header h2 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  letter-spacing: -0.025em;
+}
+.qa-header p {
+  margin-bottom: 0;
+}
+.qa-subtle-note {
+  color: #65736c;
+  font-size: 12px;
+}
+.qa-score-panel {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 0.85fr;
+  border: 1px solid #cfded4;
+  border-radius: 14px;
+  background: #fff;
+  margin: 24px 0 12px;
+  overflow: hidden;
+  align-items: center;
+}
+.qa-score {
+  padding: 28px;
+  background: linear-gradient(135deg, #edf6ed, #f9fcf8);
+  align-self: stretch;
+}
+.qa-score h3 {
+  margin: 0 0 12px;
+}
+.qa-score h3 span {
+  font-size: 14px;
+  color: #758278;
+}
+.qa-score strong {
+  display: block;
+  font-size: clamp(28px, 3vw, 44px);
+  color: #124932;
+  letter-spacing: -0.04em;
+}
+.qa-score p {
+  font-size: 12px;
+  color: #586b60;
+  margin-bottom: 0;
+}
+.qa-score-details {
+  padding: 18px 26px;
+}
+.qa-score-details p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.qa-dot {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.qa-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.qa-score-panel > .qa-actions {
+  padding: 20px;
+}
+.qa-dashboard-tools {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.qa-problems {
+  scroll-margin-top: 20px;
+  margin-top: 28px;
+}
+.qa-problems > .qa-row {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.qa-problem-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.qa-problem-card {
+  background: white;
+  border: 1px solid #d7e0da;
+  border-radius: 12px;
+  padding: 20px;
+  overflow: hidden;
+  min-width: 0;
+}
+.qa-problem-card p {
+  font-size: 14px;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.qa-problem-card > .qa-row {
+  margin-bottom: 18px;
+}
+.qa-badge {
+  display: inline-block;
+  font-weight: 600;
+  border-radius: 20px;
+  margin: 0;
+}
+.qa-missing,
+.qa-off_topic {
+  background: #ffeded;
+  color: #982c2c;
+}
+.qa-endpoint_error,
+.qa-skipped {
+  background: #eef0f3;
+  color: #5c6672;
+}
+.qa-buyer-bubble {
+  background: #f3f6f4;
+  padding: 14px;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.qa-store-bubble {
+  background: #f0f7f1;
+  border: 1px solid #e0eae2;
+  padding: 14px;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.qa-outcome {
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 14px 0;
+  font-size: 14px;
+}
+.qa-recommendation {
+  padding: 14px;
+  border: 1px solid #d6e6db;
+  border-radius: 9px;
+  background: #fbfdfb;
+}
+.qa-recommendation .qa-actions {
+  margin-top: 14px;
+}
+.qa-recommendation button {
+  font-size: 13px;
+}
+.qa-evidence {
+  border-top: 1px solid #e7ece8;
+  padding-top: 14px;
+  margin-top: 16px;
+}
+.qa-evidence > summary,
+.qa-advanced > summary,
+.qa-source-coverage > summary {
+  cursor: pointer;
+  color: #43574a;
+  font-size: 13px;
+  font-weight: 600;
+}
+.qa-evidence h4 {
+  margin-top: 16px;
+}
+.qa-evidence blockquote {
+  font-size: 12px;
+  max-height: 180px;
+  overflow: auto;
+}
+.qa-evidence .qa-review {
+  margin: 20px 0;
+  font-size: 13px;
+}
+.qa-expected {
+  max-height: 160px;
+  font-size: 12px !important;
+}
+.qa-advanced {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #e1e7e3;
+  border-radius: 8px;
+}
+.qa-advanced pre {
+  max-height: 220px;
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  background: #f4f6f5;
+  padding: 12px;
+}
+.qa-source-coverage {
+  font-size: 13px;
+  background: #f8faf8;
+}
+.qa-chat-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.qa-conversations {
+  border: 1px solid #d8e2da;
+  border-radius: 12px;
+  padding: 18px;
+  background: white;
+  position: sticky;
+  top: 15px;
+}
+.qa-conversations h3 {
+  margin-top: 0;
+}
+.qa-shell .qa-new-chat {
+  width: 100%;
+  color: #17644b;
+  border-color: #75a58a;
+  background: #eff7f0;
+}
+.qa-conversation-list {
+  display: grid;
+  max-height: 540px;
+  overflow-y: auto;
+  gap: 6px;
+  margin-top: 14px;
+}
+.qa-conversation-list button {
+  display: grid;
+  text-align: left;
+  gap: 6px;
+  padding: 12px;
+  border-color: transparent;
+  overflow-wrap: anywhere;
+}
+.qa-conversation-list button strong {
+  font-size: 13px;
+}
+.qa-conversation-list button span {
+  font-size: 11px;
+  color: #607369;
+}
+.qa-conversation-list button[aria-pressed="true"] {
+  background: #e8f3e9;
+  border-left: 3px solid #237547;
+}
+.qa-chat-thread {
+  border: 1px solid #d8e2da;
+  border-radius: 12px;
+  background: #fff;
+  min-width: 0;
+  overflow: hidden;
+}
+.qa-thread-header {
+  border-bottom: 1px solid #e5eae6;
+  padding: 20px;
+}
+.qa-thread-header h3 {
+  margin: 0 0 6px;
+}
+.qa-message-history {
+  max-height: 640px;
+  min-height: 300px;
+  overflow-y: auto;
+  padding: 18px;
+}
+.qa-chat-message {
+  margin: 14px 0;
+}
+.qa-chat-message .qa-buyer-bubble {
+  margin-left: 18%;
+  background: #edf2f0;
+}
+.qa-chat-message .qa-store-bubble {
+  margin-right: 6%;
+}
+.qa-date-divider {
+  color: #63716a;
+  font-size: 11px;
+  border-bottom: 1px solid #e3e8e4;
+  padding: 12px 0;
+}
+.qa-thread-run + .qa-thread-run {
+  margin-top: 26px;
+}
+.qa-suite-results > summary {
+  cursor: pointer;
+  padding: 14px;
+  background: #f0f5f1;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.qa-before-after {
+  padding: 16px;
+  background: #fafcfb;
+  border: 1px solid #dae3dc;
+  border-radius: 10px;
+  margin: 14px 0;
+}
+.qa-before-after p {
+  font-size: 13px;
+}
+.qa-before-after article {
+  padding: 12px 0;
+}
+.qa-comparison-columns > div {
+  background: #f2f6f3;
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+.qa-chat-composer {
+  border-top: 1px solid #d8e2da;
+  padding: 18px;
+  background: #fbfdfb;
+}
+.qa-chat-composer label {
+  display: grid;
+  font-size: 12px;
+  color: #52645b;
+  gap: 5px;
+}
+.qa-chat-composer > label {
+  max-width: 240px;
+  margin-bottom: 12px;
+}
+.qa-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.qa-composer-row label {
+  flex: 1;
+}
+.qa-composer-row textarea {
+  resize: vertical;
+  min-height: 48px;
+  box-sizing: border-box;
+  width: 100%;
+}
+.qa-history-list {
+  display: grid;
+  gap: 10px;
+}
+.qa-history-list button {
+  text-align: left;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.qa-history-list strong {
+  font-size: 14px;
+}
+.qa-empty {
+  padding: 32px;
+  color: #586a60;
+}
+.qa-empty h3 {
+  color: #233c2d;
+}
+@media (max-width: 950px) {
+  .qa-score-panel {
+    grid-template-columns: 1fr 1.3fr;
+  }
+  .qa-score-panel > .qa-actions {
+    grid-column: 1/-1;
+    padding-top: 0;
+  }
+  .qa-chat-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .qa-shell {
+    padding: 8px;
+  }
+  .qa-score-panel,
+  .qa-problem-grid,
+  .qa-chat-layout {
+    grid-template-columns: 1fr;
+  }
+  .qa-score-panel > .qa-actions {
+    grid-column: auto;
+  }
+  .qa-conversations {
+    position: static;
+  }
+  .qa-conversation-list {
+    max-height: 180px;
+  }
+  .qa-message-history {
+    max-height: 560px;
+  }
+  .qa-composer-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .qa-comparison-columns {
+    grid-template-columns: 1fr;
+  }
+  .qa-problem-card {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa-shell * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
