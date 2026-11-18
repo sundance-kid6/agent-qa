@@ -283,6 +283,11 @@ export async function executeRun(id: string, deps: RunDeps) {
       ...summarize(grades),
       aiAssessment: {
         enabled: Boolean(provider),
+        provider: provider
+          ? deps.assessmentProvider
+            ? "injected"
+            : (process.env.QA_AI_PROVIDER ?? "gemini")
+          : null,
         calls: aiBudget.calls,
         stopped: aiBudget.stopped,
       },
