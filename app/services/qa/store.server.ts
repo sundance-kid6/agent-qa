@@ -1,4 +1,8 @@
 import { CATALOG_REVIEW_TRIGGER } from "../catalog-review/contract";
+import {
+  MERCHANT_QUESTION_TRIGGER,
+  questionRequest,
+} from "./merchant-question";
 import { randomUUID } from "node:crypto";
 import db from "../../db.server";
 import { installedDomain } from "./client.server";
@@ -15,7 +19,12 @@ export async function queueRun(
   shop: string,
   trigger = "manual",
   resumeId?: string,
+  request?: unknown,
 ) {
+  const question =
+    trigger === MERCHANT_QUESTION_TRIGGER
+      ? questionRequest.parse(request)
+      : null;
   await settingsFor(shop);
   await recoverInterrupted(new Date(), shop);
   return db.$transaction(async (tx) => {
@@ -26,6 +35,11 @@ export async function queueRun(
         where: { id: current.activeRunId, shop },
       });
       if (run && ["queued", "running"].includes(run.status)) {
+        if (
+          trigger === MERCHANT_QUESTION_TRIGGER ||
+          run.trigger === MERCHANT_QUESTION_TRIGGER
+        )
+          throw new Error("Another scan is in progress for this store.");
         if (
           run.trigger !== trigger &&
           (run.trigger === CATALOG_REVIEW_TRIGGER ||
@@ -62,7 +76,14 @@ export async function queueRun(
       throw new Error("Another run was queued. Refresh the dashboard.");
     return resumeId
       ? tx.qARun.findUniqueOrThrow({ where: { id } })
-      : tx.qARun.create({ data: { id, shop, trigger } });
+      : tx.qARun.create({
+          data: {
+            id,
+            shop,
+            trigger,
+            requestJson: question ? JSON.stringify(question) : null,
+          },
+        });
   });
 }
 export async function recoverInterrupted(now = new Date(), shop?: string) {

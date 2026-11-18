@@ -1,0 +1,1 @@
+ALTER TABLE "QARun" ADD COLUMN "requestJson" TEXT;

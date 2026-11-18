@@ -49,7 +49,16 @@ export default function QADashboard() {
     }, 3000);
     return () => clearInterval(timer);
   }, [running, revalidator]);
-  const policyRuns = data.runs.filter((r) => r.trigger !== "product_demo");
+  useEffect(() => {
+    if (result && "runId" in result && result.runId) setSelected(result.runId);
+  }, [result]);
+  const policyRuns = data.runs.filter(
+    (r) =>
+      r.trigger !== "product_demo" &&
+      (tab === "ask"
+        ? r.trigger === "merchant_question"
+        : tab === "history" || r.trigger !== "merchant_question"),
+  );
   const run = policyRuns.find((r) => r.id === selected) ?? policyRuns[0],
     summary = parsed<ReturnTypeSummary | null>(run?.summaryJson ?? null, null);
   const reviewed = run?.results.filter((r) => r.reviewedVerdict).length ?? 0;
@@ -92,7 +101,7 @@ export default function QADashboard() {
               evidence.
             </p>
           </div>
-          {tab !== "products" && (
+          {tab !== "products" && tab !== "ask" && (
             <Form method="post">
               <input type="hidden" name="intent" value="run" />
               <button
@@ -114,9 +123,13 @@ export default function QADashboard() {
             Catalog data check: first 50 products
           </Link>
         </p>
-        <p><Link to="/app/refund-policy-review">Review a refund policy draft</Link></p>
+        <p>
+          <Link to="/app/refund-policy-review">
+            Review a refund policy draft
+          </Link>
+        </p>
         <nav className="qa-tabs" aria-label="Agent QA views">
-          {["dashboard", "products", "history", "settings", "plans"].map(
+          {["dashboard", "ask", "products", "history", "settings", "plans"].map(
             (t) => (
               <button
                 key={t}
@@ -124,7 +137,9 @@ export default function QADashboard() {
                 aria-current={tab === t ? "page" : undefined}
                 onClick={() => setTab(t)}
               >
-                {t[0].toUpperCase() + t.slice(1)}
+                {t === "ask"
+                  ? "Ask a buyer question"
+                  : t[0].toUpperCase() + t.slice(1)}
               </button>
             ),
           )}
@@ -139,6 +154,61 @@ export default function QADashboard() {
             {result.message}
           </p>
         )}
+        {tab === "ask" && (
+          <section className="qa-panel">
+            <h3>What would a shopper ask your store?</h3>
+            <p>
+              Test one question against your own store. See the exact answer
+              with available policy evidence. This is a merchant testing tool,
+              not a customer-facing shop chatbot.
+            </p>
+            <Form method="post" className="qa-form">
+              <input type="hidden" name="intent" value="ask_question" />
+              <label>
+                Topic
+                <select name="topic" defaultValue="returns">
+                  <option value="returns">Returns and refunds</option>
+                  <option value="cancellation">Cancellation</option>
+                  <option value="shipping">Shipping</option>
+                  <option value="pickup">Pickup</option>
+                  <option value="international">International shipping</option>
+                  <option value="other">Other store policy</option>
+                </select>
+              </label>
+              <label>
+                Buyer question
+                <textarea
+                  name="query"
+                  minLength={5}
+                  maxLength={1000}
+                  required
+                  placeholder="Can I return this item after opening the packaging?"
+                />
+              </label>
+              <p>
+                Ask about store policies only. Do not include names, contact
+                details, order numbers or other private information.
+              </p>
+              <button
+                className="qa-primary"
+                disabled={
+                  !clientReady ||
+                  running ||
+                  navigation.state !== "idle" ||
+                  !data.billing.allowed
+                }
+              >
+                {running ? "Check in progress…" : "Ask my store"}
+              </button>
+            </Form>
+            <p>
+              The question is sent to your store’s Shopify answer service.
+              Free-form answers need human review; a matching number alone does
+              not prove the whole answer is correct. This test does not create
+              orders or change your store.
+            </p>
+          </section>
+        )}
         {tab === "products" ? (
           <ProductExperiment data={data} running={running} />
         ) : tab === "plans" ? (
@@ -150,7 +220,7 @@ export default function QADashboard() {
                 <article key={p.name}>
                   <h4>{p.name}</h4>
                   <strong>${p.monthlyUSD}/month</strong>
-                  <p>{p.runsPerMonth} six-question runs per month</p>
+                  <p>{p.runsPerMonth} QA runs per month (proposed allowance)</p>
                 </article>
               ))}
             </div>
@@ -295,7 +365,10 @@ export default function QADashboard() {
                       onClick={() => setSelected(r.id)}
                     >
                       {new Date(r.createdAt).toLocaleString()} · {r.status} ·{" "}
-                      {r.results.length} answers · {r.trigger}
+                      {r.results.length} answers ·{" "}
+                      {r.trigger === "merchant_question"
+                        ? "Buyer question"
+                        : r.trigger}
                     </button>
                   ))}
                 </div>
@@ -319,7 +392,11 @@ export default function QADashboard() {
                   cannot verify.
                 </p>
                 {run.results.map((r) => (
-                  <details className="qa-result" key={r.id}>
+                  <details
+                    className="qa-result"
+                    key={r.id}
+                    open={tab === "ask"}
+                  >
                     <summary>
                       <span className={`qa-badge qa-${r.verdict}`}>
                         {labels[r.verdict] ?? r.verdict}
@@ -327,6 +404,8 @@ export default function QADashboard() {
                       {r.question}
                     </summary>
                     <div className="qa-result-body">
+                      <h4>Shopper asked</h4>
+                      <p>{r.question}</p>
                       <h4>Exact store answer</h4>
                       <p className="qa-answer">
                         {r.answer ?? "No answer was received."}

@@ -33,8 +33,18 @@ export function profileURL() {
       throw new Error("QA_AGENT_PROFILE_URL must be an HTTPS profile.");
     return u.toString();
   }
-  if (process.env.NODE_ENV === "production")
-    throw new Error("Production requires a hosted QA_AGENT_PROFILE_URL.");
+  if (process.env.NODE_ENV === "production") {
+    // This route ships with the app. Derive it from the deployed origin rather
+    // than requiring a second environment variable to repeat that origin.
+    try {
+      const app = new URL(process.env.SHOPIFY_APP_URL ?? "");
+      if (app.protocol !== "https:" || app.username || app.password)
+        throw new Error("Invalid app URL");
+      return new URL("/ucp/ask-profile.json", app.origin).toString();
+    } catch {
+      throw new Error("Configure a hosted HTTPS app URL or QA_AGENT_PROFILE_URL for policy checks.");
+    }
+  }
   return "https://shopify.dev/ucp/agent-profiles/examples/draft/ask.json";
 }
 export async function discover(shop: string) {
