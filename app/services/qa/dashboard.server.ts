@@ -1,3 +1,4 @@
+import { qaAiEnabled } from "./ai-grader.server";
 import { requestDeliveryReadAccess } from "./delivery-access.server";
 import {
   MERCHANT_QUESTION_TRIGGER,
@@ -63,10 +64,7 @@ export async function loadDashboard(request: Request) {
     plans: proposedPlans,
     schedulerEnabled: process.env.QA_SCHEDULER_ENABLED === "1",
     productDemo: productDemoGate(session.shop),
-    aiAssessmentEnabled:
-      process.env.QA_AI_ENABLED === "1" &&
-      process.env.QA_AI_SHOP === session.shop &&
-      Boolean(process.env.GEMINI_API_KEY?.trim()),
+    aiAssessmentEnabled: qaAiEnabled(session.shop),
   };
 }
 export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;
