@@ -1,3 +1,4 @@
+import { deliverySources } from "./delivery-settings";
 import { z } from "zod";
 import type { ReturnsTruth } from "../returns-truth.server";
 import { compareReturns, plainPolicy } from "../returns-compare";
@@ -65,6 +66,8 @@ export function assessMerchantAnswer(
         evidence,
       );
   }
+  for (const source of deliverySources(truth.delivery, topic))
+    evidence.push({ source: source.source, quote: source.text });
   if (!evidence.length)
     return result(
       "truth_unavailable",

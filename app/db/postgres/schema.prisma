@@ -84,6 +84,9 @@ model QARun {
   truthJson     String?
   finalTruthJson String?
   requestJson   String?
+  parentRunId   String?
+  notBefore     DateTime?
+  retryCount    Int        @default(0)
   discoveryJson String?
   summaryJson   String?
   error         String?

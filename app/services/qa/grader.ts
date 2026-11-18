@@ -1,3 +1,4 @@
+import { deliverySources } from "./delivery-settings";
 import type { ReturnsTruth } from "../returns-truth.server";
 import { compareReturns, plainPolicy } from "../returns-compare";
 
@@ -74,7 +75,12 @@ export function resolveCategory(id: string): string {
   if (id === "cancellation" || id.startsWith("cancel")) return "cancellation";
   if (id === "shipping" || id.startsWith("ship")) return "shipping";
   if (id === "pickup" || id.startsWith("pickup")) return "pickup";
-  if (id === "international" || id.startsWith("international") || id.startsWith("intl")) return "international";
+  if (
+    id === "international" ||
+    id.startsWith("international") ||
+    id.startsWith("intl")
+  )
+    return "international";
   return id;
 }
 
@@ -122,6 +128,19 @@ export function gradePolicyAnswer(
       "source_conflict",
       "Resolve the refund policy/default rule conflict before grading related return answers.",
     );
+  if (category === "shipping" || category === "pickup") {
+    const config = deliverySources(truth.delivery, category);
+    const written = reference(truth, ["SHIPPING_POLICY"]);
+    const evidence = [
+      ...written,
+      ...config.map((s) => ({ source: s.source, quote: s.text })),
+    ];
+    return result(
+      evidence.length ? "needs_review" : "truth_unavailable",
+      "Compare the listed shipping or configured pickup facts with the captured settings. Basket charges, arrival promises, stock, hours and pickup readiness require additional context.",
+      evidence,
+    );
+  }
   let evidence = reference(
     truth,
     category === "used-items"
@@ -136,12 +155,6 @@ export function gradePolicyAnswer(
     return result(
       "truth_unavailable",
       "No relevant written policy was available. No facts were inferred from its absence.",
-    );
-  if (category === "shipping" || category === "pickup")
-    return result(
-      "needs_review",
-      "An exact shipping charge, arrival date or pickup-today promise needs item, address and availability context that this policy-only test does not have.",
-      evidence,
     );
   const parse =
     category === "used-items"
@@ -220,6 +233,7 @@ export function truthFingerprint(truth: ReturnsTruth) {
       body: p.body,
       url: p.url,
     })),
+    delivery: truth.delivery,
     rules: {
       status: truth.rules.status,
       profiles: truth.rules.profiles.map((p) => ({

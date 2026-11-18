@@ -9,6 +9,8 @@ automatically_update_urls_on_dev = true
 
 [access_scopes]
 scopes = "read_products,read_legal_policies"
+# Optional: requested only after the merchant chooses delivery configuration checks.
+optional_scopes = ["read_shipping", "read_locations"]
 
 [auth]
 redirect_urls = [

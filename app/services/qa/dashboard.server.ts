@@ -1,3 +1,4 @@
+import { requestDeliveryReadAccess } from "./delivery-access.server";
 import {
   MERCHANT_QUESTION_TRIGGER,
   questionRequest,
@@ -7,7 +8,12 @@ import { PRODUCT_TRIGGER } from "../products/runner.server";
 import { z } from "zod";
 import db from "../../db.server";
 import { authenticate, unauthenticated } from "../../shopify.server";
-import { readDashboard, queueRun, recoverInterrupted } from "./store.server";
+import {
+  readDashboard,
+  queueRun,
+  queueRetest,
+  recoverInterrupted,
+} from "./store.server";
 import { drainQueue } from "./runner.server";
 import { billingState, proposedPlans } from "./billing.server";
 export const workerDeps = {
@@ -44,12 +50,23 @@ export async function loadDashboard(request: Request) {
   }
   await recoverInterrupted(new Date(), session.shop);
   const data = await readDashboard(session.shop);
+  if (
+    data.runs.some(
+      (r) =>
+        r.status === "queued" && (!r.notBefore || r.notBefore <= new Date()),
+    )
+  )
+    kickWorker();
   return {
     ...data,
     billing: await billingState(admin),
     plans: proposedPlans,
     schedulerEnabled: process.env.QA_SCHEDULER_ENABLED === "1",
     productDemo: productDemoGate(session.shop),
+    aiAssessmentEnabled:
+      process.env.QA_AI_ENABLED === "1" &&
+      process.env.QA_AI_SHOP === session.shop &&
+      Boolean(process.env.GEMINI_API_KEY?.trim()),
   };
 }
 export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;
@@ -72,11 +89,30 @@ const reviewVerdicts = z.enum([
   "source_conflict",
 ]);
 export async function dashboardAction(request: Request) {
-  const { session, admin } = await authenticate.admin(request),
+  const { session, admin, scopes } = await authenticate.admin(request),
     shop = session.shop;
   const form = await request.formData(),
     intent = String(form.get("intent") ?? "run");
   try {
+    if (intent === "delivery_access") {
+      const result = await requestDeliveryReadAccess(scopes);
+      return {
+        error: result.ready ? null : result.message,
+        message: result.ready ? result.message : null,
+      };
+    }
+    if (intent === "retest") {
+      if (!(await billingState(admin)).allowed)
+        return { error: "Paid features are not configured.", message: null };
+      const run = await queueRetest(shop, String(form.get("runId") ?? ""));
+      kickWorker();
+      return {
+        error: null,
+        message:
+          "Retest queued using the same questions and buyer context. New results will be linked to the previous test.",
+        runId: run.id,
+      };
+    }
     if (intent === "ask_question") {
       const billing = await billingState(admin);
       if (!billing.allowed) return { error: billing.reason, message: null };
@@ -184,6 +220,7 @@ export async function dashboardAction(request: Request) {
     }
     return { error: "Unknown action.", message: null };
   } catch (error) {
+    if (error instanceof Response) throw error;
     return {
       error:
         error instanceof z.ZodError

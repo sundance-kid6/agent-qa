@@ -1,3 +1,5 @@
+import type { DeliverySettings } from "../services/qa/delivery-settings";
+import { compareQuestionRuns } from "../services/qa/phase-one";
 import ProductExperiment from "./product-experiment";
 import { useEffect, useState } from "react";
 import {
@@ -20,8 +22,8 @@ function parsed<T>(json: string | null, fallback: T): T {
   }
 }
 const labels: Record<string, string> = {
-  correct: "Supported match",
-  wrong: "Confirmed mismatch",
+  correct: "Correct",
+  wrong: "Wrong",
   missing: "Missing answer",
   off_topic: "Off topic",
   needs_review: "Needs review",
@@ -37,7 +39,7 @@ export default function QADashboard() {
     revalidator = useRevalidator();
   const [clientReady, setClientReady] = useState(false);
   useEffect(() => setClientReady(true), []);
-  const [tab, setTab] = useState("dashboard"),
+  const [tab, setTab] = useState("ask"),
     [selected, setSelected] = useState<string | null>(null);
   const running = data.runs.some((r) =>
     ["queued", "running"].includes(r.status),
@@ -55,12 +57,31 @@ export default function QADashboard() {
   const policyRuns = data.runs.filter(
     (r) =>
       r.trigger !== "product_demo" &&
-      (tab === "ask"
-        ? r.trigger === "merchant_question"
-        : tab === "history" || r.trigger !== "merchant_question"),
+      (tab === "ask" || tab === "history" || r.trigger !== "merchant_question"),
   );
   const run = policyRuns.find((r) => r.id === selected) ?? policyRuns[0],
     summary = parsed<ReturnTypeSummary | null>(run?.summaryJson ?? null, null);
+  const parent = data.runs.find((r) => r.id === run?.parentRunId);
+  const contextFor = (r: typeof run | undefined) =>
+    parsed<{ context?: { country: string; language: string } }>(
+      r?.requestJson ?? null,
+      {},
+    ).context;
+  const oldContext = contextFor(parent),
+    newContext = contextFor(run);
+  const comparison =
+    parent && run && oldContext && newContext
+      ? compareQuestionRuns(
+          { ...oldContext, results: parent.results },
+          { ...newContext, results: run.results },
+        )
+      : [];
+  const delivery = parsed<{ delivery?: DeliverySettings }>(
+    run?.truthJson ?? null,
+    {},
+  ).delivery;
+  const actualAnswers =
+    run?.results.filter((r) => Boolean(r.answer?.trim())).length ?? 0;
   const reviewed = run?.results.filter((r) => r.reviewedVerdict).length ?? 0;
   function download() {
     if (!run) return;
@@ -137,9 +158,7 @@ export default function QADashboard() {
                 aria-current={tab === t ? "page" : undefined}
                 onClick={() => setTab(t)}
               >
-                {t === "ask"
-                  ? "Ask a buyer question"
-                  : t[0].toUpperCase() + t.slice(1)}
+                {t === "ask" ? "Testing chat" : t[0].toUpperCase() + t.slice(1)}
               </button>
             ),
           )}
@@ -156,7 +175,26 @@ export default function QADashboard() {
         )}
         {tab === "ask" && (
           <section className="qa-panel">
-            <h3>What would a shopper ask your store?</h3>
+            <h3>Test what your store tells a shopper</h3>
+            <ol className="qa-steps">
+              <li>Run tests or ask a question</li>
+              <li>Compare the answer with store evidence</li>
+              <li>Fix settings and test again</li>
+            </ol>
+            <Form method="post">
+              <input type="hidden" name="intent" value="run" />
+              <button
+                className="qa-primary"
+                disabled={
+                  running ||
+                  navigation.state !== "idle" ||
+                  !data.billing.allowed
+                }
+              >
+                Run all 15 automatic tests
+              </button>
+            </Form>
+            <p>Or type your own buyer question below.</p>
             <p>
               Test one question against your own store. See the exact answer
               with available policy evidence. This is a merchant testing tool,
@@ -203,9 +241,10 @@ export default function QADashboard() {
             </Form>
             <p>
               The question is sent to your store’s Shopify answer service.
-              Free-form answers need human review; a matching number alone does
-              not prove the whole answer is correct. This test does not create
-              orders or change your store.
+              {data.aiAssessmentEnabled
+                ? "AI comparison uses captured store evidence. Ambiguous or unsupported claims stay flagged for review."
+                : "AI comparison is not enabled for this store. Supported facts use bounded checks; other answers require review."}{" "}
+              This test does not create orders or change your store.
             </p>
           </section>
         )}
@@ -365,7 +404,11 @@ export default function QADashboard() {
                       onClick={() => setSelected(r.id)}
                     >
                       {new Date(r.createdAt).toLocaleString()} · {r.status} ·{" "}
-                      {r.results.length} answers ·{" "}
+                      {
+                        r.results.filter((x) => Boolean(x.answer?.trim()))
+                          .length
+                      }{" "}
+                      answers / {r.results.length} saved results ·{" "}
                       {r.trigger === "merchant_question"
                         ? "Buyer question"
                         : r.trigger}
@@ -381,7 +424,22 @@ export default function QADashboard() {
                   <button onClick={download}>Download evidence JSON</button>
                 </div>
                 <p>
-                  Status: {run.status}. {run.error}{" "}
+                  Status:{" "}
+                  {run.status === "queued" && run.notBefore
+                    ? "Waiting for Shopify cooldown"
+                    : run.status}
+                  . {run.error}{" "}
+                  {run.notBefore
+                    ? `Next attempt after ${new Date(run.notBefore).toLocaleString()}. `
+                    : ""}
+                  {actualAnswers} actual answers received.{" "}
+                  {run.results.filter((r) => r.transport === "skipped").length}{" "}
+                  not sent.{" "}
+                  {
+                    run.results.filter((r) => r.verdict === "endpoint_error")
+                      .length
+                  }{" "}
+                  service errors.
                   {summary?.stable === false
                     ? "Settings changed during this run. Review both snapshots before grading."
                     : ""}
@@ -391,85 +449,265 @@ export default function QADashboard() {
                   shipping charges and pickup timing may require context we
                   cannot verify.
                 </p>
-                {run.results.map((r) => (
-                  <details
-                    className="qa-result"
-                    key={r.id}
-                    open={tab === "ask"}
-                  >
-                    <summary>
-                      <span className={`qa-badge qa-${r.verdict}`}>
-                        {labels[r.verdict] ?? r.verdict}
-                      </span>{" "}
-                      {r.question}
-                    </summary>
-                    <div className="qa-result-body">
-                      <h4>Shopper asked</h4>
-                      <p>{r.question}</p>
-                      <h4>Exact store answer</h4>
-                      <p className="qa-answer">
-                        {r.answer ?? "No answer was received."}
+                <section className="qa-source-coverage">
+                  <h4>Shipping and pickup source coverage</h4>
+                  <p>
+                    <strong>
+                      Shipping:{" "}
+                      {delivery?.shipping.status?.replaceAll("_", " ") ??
+                        "not captured"}
+                      .
+                    </strong>{" "}
+                    {delivery?.shipping.reason ??
+                      "Run a new test to capture delivery settings when the app has permission."}
+                  </p>
+                  <p>
+                    <strong>
+                      Pickup:{" "}
+                      {delivery?.pickup.status?.replaceAll("_", " ") ??
+                        "not captured"}
+                      .
+                    </strong>{" "}
+                    {delivery?.pickup.reason ??
+                      "No enabled or disabled pickup value has been inferred."}
+                  </p>
+                  {(delivery?.shipping.status === "not_authorized" ||
+                    delivery?.pickup.status === "not_authorized") && (
+                    <>
+                      <p>
+                        Checking this configuration needs optional read access
+                        to shipping and location settings. Shopify will ask you
+                        to approve or decline. This does not grant permission to
+                        change those settings.
                       </p>
-                      <h4>Why this result</h4>
-                      <p>{r.explanation}</p>
-                      <h4>Source evidence</h4>
-                      {parsed<{ source: string; quote: string }[]>(
-                        r.evidenceJson,
-                        [],
-                      ).map((e, i) => (
-                        <blockquote key={i}>
-                          <p>{e.quote}</p>
-                          <small>{e.source}</small>
-                        </blockquote>
-                      ))}
-                      <details>
-                        <summary>Inspect raw response</summary>
-                        <pre>
-                          {JSON.stringify(parsed(r.rawJson, {}), null, 2)}
-                        </pre>
-                      </details>
-                      <Form method="post" className="qa-review">
-                        <input type="hidden" name="intent" value="review" />
-                        <input type="hidden" name="resultId" value={r.id} />
-                        <label>
-                          Your reviewed verdict
-                          <select
-                            name="verdict"
-                            defaultValue={r.reviewedVerdict ?? "needs_review"}
-                          >
-                            {Object.entries(labels)
-                              .filter(
-                                ([v]) =>
-                                  !["endpoint_error", "skipped"].includes(v),
-                              )
-                              .map(([v, label]) => (
-                                <option key={v} value={v}>
-                                  {label}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
-                        <label>
-                          Evidence-based review note
-                          <textarea
-                            name="note"
-                            defaultValue={r.reviewNote ?? ""}
-                            minLength={5}
-                            maxLength={1000}
-                            required
-                          />
-                        </label>
-                        <button>Save human review</button>
+                      <Form method="post">
+                        <input
+                          type="hidden"
+                          name="intent"
+                          value="delivery_access"
+                        />
+                        <button
+                          disabled={running || navigation.state !== "idle"}
+                        >
+                          Review optional shipping and pickup access
+                        </button>
                       </Form>
-                      {r.reviewedAt && (
+                    </>
+                  )}
+                  {delivery?.pickup.status === "available" && (
+                    <p>
+                      {
+                        delivery.pickup.locations.filter(
+                          (l) => l.active && l.enabled,
+                        ).length
+                      }{" "}
+                      active locations have pickup enabled. Configured estimates
+                      do not confirm stock, hours or order readiness.
+                    </p>
+                  )}
+                </section>
+                {comparison.length > 0 && (
+                  <section className="qa-before-after">
+                    <h3>Before and after</h3>
+                    <p>
+                      Same questions and buyer context. Before:{" "}
+                      {new Date(parent!.createdAt).toLocaleString()}. After:{" "}
+                      {new Date(run.createdAt).toLocaleString()}.
+                    </p>
+                    {comparison.map((c) => (
+                      <article key={c.question}>
+                        <h4>{c.question}</h4>
+                        <div className="qa-comparison-columns">
+                          <div>
+                            <strong>
+                              Before:{" "}
+                              {labels[c.beforeVerdict] ?? c.beforeVerdict}
+                            </strong>
+                            <p>{c.beforeAnswer ?? "No answer"}</p>
+                          </div>
+                          <div>
+                            <strong>
+                              After: {labels[c.afterVerdict] ?? c.afterVerdict}
+                            </strong>
+                            <p>{c.afterAnswer ?? "No answer"}</p>
+                          </div>
+                        </div>
                         <p>
-                          Reviewed {new Date(r.reviewedAt).toLocaleString()}.
-                          Original automated result retained.
+                          {c.change === "resolved"
+                            ? "Previously failed; now supported by the captured evidence."
+                            : c.change === "regressed"
+                              ? "This answer now needs attention."
+                              : "Result: " + c.change}
                         </p>
-                      )}
-                    </div>
-                  </details>
-                ))}
+                      </article>
+                    ))}
+                  </section>
+                )}
+                {run.parentRunId && !comparison.length && (
+                  <p>
+                    Before/after comparison is unavailable until matching
+                    questions and context are saved. Older history may have
+                    expired.
+                  </p>
+                )}
+                {run.results.map((r) => {
+                  const assessment = parsed<{
+                    assessment?: {
+                      expectedAnswer?: string;
+                      suggestedFix?: string;
+                      settingsUrl?: string;
+                      settingsLabel?: string;
+                      assessmentMethod?: string;
+                      confidence?: number;
+                    };
+                  }>(r.rawJson, {}).assessment;
+                  const safeSettingsUrl = assessment?.settingsUrl?.startsWith(
+                    `https://admin.shopify.com/store/${data.settings.shop.split(".")[0]}/settings/`,
+                  )
+                    ? assessment.settingsUrl
+                    : null;
+                  return (
+                    <details
+                      className="qa-result"
+                      key={r.id}
+                      open={
+                        tab === "ask" &&
+                        (run.results.length === 1 ||
+                          [
+                            "wrong",
+                            "missing",
+                            "off_topic",
+                            "source_conflict",
+                          ].includes(r.verdict))
+                      }
+                    >
+                      <summary>
+                        <span className={`qa-badge qa-${r.verdict}`}>
+                          {labels[r.verdict] ?? r.verdict}
+                        </span>{" "}
+                        {r.question}
+                      </summary>
+                      <div className="qa-result-body">
+                        <h4>Shopper asked</h4>
+                        <p>{r.question}</p>
+                        <h4>Exact store answer</h4>
+                        <p className="qa-answer">
+                          {r.answer ?? "No answer was received."}
+                        </p>
+                        <h4>Our QA result</h4>
+                        <p>
+                          <strong>{labels[r.verdict] ?? r.verdict}</strong>
+                          {assessment?.assessmentMethod ===
+                          "ai_with_source_validation"
+                            ? " · AI assessment with checked source quotes"
+                            : " · Bounded evidence check or review required"}
+                        </p>
+                        {assessment?.expectedAnswer && (
+                          <>
+                            <h4>Expected answer from captured settings</h4>
+                            <p className="qa-expected">
+                              {assessment.expectedAnswer}
+                            </p>
+                          </>
+                        )}
+                        <h4>Why this result</h4>
+                        <p>{r.explanation}</p>
+                        {assessment?.suggestedFix && (
+                          <>
+                            <h4>What needs to change</h4>
+                            <p>{assessment.suggestedFix}</p>
+                          </>
+                        )}
+                        {safeSettingsUrl && (
+                          <a
+                            className="qa-settings-link"
+                            href={safeSettingsUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {assessment?.settingsLabel ??
+                              "Open Shopify settings"}
+                          </a>
+                        )}
+                        <h4>Source evidence</h4>
+                        {parsed<{ source: string; quote: string }[]>(
+                          r.evidenceJson,
+                          [],
+                        ).map((e, i) => (
+                          <blockquote key={i}>
+                            <p>{e.quote}</p>
+                            <small>{e.source}</small>
+                          </blockquote>
+                        ))}
+                        <details>
+                          <summary>Inspect raw response</summary>
+                          <pre>
+                            {JSON.stringify(parsed(r.rawJson, {}), null, 2)}
+                          </pre>
+                        </details>
+                        <Form method="post" className="qa-review">
+                          <input type="hidden" name="intent" value="review" />
+                          <input type="hidden" name="resultId" value={r.id} />
+                          <label>
+                            Your reviewed verdict
+                            <select
+                              name="verdict"
+                              defaultValue={r.reviewedVerdict ?? "needs_review"}
+                            >
+                              {Object.entries(labels)
+                                .filter(
+                                  ([v]) =>
+                                    !["endpoint_error", "skipped"].includes(v),
+                                )
+                                .map(([v, label]) => (
+                                  <option key={v} value={v}>
+                                    {label}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                          <label>
+                            Evidence-based review note
+                            <textarea
+                              name="note"
+                              defaultValue={r.reviewNote ?? ""}
+                              minLength={5}
+                              maxLength={1000}
+                              required
+                            />
+                          </label>
+                          <button>Save human review</button>
+                        </Form>
+                        {r.reviewedAt && (
+                          <p>
+                            Reviewed {new Date(r.reviewedAt).toLocaleString()}.
+                            Original automated result retained.
+                          </p>
+                        )}
+                      </div>
+                    </details>
+                  );
+                })}
+                {["complete", "error"].includes(run.status) && (
+                  <Form method="post">
+                    <input type="hidden" name="intent" value="retest" />
+                    <input type="hidden" name="runId" value={run.id} />
+                    <button
+                      className="qa-primary"
+                      disabled={
+                        running ||
+                        navigation.state !== "idle" ||
+                        !data.billing.allowed
+                      }
+                    >
+                      Test again with the same questions
+                    </button>
+                    <p>
+                      Make changes manually in Shopify first. This creates a new
+                      saved test and keeps the previous answers.
+                    </p>
+                  </Form>
+                )}
                 <details>
                   <summary>Settings captured before this run</summary>
                   <pre>

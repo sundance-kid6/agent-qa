@@ -105,13 +105,13 @@ test("integrated queue, evidence, tenant boundaries, alerts, schedule and uninst
   await Promise.all([executeRun(first.id, deps), executeRun(first.id, deps)]);
   assert.equal(
     questionsSent,
-    40,
+    15,
     "Atomic job claim must prevent duplicate question calls",
   );
   let dashboard = await readDashboard(shop);
   assert.equal(dashboard.runs.length, 1);
   assert.equal(dashboard.runs[0].status, "complete");
-  assert.equal(dashboard.runs[0].results.length, 40);
+  assert.equal(dashboard.runs[0].results.length, 15);
   assert.ok(dashboard.runs[0].truthJson);
   assert.ok(dashboard.runs.every((r) => r.shop === shop));
   assert.equal(
@@ -142,11 +142,19 @@ test("integrated queue, evidence, tenant boundaries, alerts, schedule and uninst
     where: { id: rate.id },
     include: { results: true },
   });
+  assert.equal(rateRun.status, "queued");
   assert.equal(
-    rateRun.results.filter((r) => r.verdict === "skipped").length,
-    39,
+    rateRun.results.length,
+    1,
+    "Unsent questions must not be represented as answers",
   );
+  assert.ok(rateRun.notBefore);
   limited = false;
+  await db.qARun.update({
+    where: { id: rate.id },
+    data: { notBefore: new Date(0) },
+  });
+  await executeRun(rate.id, deps);
   const now = new Date();
   await db.qASettings.update({
     where: { shop },

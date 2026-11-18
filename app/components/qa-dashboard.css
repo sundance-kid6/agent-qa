@@ -220,3 +220,48 @@ blockquote {
     flex-wrap: wrap;
   }
 }
+
+.qa-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  padding-left: 20px;
+  color: #586775;
+  font-size: 14px;
+}
+.qa-comparison-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.qa-before-after article {
+  border-top: 1px solid #dce3e5;
+  padding: 16px 0;
+}
+.qa-expected {
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+  background: #eef6f1;
+  padding: 14px;
+  border-radius: 6px;
+}
+.qa-settings-link {
+  display: inline-block;
+  margin: 4px 0 14px;
+  color: #15563f;
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .qa-comparison-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.qa-source-coverage {
+  background: #f3f6f5;
+  border: 1px solid #d7dfdb;
+  border-radius: 10px;
+  padding: 16px;
+  margin: 18px 0;
+}

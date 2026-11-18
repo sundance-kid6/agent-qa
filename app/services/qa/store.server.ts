@@ -20,6 +20,7 @@ export async function queueRun(
   trigger = "manual",
   resumeId?: string,
   request?: unknown,
+  parentRunId?: string,
 ) {
   const question =
     trigger === MERCHANT_QUESTION_TRIGGER
@@ -81,11 +82,55 @@ export async function queueRun(
             id,
             shop,
             trigger,
-            requestJson: question ? JSON.stringify(question) : null,
+            requestJson: question
+              ? JSON.stringify({
+                  ...question,
+                  ...(request && typeof request === "object"
+                    ? { context: (request as any).context }
+                    : {}),
+                })
+              : request
+                ? JSON.stringify(request)
+                : null,
+            parentRunId: parentRunId ?? null,
           },
         });
   });
 }
+export async function queueRetest(shop: string, parentRunId: string) {
+  const parent = await db.qARun.findFirst({
+    where: { id: parentRunId, shop, status: { in: ["complete", "error"] } },
+    include: { results: true },
+  });
+  if (
+    !parent ||
+    [PRODUCT_TRIGGER_NAME, CATALOG_REVIEW_TRIGGER].includes(parent.trigger)
+  )
+    throw new Error("Completed policy test not found for this store.");
+  const saved = parent.requestJson ? JSON.parse(parent.requestJson) : {};
+  const request =
+    parent.trigger === MERCHANT_QUESTION_TRIGGER
+      ? saved
+      : {
+          ...saved,
+          questions:
+            saved.questions ??
+            parent.results.map((r) => ({
+              id: r.questionId,
+              query: r.question,
+            })),
+        };
+  return queueRun(
+    shop,
+    parent.trigger === MERCHANT_QUESTION_TRIGGER
+      ? MERCHANT_QUESTION_TRIGGER
+      : "manual",
+    undefined,
+    request,
+    parent.id,
+  );
+}
+const PRODUCT_TRIGGER_NAME = "product_demo";
 export async function recoverInterrupted(now = new Date(), shop?: string) {
   const stale = await db.qARun.findMany({
     where: {
@@ -120,10 +165,15 @@ export async function claimRun(id: string) {
   const token = randomUUID(),
     now = new Date();
   const claimed = await db.qARun.updateMany({
-    where: { id, status: "queued" },
+    where: {
+      id,
+      status: "queued",
+      OR: [{ notBefore: null }, { notBefore: { lte: now } }],
+    },
     data: {
       status: "running",
       startedAt: now,
+      notBefore: null,
       leaseToken: token,
       leaseUntil: new Date(+now + LEASE_MS),
     },
