@@ -182,3 +182,61 @@ model RefundPolicyDraft {
   approvedAt    DateTime?
   updatedAt     DateTime   @updatedAt
 }
+
+// Private source documents and their independent testing conversations.
+model QADocument {
+  id              String @id @default(uuid())
+  shop            String
+  fileName        String
+  mimeType        String
+  bytes           Bytes
+  sha256          String
+  status          String @default("queued")
+  extractionJson  String?
+  sourceReviewedAt DateTime?
+  revision        Int @default(0)
+  errorCode       String?
+  leaseToken      String?
+  leaseUntil      DateTime?
+  attempts        Int @default(0)
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+  questions       QADocumentQuestion[]
+
+  @@index([shop, createdAt])
+  @@index([status, createdAt])
+  @@index([expiresAt])
+}
+
+model QADocumentQuestion {
+  id              String @id @default(uuid())
+  shop            String
+  documentId      String
+  document        QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  question        String
+  sku             String
+  parentId        String?
+  sourceRevision  Int
+  status          String @default("queued")
+  resultJson      String?
+  reviewedVerdict String?
+  reviewedAt      DateTime?
+  leaseToken      String?
+  leaseUntil      DateTime?
+  createdAt       DateTime @default(now())
+  finishedAt      DateTime?
+
+  @@index([shop, createdAt])
+  @@index([documentId, createdAt])
+  @@index([status, createdAt])
+}
+
+model QADocumentUsage {
+  id        String @id
+  shop      String
+  day       String
+  uploads   Int @default(0)
+  questions Int @default(0)
+
+  @@index([shop, day])
+}

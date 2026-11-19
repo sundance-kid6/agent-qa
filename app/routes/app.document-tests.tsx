@@ -1,0 +1,409 @@
+import { boundedDocumentForm } from "../services/documents/upload.server";
+import { DocumentInputError } from "../services/documents/contract";
+import {
+  Form,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+  useRevalidator,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
+import { useEffect } from "react";
+import { authenticate } from "../shopify.server";
+import {
+  documentAiEnabled,
+  type ExtractionRecord,
+} from "../services/documents/provider.server";
+import {
+  deleteDocument,
+  documentDashboard,
+  kickDocumentWorker,
+  queueDocumentQuestion,
+  reviewDocument,
+  uploadDocument,
+} from "../services/documents/store.server";
+
+export async function loader({ request }: LoaderFunctionArgs) {
+  const { session } = await authenticate.admin(request);
+  kickDocumentWorker(session.shop);
+  return {
+    enabled: documentAiEnabled(session.shop),
+    documents: await documentDashboard(session.shop),
+  };
+}
+export async function action({ request }: ActionFunctionArgs) {
+  const { session } = await authenticate.admin(request);
+  try {
+    const f = await boundedDocumentForm(request),
+      intent = String(f.get("intent") ?? ""),
+      id = String(f.get("id") ?? "");
+    if (intent === "delete") {
+      await deleteDocument(session.shop, id);
+      return { message: "Document and its conversations deleted." };
+    }
+    if (!documentAiEnabled(session.shop))
+      throw new DocumentInputError(
+        "Document AI is not enabled for this store yet.",
+      );
+    if (intent === "upload") {
+      if (f.get("consent") !== "yes")
+        throw new DocumentInputError(
+          "Confirm permission to process this file first.",
+        );
+      const file = f.get("file");
+      if (!file || typeof file === "string")
+        throw new DocumentInputError("Choose a PDF, JPG or PNG.");
+      await uploadDocument(
+        session.shop,
+        file.name,
+        file.type,
+        new Uint8Array(await file.arrayBuffer()),
+        id || undefined,
+      );
+    } else if (intent === "review") {
+      if (f.get("verified") !== "yes")
+        throw new DocumentInputError("Check the source before confirming it.");
+      await reviewDocument(session.shop, id, Number(f.get("revision")));
+    } else if (intent === "ask") {
+      await queueDocumentQuestion(
+        session.shop,
+        id,
+        String(f.get("question") ?? ""),
+        String(f.get("sku") ?? ""),
+        String(f.get("parentId") ?? "") || undefined,
+      );
+    } else throw new DocumentInputError("Unknown action.");
+    kickDocumentWorker(session.shop);
+    return { message: "Saved. Processing continues in the background." };
+  } catch (error) {
+    return {
+      error:
+        error instanceof DocumentInputError
+          ? error.message
+          : "The action could not be completed.",
+    };
+  }
+}
+export default function DocumentTests() {
+  const { enabled, documents } = useLoaderData<typeof loader>(),
+    actionData = useActionData<typeof action>(),
+    nav = useNavigation(),
+    revalidator = useRevalidator();
+  const pending = documents.some(
+    (d) =>
+      ["queued", "processing"].includes(d.status) ||
+      d.questions.some((q) => ["queued", "running"].includes(q.status)),
+  );
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => {
+      if (revalidator.state === "idle") revalidator.revalidate();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [pending, revalidator]);
+  const busy = nav.state !== "idle";
+  return (
+    <s-page heading="Document tests">
+      <s-section heading="Test answers from a supplier document">
+        <p>
+          Upload a product sheet, check the extracted evidence, then ask buyer
+          questions. These answers come from your document, separately from
+          Shopify's agent answers.
+        </p>
+        <p>
+          PDF, JPG or PNG. Maximum 5 MB, 5 PDF pages and 5 saved documents.
+          Files and conversations expire after 30 days. Delete a document to
+          remove its conversations immediately.
+        </p>
+        <p>
+          AI transcription can be wrong, especially on scans. Check every model,
+          value and quote against the original. This tool does not certify
+          safety, compliance or suitability and does not change Shopify
+          products.
+        </p>
+        {!enabled && (
+          <p role="status">
+            Document AI is not enabled for this store. An administrator must
+            configure the store allowlist and API key first.
+          </p>
+        )}
+        {actionData && (
+          <p role="status">
+            {"error" in actionData ? actionData.error : actionData.message}
+          </p>
+        )}
+        <Form method="post" encType="multipart/form-data">
+          <input type="hidden" name="intent" value="upload" />
+          <label>
+            Product document{" "}
+            <input
+              name="file"
+              type="file"
+              accept="application/pdf,image/png,image/jpeg"
+              required
+              disabled={!enabled || busy}
+            />
+          </label>
+          <p>
+            <label>
+              <input type="checkbox" name="consent" value="yes" required /> I
+              may use this file, it contains no customer or payment information,
+              and I agree to send it to OpenAI for extraction and answer
+              checking.
+            </label>
+          </p>
+          <button disabled={!enabled || busy}>Upload and extract</button>
+        </Form>
+        <p>
+          Usage limits: 5 uploads and 50 questions per store per UTC day, up to
+          100 questions per conversation. Tests use paid AI requests. Failed or
+          interrupted requests are not automatically replayed.
+        </p>
+      </s-section>
+      {documents.map((d) => {
+        const record = d.extractionJson
+          ? (JSON.parse(d.extractionJson) as ExtractionRecord)
+          : null;
+        const skus = [
+          ...new Set(record?.extraction.facts.map((f) => f.sku) ?? []),
+        ];
+        return (
+          <s-section key={d.id} heading={d.fileName}>
+            <p>
+              Status: {d.status}. {d.errorCode} Expires{" "}
+              {new Date(d.expiresAt).toLocaleDateString()}.
+            </p>
+            <a
+              href={`/app/document-tests/file/${d.id}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Download original to check evidence
+            </a>
+            <Form method="post">
+              <input type="hidden" name="intent" value="delete" />
+              <input type="hidden" name="id" value={d.id} />
+              <button disabled={busy}>Delete document and conversation</button>
+            </Form>
+            <details>
+              <summary>Replace source in this conversation</summary>
+              <p>
+                Old answers keep their original evidence. Replacing a file
+                requires a new source review and uses one upload allowance. The
+                original expiry date stays the same.
+              </p>
+              <Form method="post" encType="multipart/form-data">
+                <input type="hidden" name="intent" value="upload" />
+                <input type="hidden" name="id" value={d.id} />
+                <input
+                  type="file"
+                  name="file"
+                  accept="application/pdf,image/png,image/jpeg"
+                  required
+                />
+                <p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="consent"
+                      value="yes"
+                      required
+                    />{" "}
+                    I may process this product document with OpenAI; it contains
+                    no customer or payment information.
+                  </label>
+                </p>
+                <button disabled={busy || pending || !enabled}>
+                  Replace and extract
+                </button>
+              </Form>
+            </details>
+            {record && (
+              <>
+                <p>
+                  Extraction:{" "}
+                  {record.method === "pdf_text"
+                    ? "PDF text"
+                    : "AI transcription from image or scan"}
+                  . Source confirmation:{" "}
+                  {d.sourceReviewedAt
+                    ? "Confirmed by merchant"
+                    : "Review needed"}
+                  .
+                </p>
+                {record.extraction.warnings.map((w, i) => (
+                  <p key={i}>Review: {w}</p>
+                ))}
+                <details>
+                  <summary>Page text and extracted facts</summary>
+                  {record.extraction.pages.map((p) => (
+                    <div key={p.page}>
+                      <h3>
+                        Page {p.page}
+                        {!p.readable ? " (unreadable)" : ""}
+                      </h3>
+                      <pre style={{ whiteSpace: "pre-wrap" }}>{p.text}</pre>
+                    </div>
+                  ))}
+                  {record.extraction.facts.map((f, i) => (
+                    <p key={i}>
+                      <strong>
+                        {f.sku}: {f.field} = {f.value} {f.unit}
+                      </strong>
+                      <br />
+                      Page {f.page}: “{f.quote}”
+                    </p>
+                  ))}
+                </details>
+                {!d.sourceReviewedAt && (
+                  <Form method="post">
+                    <input type="hidden" name="intent" value="review" />
+                    <input type="hidden" name="id" value={d.id} />
+                    <input type="hidden" name="revision" value={d.revision} />
+                    <p>
+                      <label>
+                        <input
+                          type="checkbox"
+                          name="verified"
+                          value="yes"
+                          required
+                        />{" "}
+                        I checked all page text, model associations and
+                        extracted facts against the original. For incorrect
+                        extraction I will delete and upload a clearer source.
+                      </label>
+                    </p>
+                    <button disabled={busy || !enabled}>
+                      Confirm source for testing
+                    </button>
+                  </Form>
+                )}
+                {d.sourceReviewedAt && (
+                  <Form method="post">
+                    <input type="hidden" name="intent" value="ask" />
+                    <input type="hidden" name="id" value={d.id} />
+                    <label>
+                      Model{" "}
+                      <select name="sku" required={skus.length > 0}>
+                        {!skus.length && <option value="">Document</option>}
+                        {skus.map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <p>
+                      <label>
+                        Buyer question{" "}
+                        <input
+                          name="question"
+                          required
+                          minLength={5}
+                          maxLength={1000}
+                          placeholder="Does this model run on 115 V?"
+                          style={{ width: "80%" }}
+                        />
+                      </label>
+                    </p>
+                    <button
+                      disabled={busy || pending || !enabled || !skus.length}
+                    >
+                      Ask this document
+                    </button>
+                  </Form>
+                )}
+                {d.questions.map((q) => {
+                  const r = q.resultJson ? JSON.parse(q.resultJson) : null;
+                  return (
+                    <article
+                      key={q.id}
+                      style={{ borderTop: "1px solid #ccc", padding: "16px 0" }}
+                    >
+                      <h3>
+                        {q.parentId ? "Retest: " : "Buyer asked: "}
+                        {q.question}
+                      </h3>
+                      <p>
+                        Source version {q.sourceRevision}. Model:{" "}
+                        {q.sku || "Document"}.{" "}
+                        {new Date(q.createdAt).toLocaleString()}. {q.status}.
+                      </p>
+                      {r && (
+                        <>
+                          {q.parentId && (
+                            <p>
+                              <strong>Earlier answer:</strong>{" "}
+                              {JSON.parse(
+                                d.questions.find(
+                                  (previous) => previous.id === q.parentId,
+                                )?.resultJson ?? "{}",
+                              ).answer ?? "Earlier evidence is unavailable."}
+                            </p>
+                          )}
+                          <p>
+                            <strong>Document answer:</strong>{" "}
+                            {r.answer ?? r.error}
+                          </p>
+                          <p>
+                            <strong>Source check:</strong>{" "}
+                            {r.verdict === "correct"
+                              ? "Supported by reviewed document"
+                              : r.verdict === "wrong"
+                                ? "Incorrect"
+                                : "Review needed"}
+                            . {r.assessment?.reason ?? r.explanation}
+                          </p>
+                          {r.assessment?.expectedAnswer && (
+                            <p>
+                              <strong>Expected answer:</strong>{" "}
+                              {r.assessment.expectedAnswer}
+                            </p>
+                          )}
+                          {r.assessment?.suggestedFix && (
+                            <p>
+                              <strong>Recommended action:</strong>{" "}
+                              {r.assessment.suggestedFix}
+                            </p>
+                          )}
+                          {r.evidence?.map(
+                            (e: { page: number; quote: string }, i: number) => (
+                              <blockquote key={i}>
+                                Page {e.page}: {e.quote}
+                              </blockquote>
+                            ),
+                          )}
+                          <details>
+                            <summary>Advanced evidence</summary>
+                            <pre style={{ whiteSpace: "pre-wrap" }}>
+                              {JSON.stringify(r, null, 2)}
+                            </pre>
+                          </details>
+                        </>
+                      )}
+                      {q.status === "complete" && (
+                        <Form method="post">
+                          <input type="hidden" name="intent" value="ask" />
+                          <input type="hidden" name="id" value={d.id} />
+                          <input type="hidden" name="parentId" value={q.id} />
+                          <input type="hidden" name="sku" value={q.sku} />
+                          <input
+                            type="hidden"
+                            name="question"
+                            value={q.question}
+                          />
+                          <button disabled={busy || pending || !enabled}>
+                            Test the same question again
+                          </button>
+                        </Form>
+                      )}
+                    </article>
+                  );
+                })}
+              </>
+            )}
+          </s-section>
+        );
+      })}
+    </s-page>
+  );
+}
