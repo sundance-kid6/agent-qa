@@ -681,6 +681,7 @@ export default function QADashboard() {
                 Ask a custom buyer question
               </button>
               <Link to="/app/catalog-scan">Product audit</Link>
+              <Link to="/app/document-tests">Document tests</Link>
               <Link to="/app/refund-policy-review">Review policy drafts</Link>
               <button onClick={() => setTab("products")}>
                 Product search experiment
