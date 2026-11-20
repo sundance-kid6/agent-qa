@@ -254,3 +254,22 @@ test("extraction errors retain safe HTTP categories without exposing provider bo
     /incomplete/,
   );
 });
+
+test("supplier PDF extraction keeps supported facts when another fact fails source verification", async () => {
+  const text = "A Specs:   300,000 total BTU output. B warranty:   2-year parts and labor.";
+  let calls = 0;
+  const provider = openAiDocumentProviders("fake", async () => {
+    calls++;
+    return completed({ facts: [
+      { sku: "A", field: "btu_per_hour", value: "300,000", unit: "BTU", page: 1, quote: "Specs: 300,000 total BTU output." },
+      { sku: "B", field: "other", value: "2-year", unit: "", page: 1, quote: "B warranty: 2-year parts and labor." },
+      { sku: "B", field: "voltage", value: "115", unit: "V", page: 1, quote: "B warranty: 2-year parts and labor." },
+    ], warnings: [] });
+  });
+  const result = await provider.extract({ bytes: textPdf([text]), mimeType: "application/pdf", fileName: "supplier.pdf" });
+  assert.equal(calls, 1);
+  assert.equal(result.extraction.facts.length, 2);
+  assert.match(result.extraction.warnings[0], /1 extracted facts.*omitted/);
+  for (const f of result.extraction.facts) assert.ok(result.extraction.pages[0].text.includes(f.quote));
+  assert.equal(result.extraction.facts.some(f => f.field === 'voltage'), false);
+});

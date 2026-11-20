@@ -119,6 +119,41 @@ export function validateExtraction(raw: unknown, pageCount: number) {
   }
   return parsed;
 }
+
+// Match only whitespace differences, then save the actual source substring.
+// Numbers, punctuation, case, units and page associations remain unchanged.
+function sourceSpan(source: string, candidate: string) {
+  const tokens = candidate.trim().split(/\s+/u);
+  if (!candidate.trim()) return null;
+  const pattern = tokens
+    .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s+");
+  return source.match(new RegExp(pattern, "u"))?.[0] ?? null;
+}
+
+export function prepareExtraction(raw: unknown, pageCount: number) {
+  const parsed = extractionSchema.parse(raw);
+  // Page accounting and bounds must pass even when individual facts are omitted.
+  validateExtraction({ ...parsed, facts: [] }, pageCount);
+  const facts: DocumentExtraction["facts"] = [];
+  for (const fact of parsed.facts) {
+    const page = parsed.pages.find((p) => p.page === fact.page);
+    const quote = page?.readable ? sourceSpan(page.text, fact.quote) : null;
+    const value = quote ? sourceSpan(quote, fact.value) : null;
+    const unit = quote && fact.unit ? sourceSpan(quote, fact.unit) : "";
+    if (quote && value && unit !== null && quote.length <= 1000 &&
+        value.length <= 200 && unit.length <= 40) {
+      facts.push({ ...fact, quote, value, unit });
+    }
+  }
+  const omitted = parsed.facts.length - facts.length;
+  if (omitted && !facts.length)
+    throw new DocumentInputError("A specification does not match its source page and value.");
+  const warnings = omitted
+    ? [`${omitted} extracted facts could not be verified and were omitted. Check the original document for missing information.`, ...parsed.warnings].slice(0, 20)
+    : parsed.warnings;
+  return validateExtraction({ ...parsed, facts, warnings }, pageCount);
+}
 export function validateDocumentAnswer(
   raw: unknown,
   extraction: DocumentExtraction,
@@ -131,10 +166,12 @@ export function validateDocumentAnswer(
     throw new DocumentInputError("An answer needs source evidence.");
   for (const evidence of parsed.evidence) {
     const page = extraction.pages.find((p) => p.page === evidence.page);
-    if (!page?.readable || !page.text.includes(evidence.quote))
+    const quote = page?.readable ? sourceSpan(page.text, evidence.quote) : null;
+    if (!quote || quote.length > 1500)
       throw new DocumentInputError(
         "The answer contains an unsupported source quote.",
       );
+    evidence.quote = quote;
     if (
       sku &&
       !extraction.facts.some(

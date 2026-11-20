@@ -7,7 +7,7 @@ import {
   DocumentInputError,
   extractionSchema,
   documentAnswerSchema,
-  validateExtraction,
+  prepareExtraction,
   validateDocumentAnswer,
   type DocumentExtraction,
 } from "./contract";
@@ -191,7 +191,7 @@ export function openAiDocumentProviders(
         ? { ...factsSchema.parse(raw), pages: pdfPages }
         : raw;
       return {
-        extraction: validateExtraction(parsed, pdfPages?.length ?? 1),
+        extraction: prepareExtraction(parsed, pdfPages?.length ?? 1),
         method: textOnly ? "pdf_text" : "vision_ocr",
         model: OPENAI_EXTRACTION_MODEL,
       };
