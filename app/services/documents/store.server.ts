@@ -1,3 +1,4 @@
+import { documentFailure } from "./errors";
 import { createHash, randomUUID } from "node:crypto";
 import db from "../../db.server";
 import {
@@ -314,13 +315,18 @@ export async function processDocumentWork(
           leaseUntil: null,
         },
       });
-    } catch {
+    } catch (error) {
+      const failure = documentFailure(error);
+      console.error("document_extraction_failed", {
+        documentId: doc.id,
+        code: failure.code,
+        ...(failure.httpStatus === undefined ? {} : { httpStatus: failure.httpStatus }),
+      });
       await db.qADocument.updateMany({
         where: { id: doc.id, shop, leaseToken: token },
         data: {
           status: "failed",
-          errorCode:
-            "The file could not be read safely within the limits. Try a clear, shorter PDF or image.",
+          errorCode: `[${failure.code}] ${failure.message}`,
           leaseToken: null,
           leaseUntil: null,
         },
