@@ -1,5 +1,4 @@
 import { documentFailure } from "./errors";
-import { documentUploadLimit } from "./limits.server";
 import { createHash, randomUUID } from "node:crypto";
 import db from "../../db.server";
 import {
@@ -39,7 +38,7 @@ async function reserve(
     update: {},
   });
   const result = await tx.qADocumentUsage.updateMany({
-    where: { id, [kind]: { lt: kind === "uploads" ? documentUploadLimit(shop) : 50 } },
+    where: { id, [kind]: { lt: kind === "uploads" ? 5 : 50 } },
     data: { [kind]: { increment: 1 } },
   });
   if (!result.count)
