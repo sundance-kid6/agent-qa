@@ -1,7 +1,7 @@
 {
   "name": "shopify-qa-ai",
   "version": "0.1.0",
-  "description": "Shopify Agent QA — Synthetic Buyer QA & Policy Truth Engine for Agentic Commerce",
+  "description": "Shopify Agent QA \u2014 Synthetic Buyer QA & Policy Truth Engine for Agentic Commerce",
   "type": "module",
   "scripts": {
     "audit": "tsx archive/engine/cli/audit.ts",
@@ -79,7 +79,8 @@
   },
   "overrides": {
     "@prisma/config": {
-      "deepmerge-ts": "8.0.0"
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
     }
   }
 }

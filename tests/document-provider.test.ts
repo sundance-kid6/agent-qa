@@ -237,3 +237,20 @@ test("oversize PDF page counts reject before any paid request; scanned PDFs need
   );
   assert.equal(calls, 1);
 });
+
+test("extraction errors retain safe HTTP categories without exposing provider bodies", async () => {
+  for (const [status, code] of [[401, "ai_auth"], [403, "ai_auth"], [429, "ai_rate_limit"], [400, "ai_request"], [503, "ai_unavailable"]] as const) {
+    await assert.rejects(
+      openAiDocumentProviders("fake", async () => new Response("secret provider detail", { status })).extract({
+        bytes: Buffer.from("image"), mimeType: "image/png", fileName: "scan.png",
+      }),
+      (error: unknown) => error instanceof Error && "code" in error && error.code === code && !error.message.includes("secret"),
+    );
+  }
+  await assert.rejects(
+    openAiDocumentProviders("fake", async () => Response.json({ status: "incomplete", output: [] })).extract({
+      bytes: Buffer.from("image"), mimeType: "image/png", fileName: "scan.png",
+    }),
+    /incomplete/,
+  );
+});

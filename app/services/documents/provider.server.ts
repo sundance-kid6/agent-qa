@@ -1,8 +1,10 @@
+import { DocumentProcessingError } from "./errors";
 import { z } from "zod";
 import { OPENAI_EXTRACTION_MODEL } from "../../../engine/ai/openai";
 import { assessmentSchema, validateAssessment } from "../qa/assessment";
 import {
   MAX_DOCUMENT_PAGES,
+  DocumentInputError,
   extractionSchema,
   documentAnswerSchema,
   validateExtraction,
@@ -37,10 +39,15 @@ export function documentAiEnabled(shop: string) {
 async function boundedResponseJson(response: Response) {
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error("Document AI request failed.");
+    throw new DocumentProcessingError(
+      response.status === 401 || response.status === 403 ? "ai_auth" :
+      response.status === 429 ? "ai_rate_limit" :
+      response.status >= 500 ? "ai_unavailable" : "ai_request",
+      response.status,
+    );
   }
   const reader = response.body?.getReader();
-  if (!reader) throw new Error("Document AI response is empty.");
+  if (!reader) throw new DocumentProcessingError("ai_incomplete");
   const chunks: Uint8Array[] = [];
   let bytes = 0;
   try {
@@ -49,7 +56,7 @@ async function boundedResponseJson(response: Response) {
       if (result.done) break;
       bytes += result.value.length;
       if (bytes > 256000)
-        throw new Error("Document AI response exceeds the limit.");
+        throw new DocumentProcessingError("ai_incomplete");
       chunks.push(result.value);
     }
   } finally {
@@ -57,13 +64,13 @@ async function boundedResponseJson(response: Response) {
   }
   const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   if (data.status !== "completed" || !Array.isArray(data.output))
-    throw new Error("Document AI response is incomplete.");
+    throw new DocumentProcessingError("ai_incomplete");
   const content = data.output.flatMap(
     (item: { type: string; content?: unknown[] }) =>
       item.type === "message" ? (item.content ?? []) : [],
   );
   if (content.some((item: { type: string }) => item.type === "refusal"))
-    throw new Error("Document AI declined the request.");
+    throw new DocumentProcessingError("ai_refusal");
   const text = content
     .filter((item: { type: string }) => item.type === "output_text")
     .map((item: { text?: string }) => item.text ?? "")
@@ -84,7 +91,7 @@ export async function readPdfPages(bytes: Uint8Array) {
   try {
     const pdf = await task.promise;
     if (pdf.numPages > MAX_DOCUMENT_PAGES)
-      throw new Error("Choose a PDF with at most 5 pages.");
+      throw new DocumentInputError("Choose a PDF with at most 5 pages.");
     const pages = [];
     for (let page = 1; page <= pdf.numPages; page++) {
       const content = await (await pdf.getPage(page)).getTextContent();
@@ -95,14 +102,17 @@ export async function readPdfPages(bytes: Uint8Array) {
         .join("")
         .trim();
       if (text.length > 8000)
-        throw new Error(
+        throw new DocumentInputError(
           "A page contains too much text. Upload a shorter excerpt.",
         );
       pages.push({ page, text, readable: text.length > 30 });
     }
     if (pages.reduce((n, p) => n + p.text.length, 0) > 20000)
-      throw new Error("Upload a shorter document excerpt.");
+      throw new DocumentInputError("Upload a shorter document excerpt.");
     return pages;
+  } catch (error) {
+    if (error instanceof DocumentInputError) throw error;
+    throw new DocumentProcessingError("pdf_read");
   } finally {
     clearTimeout(timeout);
     await task.destroy();

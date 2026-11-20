@@ -308,3 +308,22 @@ test("delete during an answer does not resurrect its saved question", async () =
     0,
   );
 });
+
+test("extraction failure stores an actionable category and logs no raw exception", async () => {
+  const { DocumentProcessingError } = await import("../app/services/documents/errors");
+  const shop = "diagnostic-doc.myshopify.com";
+  const doc = await store.uploadDocument(shop, "spec.pdf", "application/pdf", source);
+  const logs: unknown[][] = [];
+  const original = console.error;
+  console.error = (...args) => { logs.push(args); };
+  try {
+    await store.processDocumentWork(shop, {
+      ...providers,
+      extract: async () => { throw new DocumentProcessingError("ai_rate_limit", 429); },
+    });
+  } finally { console.error = original; }
+  const saved = await db.qADocument.findUniqueOrThrow({ where: { id: doc.id } });
+  assert.equal(saved.status, "failed");
+  assert.match(saved.errorCode!, /\[ai_rate_limit\].*usage or rate limit/);
+  assert.deepEqual(logs, [["document_extraction_failed", { documentId: doc.id, code: "ai_rate_limit", httpStatus: 429 }]]);
+});
