@@ -273,3 +273,48 @@ test("supplier PDF extraction keeps supported facts when another fact fails sour
   for (const f of result.extraction.facts) assert.ok(result.extraction.pages[0].text.includes(f.quote));
   assert.equal(result.extraction.facts.some(f => f.field === 'voltage'), false);
 });
+
+test("independent document assessment accepts layout whitespace only and saves exact source quotes", async () => {
+  const r = structuredClone(record);
+  r.extraction.pages[0].text = "Model A requires   115 V. Model B requires 208 V.";
+  r.extraction.facts[0].quote = "Model A requires   115 V.";
+  let calls = 0;
+  const result = await openAiDocumentProviders("fake", async () => completed(++calls === 1 ? {
+    answer: "Model A requires 115 V.", status: "answered",
+    evidence: [{ page: 1, quote: "Model A requires 115 V." }],
+  } : {
+    verdict: "correct", reason: "The selected model voltage matches the reviewed source.",
+    expectedAnswer: "Model A requires 115 V.", suggestedFix: "No change needed.", confidence: 0.99,
+    evidence: [{ sourceId: "fact-0", quote: "Model A requires 115 V." }],
+  })).answer("What voltage does A need?", "A", r);
+  assert.equal(result.method, "document_evidence_comparison");
+  assert.equal(result.verdict, "correct");
+  assert.equal((result.assessment as { evidence: { quote: string }[] }).evidence[0].quote, r.extraction.facts[0].quote);
+});
+
+test("comparison failures identify safe causes without accepting altered citations or low confidence", async () => {
+  for (const override of [
+    { evidence: [{ sourceId: "fact-0", quote: "Model A requires 208 V." }] },
+    { evidence: [{ sourceId: "fact-1", quote: "Model B requires 208 V." }] },
+    { confidence: 0.7 },
+  ]) {
+    let calls = 0;
+    const result = await openAiDocumentProviders("fake", async () => completed(++calls === 1 ? {
+      answer: "Model A requires 115 V.", status: "answered",
+      evidence: [{ page: 1, quote: "Model A requires 115 V." }],
+    } : {
+      verdict: "correct", reason: "The model voltage matches the reviewed source.",
+      expectedAnswer: "Model A requires 115 V.", suggestedFix: "No change needed.", confidence: 0.99,
+      evidence: [{ sourceId: "fact-0", quote: "Model A requires 115 V." }], ...override,
+    })).answer("What voltage does A need?", "A", record);
+    assert.equal(result.verdict, "needs_review");
+    assert.equal(result.comparisonFailure, "assessment_validation");
+  }
+  let calls = 0;
+  const result = await openAiDocumentProviders("fake", async () => ++calls === 1 ? completed({
+    answer: "Model A requires 115 V.", status: "answered",
+    evidence: [{ page: 1, quote: "Model A requires 115 V." }],
+  }) : new Response("private detail", { status: 429 })).answer("Voltage?", "A", record);
+  assert.equal(result.comparisonFailure, "ai_rate_limit");
+  assert.doesNotMatch(JSON.stringify(result), /private detail/);
+});
