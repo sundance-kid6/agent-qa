@@ -1,4 +1,5 @@
 import { boundedDocumentForm } from "../services/documents/upload.server";
+import { documentUploadLimit } from "../services/documents/limits.server";
 import { DocumentInputError } from "../services/documents/contract";
 import {
   Form,
@@ -29,6 +30,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   kickDocumentWorker(session.shop);
   return {
     enabled: documentAiEnabled(session.shop),
+    uploadLimit: documentUploadLimit(session.shop),
     documents: await documentDashboard(session.shop),
   };
 }
@@ -86,7 +88,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function DocumentTests() {
-  const { enabled, documents } = useLoaderData<typeof loader>(),
+  const { enabled, documents, uploadLimit } = useLoaderData<typeof loader>(),
     actionData = useActionData<typeof action>(),
     nav = useNavigation(),
     revalidator = useRevalidator();
@@ -156,7 +158,7 @@ export default function DocumentTests() {
           <button disabled={!enabled || busy}>Upload and extract</button>
         </Form>
         <p>
-          Usage limits: 5 uploads and 50 questions per store per UTC day, up to
+          Usage limits: {uploadLimit} uploads and 50 questions per store per UTC day, up to
           100 questions per conversation. Tests use paid AI requests. Failed or
           interrupted requests are not automatically replayed.
         </p>
