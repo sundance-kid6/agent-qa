@@ -122,7 +122,7 @@ export function validateExtraction(raw: unknown, pageCount: number) {
 
 // Match only whitespace differences, then save the actual source substring.
 // Numbers, punctuation, case, units and page associations remain unchanged.
-function sourceSpan(source: string, candidate: string) {
+export function documentSourceSpan(source: string, candidate: string) {
   const tokens = candidate.trim().split(/\s+/u);
   if (!candidate.trim()) return null;
   const pattern = tokens
@@ -138,9 +138,9 @@ export function prepareExtraction(raw: unknown, pageCount: number) {
   const facts: DocumentExtraction["facts"] = [];
   for (const fact of parsed.facts) {
     const page = parsed.pages.find((p) => p.page === fact.page);
-    const quote = page?.readable ? sourceSpan(page.text, fact.quote) : null;
-    const value = quote ? sourceSpan(quote, fact.value) : null;
-    const unit = quote && fact.unit ? sourceSpan(quote, fact.unit) : "";
+    const quote = page?.readable ? documentSourceSpan(page.text, fact.quote) : null;
+    const value = quote ? documentSourceSpan(quote, fact.value) : null;
+    const unit = quote && fact.unit ? documentSourceSpan(quote, fact.unit) : "";
     if (quote && value && unit !== null && quote.length <= 1000 &&
         value.length <= 200 && unit.length <= 40) {
       facts.push({ ...fact, quote, value, unit });
@@ -166,7 +166,7 @@ export function validateDocumentAnswer(
     throw new DocumentInputError("An answer needs source evidence.");
   for (const evidence of parsed.evidence) {
     const page = extraction.pages.find((p) => p.page === evidence.page);
-    const quote = page?.readable ? sourceSpan(page.text, evidence.quote) : null;
+    const quote = page?.readable ? documentSourceSpan(page.text, evidence.quote) : null;
     if (!quote || quote.length > 1500)
       throw new DocumentInputError(
         "The answer contains an unsupported source quote.",
