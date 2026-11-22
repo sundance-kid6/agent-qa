@@ -7,6 +7,7 @@ import {
   MAX_DOCUMENTS,
   validateUpload,
   validateExtraction,
+  documentModels,
 } from "./contract";
 import {
   type DocumentProviders,
@@ -168,13 +169,10 @@ export async function queueDocumentQuestion(
           "Review and confirm the extracted source first.",
         );
       const record = JSON.parse(doc.extractionJson) as ExtractionRecord;
-      const skus = [...new Set(record.extraction.facts.map((f) => f.sku))];
-      if (!skus.length)
-        throw new DocumentInputError(
-          "No facts were extracted reliably. Upload a clearer source before testing.",
-        );
-      if (skus.length && !skus.includes(sku))
-        throw new DocumentInputError("Select the exact model to test.");
+      if (!record.extraction.pages.some(p => p.readable && p.text.trim()))
+        throw new DocumentInputError("No readable text is available. Upload a clearer source before testing.");
+      if (sku && !documentModels(record.extraction).includes(sku))
+        throw new DocumentInputError("Select the exact model to test or choose the whole document.");
       if (
         await tx.qADocumentQuestion.count({
           where: { documentId: id, status: { in: ["queued", "running"] } },

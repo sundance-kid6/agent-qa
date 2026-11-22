@@ -327,3 +327,25 @@ test("extraction failure stores an actionable category and logs no raw exception
   assert.match(saved.errorCode!, /\[ai_rate_limit\].*usage or rate limit/);
   assert.deepEqual(logs, [["document_extraction_failed", { documentId: doc.id, code: "ai_rate_limit", httpStatus: 429 }]]);
 });
+
+
+test("whole-document questions and retests work with readable policy text and no product facts", async () => {
+  const shop = "policy-document.myshopify.com";
+  const doc = await store.uploadDocument(shop, "policy.pdf", "application/pdf", source);
+  const policy = { ...record, extraction: { pages: [{ page: 1, text: "Returns accepted within 14 days. Buyer pays return shipping.", readable: true }], facts: [], warnings: [] } };
+  const policyProviders = { extract: async () => policy, answer: async (question: string, sku: string) => {
+    assert.equal(sku, "");
+    return { answer: "Buyer pays return shipping.", status: "answered", evidence: [{ page: 1, quote: "Buyer pays return shipping." }] };
+  } };
+  await store.processDocumentWork(shop, policyProviders);
+  const ready = (await store.documentDashboard(shop))[0];
+  await store.reviewDocument(shop, doc.id, ready.revision);
+  const q = await store.queueDocumentQuestion(shop, doc.id, "Who pays return shipping?", "");
+  await store.processDocumentWork(shop, policyProviders);
+  const retest = await store.queueDocumentQuestion(shop, doc.id, q.question, "", q.id);
+  await store.processDocumentWork(shop, policyProviders);
+  assert.equal(retest.parentId, q.id);
+  const saved = (await store.documentDashboard(shop))[0];
+  assert.equal(saved.questions.length, 2);
+  assert.ok(saved.questions.every(q => q.status === "complete"));
+});

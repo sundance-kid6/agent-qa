@@ -6,7 +6,13 @@ export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 export const MAX_DOCUMENT_PAGES = 5;
 export const MAX_DOCUMENTS = 5;
 export const DOCUMENT_RETENTION_DAYS = 30;
+export const documentModelSchema = z.object({
+  sku: z.string().min(1).max(100),
+  page: z.number().int().min(1).max(MAX_DOCUMENT_PAGES),
+  quote: z.string().min(5).max(1000),
+});
 export const extractionSchema = z.object({
+  models: z.array(documentModelSchema).max(100).optional(),
   pages: z
     .array(
       z.object({
@@ -57,6 +63,12 @@ export const documentAnswerSchema = z.object({
     .max(8),
 });
 export type DocumentAnswer = z.infer<typeof documentAnswerSchema>;
+export function documentModels(extraction: DocumentExtraction) {
+  return [...new Set([
+    ...(extraction.models ?? []).map(m => m.sku),
+    ...extraction.facts.map(f => f.sku),
+  ])];
+}
 export function validateUpload(
   name: string,
   declaredMime: string,
@@ -146,13 +158,17 @@ export function prepareExtraction(raw: unknown, pageCount: number) {
       facts.push({ ...fact, quote, value, unit });
     }
   }
+  const models = (parsed.models ?? []).flatMap(model => {
+    const page = parsed.pages.find(p => p.page === model.page && p.readable);
+    const quote = page && documentSourceSpan(page.text, model.quote);
+    return quote && quote.length <= 1000 && documentSourceSpan(quote, model.sku)
+      ? [{ ...model, quote }] : [];
+  });
   const omitted = parsed.facts.length - facts.length;
-  if (omitted && !facts.length)
-    throw new DocumentInputError("A specification does not match its source page and value.");
   const warnings = omitted
     ? [`${omitted} extracted facts could not be verified and were omitted. Check the original document for missing information.`, ...parsed.warnings].slice(0, 20)
     : parsed.warnings;
-  return validateExtraction({ ...parsed, facts, warnings }, pageCount);
+  return validateExtraction({ ...parsed, models, facts, warnings }, pageCount);
 }
 export function validateDocumentAnswer(
   raw: unknown,
@@ -160,7 +176,7 @@ export function validateDocumentAnswer(
   sku: string,
 ) {
   const parsed = documentAnswerSchema.parse(raw);
-  if (sku && !extraction.facts.some((f) => f.sku === sku))
+  if (sku && !documentModels(extraction).includes(sku))
     throw new DocumentInputError("Choose a model found in this document.");
   if (parsed.status === "answered" && !parsed.evidence.length)
     throw new DocumentInputError("An answer needs source evidence.");
@@ -172,19 +188,14 @@ export function validateDocumentAnswer(
         "The answer contains an unsupported source quote.",
       );
     evidence.quote = quote;
-    if (
-      sku &&
-      !extraction.facts.some(
-        (f) =>
-          f.sku === sku &&
-          f.page === evidence.page &&
-          (f.quote.includes(evidence.quote) ||
-            evidence.quote.includes(f.quote)),
-      )
-    )
-      throw new DocumentInputError(
-        "The source quote is not tied to the selected model's reviewed facts.",
-      );
+  }
+  if (sku && parsed.evidence.length) {
+    const anchored = parsed.evidence.some(e =>
+      documentSourceSpan(e.quote, sku) || extraction.facts.some(f =>
+        f.sku === sku && f.page === e.page &&
+        (f.quote.includes(e.quote) || e.quote.includes(f.quote))));
+    if (!anchored) throw new DocumentInputError(
+      "The source quote is not tied to the selected model. Include its name and surrounding source text.");
   }
   return parsed;
 }

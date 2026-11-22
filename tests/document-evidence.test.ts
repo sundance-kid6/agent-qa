@@ -29,8 +29,11 @@ test('unsupported facts are omitted individually, never accepted or silently hid
   assert.doesNotThrow(() => validateExtraction(result, 1));
 });
 
-test('no verified facts and missing physical pages still fail closed', () => {
-  assert.throws(() => prepareExtraction({ ...extraction, facts: [{ ...fact, value: '999' }] }, 1));
+test('unsupported facts are omitted but readable pages remain available; missing pages fail closed', () => {
+  const result = prepareExtraction({ ...extraction, facts: [{ ...fact, value: '999' }] }, 1);
+  assert.equal(result.facts.length, 0);
+  assert.equal(result.pages[0].text, text);
+  assert.match(result.warnings[0], /1 extracted facts.*omitted/);
   assert.throws(() => prepareExtraction(extraction, 2));
 });
 
