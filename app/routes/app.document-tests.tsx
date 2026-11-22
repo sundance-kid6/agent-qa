@@ -1,5 +1,5 @@
 import { boundedDocumentForm } from "../services/documents/upload.server";
-import { DocumentInputError } from "../services/documents/contract";
+import { documentModels, DocumentInputError } from "../services/documents/contract";
 import {
   Form,
   useActionData,
@@ -107,7 +107,7 @@ export default function DocumentTests() {
     <s-page heading="Document tests">
       <s-section heading="Test answers from a supplier document">
         <p>
-          Upload a product sheet, check the extracted evidence, then ask buyer
+          Upload a product sheet or policy document, check the extracted evidence, then ask buyer
           questions. These answers come from your document, separately from
           Shopify's agent answers.
         </p>
@@ -165,9 +165,7 @@ export default function DocumentTests() {
         const record = d.extractionJson
           ? (JSON.parse(d.extractionJson) as ExtractionRecord)
           : null;
-        const skus = [
-          ...new Set(record?.extraction.facts.map((f) => f.sku) ?? []),
-        ];
+        const skus = record ? documentModels(record.extraction) : [];
         return (
           <s-section key={d.id} heading={d.fileName}>
             <p>
@@ -279,14 +277,15 @@ export default function DocumentTests() {
                     </button>
                   </Form>
                 )}
+                <p>Ask about any content using Whole document. The optional product list is AI-extracted and may be incomplete. If a product is missing, name it in your question. Older uploads need Replace and extract to refresh the product list.</p>
                 {d.sourceReviewedAt && (
                   <Form method="post">
                     <input type="hidden" name="intent" value="ask" />
                     <input type="hidden" name="id" value={d.id} />
                     <label>
-                      Model{" "}
-                      <select name="sku" required={skus.length > 0}>
-                        {!skus.length && <option value="">Document</option>}
+                      Product focus (optional){" "}
+                      <select name="sku" defaultValue="">
+                        <option value="">Whole document, including policies</option>
                         {skus.map((s) => (
                           <option key={s}>{s}</option>
                         ))}
@@ -300,13 +299,13 @@ export default function DocumentTests() {
                           required
                           minLength={5}
                           maxLength={1000}
-                          placeholder="Does this model run on 115 V?"
+                          placeholder="Ask about products, specifications or policies in this document"
                           style={{ width: "80%" }}
                         />
                       </label>
                     </p>
                     <button
-                      disabled={busy || pending || !enabled || !skus.length}
+                      disabled={busy || pending || !enabled}
                     >
                       Ask this document
                     </button>
@@ -324,8 +323,8 @@ export default function DocumentTests() {
                         {q.question}
                       </h3>
                       <p>
-                        Source version {q.sourceRevision}. Model:{" "}
-                        {q.sku || "Document"}.{" "}
+                        Source version {q.sourceRevision}. Product focus:{" "}
+                        {q.sku || "Whole document"}.{" "}
                         {new Date(q.createdAt).toLocaleString()}. {q.status}.
                       </p>
                       {r && (

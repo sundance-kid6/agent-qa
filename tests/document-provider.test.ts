@@ -81,7 +81,7 @@ test("answer scope excludes other models and independent comparison is required 
       if (calls === 1) {
         assert.equal(input.selectedSku, "A");
         assert.equal(input.facts.length, 1);
-        assert.deepEqual(input.pages, []);
+        assert.deepEqual(input.pages, record.extraction.pages);
         return completed({
           answer: "Model A requires 115 V.",
           status: "answered",
@@ -97,7 +97,7 @@ test("answer scope excludes other models and independent comparison is required 
         expectedAnswer: "Model A requires 115 V.",
         suggestedFix: "No change needed.",
         confidence: 0.99,
-        evidence: [{ sourceId: "fact-0", quote: "Model A requires 115 V." }],
+        evidence: [{ sourceId: "page-1", quote: "Model A requires 115 V." }],
       });
     },
   );
@@ -285,7 +285,7 @@ test("independent document assessment accepts layout whitespace only and saves e
   } : {
     verdict: "correct", reason: "The selected model voltage matches the reviewed source.",
     expectedAnswer: "Model A requires 115 V.", suggestedFix: "No change needed.", confidence: 0.99,
-    evidence: [{ sourceId: "fact-0", quote: "Model A requires 115 V." }],
+    evidence: [{ sourceId: "page-1", quote: "Model A requires 115 V." }],
   })).answer("What voltage does A need?", "A", r);
   assert.equal(result.method, "document_evidence_comparison");
   assert.equal(result.verdict, "correct");
@@ -294,7 +294,7 @@ test("independent document assessment accepts layout whitespace only and saves e
 
 test("comparison failures identify safe causes without accepting altered citations or low confidence", async () => {
   for (const override of [
-    { evidence: [{ sourceId: "fact-0", quote: "Model A requires 208 V." }] },
+    { evidence: [{ sourceId: "page-1", quote: "Model A requires 208 V." }] },
     { evidence: [{ sourceId: "fact-1", quote: "Model B requires 208 V." }] },
     { confidence: 0.7 },
   ]) {
@@ -305,7 +305,7 @@ test("comparison failures identify safe causes without accepting altered citatio
     } : {
       verdict: "correct", reason: "The model voltage matches the reviewed source.",
       expectedAnswer: "Model A requires 115 V.", suggestedFix: "No change needed.", confidence: 0.99,
-      evidence: [{ sourceId: "fact-0", quote: "Model A requires 115 V." }], ...override,
+      evidence: [{ sourceId: "page-1", quote: "Model A requires 115 V." }], ...override,
     })).answer("What voltage does A need?", "A", record);
     assert.equal(result.verdict, "needs_review");
     assert.equal(result.comparisonFailure, "assessment_validation");
