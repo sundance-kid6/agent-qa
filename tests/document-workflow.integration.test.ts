@@ -328,6 +328,30 @@ test("extraction failure stores an actionable category and logs no raw exception
   assert.deepEqual(logs, [["document_extraction_failed", { documentId: doc.id, code: "ai_rate_limit", httpStatus: 429 }]]);
 });
 
+test("answer failure preserves a safe diagnostic without exposing provider details", async () => {
+  const { DocumentProcessingError } = await import("../app/services/documents/errors");
+  const shop = "answer-diagnostic.myshopify.com";
+  const doc = await store.uploadDocument(shop, "spec.pdf", "application/pdf", source);
+  await store.processDocumentWork(shop, providers);
+  await store.reviewDocument(shop, doc.id, 1);
+  const question = await store.queueDocumentQuestion(shop, doc.id, "Does it run on 115 V?", "FREEZER-A");
+  const logs: unknown[][] = [];
+  const original = console.error;
+  console.error = (...args) => { logs.push(args); };
+  try {
+    await store.processDocumentWork(shop, {
+      ...providers,
+      answer: async () => { throw new DocumentProcessingError("ai_rate_limit", 429); },
+    });
+  } finally { console.error = original; }
+  const saved = await db.qADocumentQuestion.findUniqueOrThrow({ where: { id: question.id } });
+  const result = JSON.parse(saved.resultJson!);
+  assert.equal(saved.status, "failed");
+  assert.equal(result.failureCode, "ai_rate_limit");
+  assert.match(result.error, /usage or rate limit/);
+  assert.deepEqual(logs, [["document_answer_failed", { questionId: question.id, code: "ai_rate_limit", httpStatus: 429 }]]);
+});
+
 
 test("whole-document questions and retests work with readable policy text and no product facts", async () => {
   const shop = "policy-document.myshopify.com";

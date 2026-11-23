@@ -378,13 +378,20 @@ export async function processDocumentWork(
         leaseUntil: null,
       },
     });
-  } catch {
+  } catch (error) {
+    const failure = documentFailure(error);
+    console.error("document_answer_failed", {
+      questionId: q.id,
+      code: failure.code,
+      ...(failure.httpStatus === undefined ? {} : { httpStatus: failure.httpStatus }),
+    });
     await db.qADocumentQuestion.updateMany({
       where: { id: q.id, shop, leaseToken: token },
       data: {
         status: "failed",
         resultJson: JSON.stringify({
-          error: "The document test did not complete. No pass is claimed.",
+          error: `[${failure.code}] ${failure.message} No pass is claimed.`,
+          failureCode: failure.code,
         }),
         finishedAt: new Date(),
         leaseToken: null,
