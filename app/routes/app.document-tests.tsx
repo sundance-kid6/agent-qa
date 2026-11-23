@@ -323,7 +323,7 @@ export default function DocumentTests() {
                         {q.question}
                       </h3>
                       <p>
-                        Source version {q.sourceRevision}. Product focus:{" "}
+                        Source: uploaded document {d.fileName}. Not the Shopify store policy. Source version {q.sourceRevision}. Product focus:{" "}
                         {q.sku || "Whole document"}.{" "}
                         {new Date(q.createdAt).toLocaleString()}. {q.status}.
                       </p>
@@ -339,8 +339,10 @@ export default function DocumentTests() {
                               ).answer ?? "Earlier evidence is unavailable."}
                             </p>
                           )}
+                          {r.repairStatus === "verified" && <p>A first draft failed its source check. The corrected answer below passed a fresh check. The original is retained in Advanced evidence.</p>}
+                          {r.verdict !== "correct" && <p role="status"><strong>Unverified draft:</strong> This answer has not passed its source check. Check the document and the explanation below before relying on it.</p>}
                           <p>
-                            <strong>Document answer:</strong>{" "}
+                            <strong>{r.verdict === "correct" ? "Document answer:" : "Draft document answer:"}</strong>{" "}
                             {r.answer ?? r.error}
                           </p>
                           <p>

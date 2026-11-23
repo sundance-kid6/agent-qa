@@ -89,3 +89,11 @@ test("old independent chats stay separate and missing parents remain readable", 
   );
   assert.equal(runSummary(run("a")), "0 passed · 1 need attention");
 });
+
+test("a supported answer about an unspecified return window still flags the policy gap separately", async () => {
+  const { policyInformationNotice } = await import("../app/services/qa/merchant-view");
+  assert.match(policyInformationNotice("How long is the return window?", "The store's information doesn't specify a fixed return window.")!, /not specified/);
+  assert.match(policyInformationNotice("How many days do I have to return it?", "There is no fixed return window stated.")!, /not specified/);
+  assert.equal(policyInformationNotice("How long is the return window?", "You have 30 days from delivery."), null);
+  assert.equal(policyInformationNotice("Who pays return shipping?", "The customer pays return shipping."), null);
+});
