@@ -14,6 +14,7 @@ import type { ReturnTypeSummary } from "../services/qa/ui-types";
 import { compareQuestionRuns } from "../services/qa/phase-one";
 import {
   effectiveVerdict,
+  policyInformationNotice,
   friendlyDate,
   groupConversations,
   latestConversationResults,
@@ -85,6 +86,7 @@ function ResultCard({
     r.evidenceJson,
     [],
   );
+  const policyNotice = policyInformationNotice(r.question, assessment?.expectedAnswer || r.answer || "");
   const problem =
     verdict === "truth_unavailable"
       ? "Your store does not provide a clear rule for this question."
@@ -115,6 +117,7 @@ function ResultCard({
               : "Automated check"}
         </small>
       </div>
+      <p className="qa-notice"><strong>Source:</strong> This Shopify store’s saved policies and available settings. Uploaded documents are tested separately in Document tests.</p>
       <div className="qa-buyer-bubble">
         <h4>Buyer asked</h4>
         <p>{r.question}</p>
@@ -127,6 +130,8 @@ function ResultCard({
         <strong>{labels[verdict] ?? "Review needed"}</strong>
         <p>{r.reviewedAt && r.reviewNote ? r.reviewNote : problem}</p>
       </div>
+      {verdict === "correct" && <p>Passed means the answer matches the checked information, not that the store’s policy is complete.</p>}
+      {policyNotice && <div className="qa-recommendation"><p>{policyNotice}</p></div>}
       {verdict !== "correct" && (
         <div className="qa-recommendation">
           <h4>Recommended action</h4>
@@ -167,7 +172,7 @@ function ResultCard({
         <summary>View evidence and review</summary>
         {assessment?.expectedAnswer && (
           <>
-            <h4>Store information used for this check</h4>
+            <h4>Expected answer based on saved store information</h4>
             <p className="qa-expected">{assessment.expectedAnswer}</p>
           </>
         )}

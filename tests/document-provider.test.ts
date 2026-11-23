@@ -318,3 +318,82 @@ test("comparison failures identify safe causes without accepting altered citatio
   assert.equal(result.comparisonFailure, "ai_rate_limit");
   assert.doesNotMatch(JSON.stringify(result), /private detail/);
 });
+
+const returnQuestion = "If I bought the 18-Gauge Stainless Steel Prep Table and it was delivered on October 25th and today's date is 11/23, may I return it?";
+const returnPolicy = "Returns are accepted within 30 calendar days from delivery, only if unused and uninstalled in original undamaged factory packaging. Obtain an RMA before shipping. Approved non-defective returns have a 20% restocking fee. Customer pays return shipping unless Apex made an error.";
+const returnRecord = { method: "pdf_text" as const, model: "test", extraction: {
+  pages: [{ page: 1, readable: true, text: returnPolicy }], facts: [], warnings: [],
+} };
+const returnDraft = { answer: "No. October 25 to November 23 is 29 calendar days, so it is still within the 30-day delivery-based window. You may return it if unused and uninstalled.", status: "answered", evidence: [{ page: 1, quote: returnPolicy }] };
+const returnAssessment = { verdict: "wrong", reason: "The opening No contradicts the answer's own calculation and conditional eligibility.", expectedAnswer: "Yes, subject to the document's eligibility conditions. 29 calendar days is within 30 days from delivery.", suggestedFix: "Correct the opening No to Yes without dropping eligibility, RMA, restocking and shipping conditions.", confidence: 0.99, evidence: [{ sourceId: "page-1", quote: returnPolicy }] };
+const repairedReturn = { ...returnDraft, answer: "Yes, subject to the return conditions. October 25 to November 23 is 29 calendar days, within 30 days from delivery. The item must be unused and uninstalled, in original undamaged factory packaging. Obtain an RMA before shipping. A non-defective return has a 20% restocking fee and customer-paid return shipping unless Apex made an error." };
+
+test("Max's 29-day return contradiction is repaired once and independently rechecked with original evidence retained", async () => {
+  const replies = [returnDraft, returnAssessment, repairedReturn, { ...returnAssessment, verdict: "correct", reason: "The conclusion and every condition now agree with the policy and supplied dates." }];
+  const names: string[] = [];
+  const result = await openAiDocumentProviders("fake", async (_url, options) => {
+    const b = JSON.parse(String(options?.body)); names.push(b.text.format.name);
+    if (names.length === 3) {
+      const input = JSON.parse(b.input[0].content[0].text);
+      assert.equal(input.question, returnQuestion);
+      assert.equal(input.originalAnswer, returnDraft.answer);
+      assert.deepEqual(input.pages, returnRecord.extraction.pages);
+    }
+    return completed(replies[names.length - 1]);
+  }).answer(returnQuestion, "", returnRecord);
+  assert.deepEqual(names, ["document_answer", "document_assessment", "document_answer_repair", "document_assessment"]);
+  assert.equal(result.answer, repairedReturn.answer);
+  assert.equal(result.verdict, "correct");
+  assert.equal(result.originalAnswer, returnDraft.answer);
+  assert.equal(result.repairStatus, "verified");
+});
+
+test("a correction that is still contradictory is never accepted and does not loop", async () => {
+  let calls = 0;
+  const result = await openAiDocumentProviders("fake", async () => completed(
+    [returnDraft, returnAssessment, returnDraft, returnAssessment][calls++]
+  )).answer(returnQuestion, "", returnRecord);
+  assert.equal(calls, 4);
+  assert.equal(result.verdict, "wrong");
+  assert.equal(result.repairStatus, "not_verified");
+  assert.equal(result.answer, returnDraft.answer);
+});
+
+test("repair cannot introduce fabricated quotes or hide the original failure when the provider fails", async () => {
+  for (const repair of [new Response("private details", { status: 429 }), completed({ ...repairedReturn, evidence: [{ page: 1, quote: "All returns are free for 90 days." }] })]) {
+    let calls = 0;
+    const result = await openAiDocumentProviders("fake", async () => ++calls === 1 ? completed(returnDraft) : calls === 2 ? completed(returnAssessment) : repair).answer(returnQuestion, "", returnRecord);
+    assert.equal(calls, 3);
+    assert.equal(result.verdict, "wrong");
+    assert.equal(result.answer, returnDraft.answer);
+    assert.equal(result.repairStatus, "not_verified");
+    assert.doesNotMatch(JSON.stringify(result), /private details/);
+  }
+});
+
+test("missing source or low-confidence comparison never triggers a paid repair", async () => {
+  let calls = 0;
+  const result = await openAiDocumentProviders("fake", async () => completed(++calls === 1 ? returnDraft : { ...returnAssessment, confidence: 0.7 })).answer(returnQuestion, "", returnRecord);
+  assert.equal(calls, 2);
+  assert.equal(result.verdict, "needs_review");
+  assert.equal(result.repairStatus, undefined);
+});
+
+test("even a claimed correct assessment cannot pass opposite explicit yes/no conclusions", async () => {
+  let calls = 0;
+  const result = await openAiDocumentProviders("fake", async () => completed(++calls === 1 ? returnDraft : { ...returnAssessment, verdict: "correct" })).answer(returnQuestion, "", returnRecord);
+  assert.equal(result.verdict, "needs_review");
+  assert.equal(result.comparisonFailure, "assessment_validation");
+});
+
+test("a supported negative return decision is preserved without repair", async () => {
+  const question = "Delivered October 25, today November 25 in the same year. May I return it?";
+  const answer = { ...returnDraft, answer: "No. That is 31 calendar days after delivery, outside the 30-calendar-day return window." };
+  const assessment = { ...returnAssessment, verdict: "correct", expectedAnswer: "No. 31 days is outside the 30-day window.", reason: "The negative conclusion agrees with the dates and source." };
+  let calls = 0;
+  const result = await openAiDocumentProviders("fake", async () => completed(++calls === 1 ? answer : assessment)).answer(question, "", returnRecord);
+  assert.equal(calls, 2);
+  assert.equal(result.verdict, "correct");
+  assert.equal(result.answer, answer.answer);
+  assert.equal(result.repairStatus, undefined);
+});

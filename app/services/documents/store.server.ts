@@ -344,7 +344,8 @@ export async function processDocumentWork(
     data: {
       status: "running",
       leaseToken: token,
-      leaseUntil: new Date(Date.now() + 180000),
+      // Up to four bounded 45-second provider calls, plus validation and storage.
+      leaseUntil: new Date(Date.now() + 240000),
     },
   });
   if (!claim.count) return;

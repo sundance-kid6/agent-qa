@@ -153,3 +153,12 @@ export function friendlyDate(value: Date | string, now = new Date()) {
           });
   return `${day}, ${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
+
+// This notice describes a visible information gap, not the answer's correctness.
+export function policyInformationNotice(question: string, answer: string) {
+  const windowQuestion = /return (?:window|period)|how (?:long|many days).{0,50}return/i.test(question);
+  const absentWindow = /no (?:fixed |standard |specified )?return (?:window|period)|(?:does not|doesn't|not) specify (?:a |the )?(?:fixed |standard )?return (?:window|period)/i.test(answer);
+  return windowQuestion && absentWindow
+    ? "Policy information needs attention: a return window is not specified in this answer. An answer can match the saved source while the policy still needs clarification. Review the policy and return settings; do not assume a default."
+    : null;
+}

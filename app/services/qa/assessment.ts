@@ -60,3 +60,11 @@ export function validateAssessment(raw: unknown, sources: AssessmentSource[]) {
       throw new Error("Unsupported source quote");
   return a;
 }
+
+// Compare only explicit leading yes/no conclusions, never infer a decision from
+// a number or from a phrase such as "not only" deeper in a conditional answer.
+export function opposingConclusions(answer: string, expectedAnswer: string) {
+  const decision = (text: string) => text.trim().match(/^(yes|no)\b[,.!:\s]/i)?.[1].toLowerCase();
+  const actual = decision(answer), expected = decision(expectedAnswer);
+  return Boolean(actual && expected && actual !== expected);
+}
