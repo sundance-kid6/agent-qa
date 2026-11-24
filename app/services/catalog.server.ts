@@ -2,30 +2,58 @@ import { z } from "zod";
 
 const productSchema = z.object({
   id: z.string(), title: z.string(), handle: z.string(), status: z.string(),
-  variants: z.object({ nodes: z.array(z.object({ id: z.string(), title: z.string(), sku: z.string().nullable() })) }),
+  vendor: z.string().default(""), productType: z.string().default(""),
+  featuredImage: z.object({ url: z.string().url(), altText: z.string().nullable() }).nullable().optional(),
+  variants: z.object({
+    nodes: z.array(z.object({
+      id: z.string(), title: z.string(), sku: z.string().nullable(),
+      price: z.string().optional(),
+    })),
+    pageInfo: z.object({ hasNextPage: z.boolean() }).optional(),
+  }),
 });
 const responseSchema = z.object({
-  data: z.object({ products: z.object({
-    nodes: z.array(productSchema),
-    pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
-  }) }),
+  data: z.object({
+    shop: z.object({ currencyCode: z.string() }).optional(),
+    products: z.object({
+      nodes: z.array(productSchema),
+      pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+    }),
+  }),
 });
 export type CatalogProduct = z.infer<typeof productSchema>;
 export interface CatalogReader {
   graphql(query: string, options: { variables: { first: number; after: string | null; query: string | null } }): Promise<{ ok: boolean; json(): Promise<unknown> }>;
 }
+const clean = (value: string | null) => (value ?? "").trim().slice(0, 120);
+// Treat user input as literal values, not Shopify search operators.
+const quoted = (value: string) => `"${value.replace(/[\\"]/g, "\\$&")}"`;
+export function catalogSearchQuery(search: string, vendor: string, category: string) {
+  const clauses: string[] = [];
+  if (search) {
+    const terms = search.split(/\s+/).filter(Boolean);
+    for (const term of terms) clauses.push(`(title:${quoted(term)}* OR sku:${quoted(term)}*)`);
+  }
+  if (vendor) clauses.push(`vendor:${quoted(vendor)}`);
+  if (category) clauses.push(`product_type:${quoted(category)}`);
+  return clauses.join(" AND ") || null;
+}
 
-// Transport and service errors never become an apparently empty catalog.
 export async function readCatalog(admin: CatalogReader, params: URLSearchParams) {
-  const search = (params.get("q") ?? "").trim().slice(0, 120);
+  const search = clean(params.get("q"));
+  const vendor = clean(params.get("vendor"));
+  const category = clean(params.get("category"));
   const after = params.get("after");
   const response = await admin.graphql(`#graphql
     query Dev2Catalog($first: Int!, $after: String, $query: String) {
+      shop { currencyCode }
       products(first: $first, after: $after, query: $query, sortKey: TITLE) {
-        nodes { id title handle status variants(first: 3) { nodes { id title sku } } }
+        nodes { id title handle status vendor productType featuredImage { url altText }
+          variants(first: 10) { nodes { id title sku price } pageInfo { hasNextPage } }
+        }
         pageInfo { hasNextPage endCursor }
       }
-    }`, { variables: { first: 25, after, query: search || null } });
+    }`, { variables: { first: 25, after, query: catalogSearchQuery(search, vendor, category) } });
   if (!response.ok) throw new Error("Shopify could not load the catalog. Please try again.");
   const body = await response.json();
   if (typeof body === "object" && body !== null && "errors" in body && Array.isArray(body.errors) && body.errors.length) {
@@ -33,5 +61,5 @@ export async function readCatalog(admin: CatalogReader, params: URLSearchParams)
   }
   const parsed = responseSchema.safeParse(body);
   if (!parsed.success) throw new Error("The catalog response was incomplete. Please try again.");
-  return { ...parsed.data.data.products, search };
+  return { ...parsed.data.data.products, search, vendor, category, currency: parsed.data.data.shop?.currencyCode ?? null };
 }
