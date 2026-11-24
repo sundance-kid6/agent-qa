@@ -24,7 +24,13 @@
     "qa:reference": "node --import tsx scripts/evaluate-qa-reference.ts",
     "qa:evaluate-reviewed": "node --import tsx scripts/evaluate-qa-reviewed.ts",
     "db:generate:production": "prisma generate --schema app/db/postgres/schema.prisma",
-    "db:migrate:production": "prisma migrate deploy --schema app/db/postgres/schema.prisma"
+    "db:migrate:production": "prisma migrate deploy --schema app/db/postgres/schema.prisma",
+    "db:validate:mongo": "prisma validate --schema app/db/mongodb/schema.prisma",
+    "db:generate:mongo": "prisma generate --schema app/db/mongodb/schema.prisma",
+    "db:push:mongo": "prisma db push --schema app/db/mongodb/schema.prisma",
+    "db:mongo:prepare-copy": "node scripts/prepare-mongo-copy-clients.mjs",
+    "db:mongo:copy": "node scripts/copy-to-mongodb.mjs",
+    "test:mongo": "node --import tsx --test tests/mongodb-storage.integration.mts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",

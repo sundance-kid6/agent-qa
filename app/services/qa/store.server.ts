@@ -11,7 +11,7 @@ export async function settingsFor(shop: string) {
   installedDomain(shop);
   return db.qASettings.upsert({
     where: { shop },
-    create: { shop },
+    create: { shop, activeRunId: null },
     update: {},
   });
 }
@@ -114,6 +114,7 @@ export async function queueRun(
             id,
             shop,
             trigger,
+            notBefore: null,
             requestJson: question
               ? JSON.stringify({
                   ...question,
@@ -264,7 +265,7 @@ export async function disableShop(shop: string, erase = false) {
     // Prevent an in-flight worker from recreating erased records.
     await tx.qASettings.upsert({
       where: { shop },
-      create: { shop, installed: false },
+      create: { shop, installed: false, activeRunId: null },
       update: {
         installed: false,
         scheduleEnabled: false,
