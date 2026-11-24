@@ -1,3 +1,4 @@
+import { MerchantWorkspace, WorkspacePanel, WorkspaceNotice } from "../components/merchant-workspace";
 import db from "../db.server";
 import { kickWorker } from "../services/qa/dashboard.server";
 import { queueRun, recoverInterrupted } from "../services/qa/store.server";
@@ -296,8 +297,13 @@ export default function CatalogReview() {
       p.detail.evidence.source !== "merchant",
   ).length;
   return (
-    <s-page heading="Review catalog suggestions">
-      <s-banner heading="Development apply and undo">
+    <s-page heading="Agent QA"><MerchantWorkspace active="review" title="Turn findings into better information." description="Review proposed changes, compare the source and decide what belongs in your store.">
+      <div className="workspace-stats" aria-label="Saved review summary">
+        <div><strong>{ranked.length}</strong><span>Saved proposals</span></div>
+        <div><strong>{unresolved.length}</strong><span>Source gaps</span></div>
+        <div><strong>{proposals.filter(p => p.status === "approved").length + ranked.filter(p => p.row.status === "review_approved").length}</strong><span>Approved for review</span></div>
+      </div>
+      <WorkspaceNotice heading="Review first. Apply separately.">
         Approval saves a decision only. Applying is a separate action for an
         existing field, with its original value saved for undo. New field
         creation is blocked.
@@ -306,9 +312,9 @@ export default function CatalogReview() {
           : " Store writes are disabled. Shopify permissions have not been expanded."}
         Undo is available for 30 days and will not overwrite a later merchant
         change.
-      </s-banner>
+      </WorkspaceNotice>
       {loadError && <p role="alert">{loadError}</p>}
-      <s-section heading="Generate evidence-backed suggestions">
+      <WorkspacePanel heading="Generate evidence-backed suggestions">
         <p>
           Both scans check voltage, electrical phase and heat output. Values
           come only from explicit store descriptions or named variant options.
@@ -380,10 +386,10 @@ export default function CatalogReview() {
         )}
         {result?.message && <p role="status">{result.message}</p>}
         {result?.error && <p role="alert">{result.error}</p>}
-      </s-section>
+      </WorkspacePanel>
       {run && (
         <>
-          <s-section heading="Saved review">
+          <WorkspacePanel heading="Saved review">
             <p>
               {sources.length} products sampled. {ranked.length} proposals.{" "}
               {proposals.filter((p) => p.status === "approved").length} approved
@@ -412,8 +418,8 @@ export default function CatalogReview() {
                 Approve {eligible} source-supported proposals for review
               </button>
             </Form>
-          </s-section>
-          <s-section heading="Suggested changes">
+          </WorkspacePanel>
+          <WorkspacePanel heading="Suggested changes">
             <p>
               Showing {visible.length} of {filtered.length} matching proposals.
               Reported impact first, then engine confidence. Older proposals
@@ -754,8 +760,8 @@ export default function CatalogReview() {
                 </article>
               );
             })}
-          </s-section>
-          <s-section heading="Missing facts (optional)">
+          </WorkspacePanel>
+          <WorkspacePanel heading="Missing facts (optional)">
             <p>
               Skip this form when you do not know a value. Supply a fact only
               from a source you have verified. It will be labelled
@@ -835,10 +841,10 @@ export default function CatalogReview() {
                 <button disabled={busy}>Save merchant fact for review</button>
               </Form>
             )}
-          </s-section>
+          </WorkspacePanel>
         </>
       )}
-    </s-page>
+    </MerchantWorkspace></s-page>
   );
 }
 export const headers: HeadersFunction = (args) => boundary.headers(args);

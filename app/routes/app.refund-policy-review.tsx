@@ -1,3 +1,4 @@
+import { MerchantWorkspace, WorkspacePanel } from "../components/merchant-workspace";
 import {
   Form,
   Link,
@@ -79,8 +80,8 @@ export default function RefundPolicyReview() {
   const busy = useNavigation().state !== "idle";
   const stale = Boolean(draft && source && draft.sourceHash !== source.hash);
   return (
-    <s-page heading="Refund policy review">
-      <s-section heading="Current Shopify policy">
+    <s-page heading="Agent QA"><MerchantWorkspace active="review" title="A clearer policy starts here." description="Compare your current policy with a saved draft before making changes in Shopify.">
+      <WorkspacePanel heading="Current Shopify policy">
         <p>
           <Link to="/app/agent-qa">Back to Agent QA</Link>
         </p>
@@ -96,8 +97,8 @@ export default function RefundPolicyReview() {
         ) : (
           <p role="alert">Current refund policy could not be verified.</p>
         )}
-      </s-section>
-      <s-section heading="Proposed refund policy">
+      </WorkspacePanel>
+      <WorkspacePanel heading="Proposed refund policy">
         {result?.error && <p role="alert">{result.error}</p>}
         {result?.message && <p role="status">{result.message}</p>}
         {stale && (
@@ -108,7 +109,7 @@ export default function RefundPolicyReview() {
         )}
         {draft?.approvedAt && !stale && <p>Approved for review.</p>}
         {draft?.approvedAt && draft.originalBody != null && (
-          <s-section heading="Apply or restore in Shopify">
+          <WorkspacePanel heading="Apply or restore in Shopify">
             <p>
               <a href={policiesUrl} target="_blank" rel="noreferrer">
                 Open Shopify policy settings
@@ -154,7 +155,7 @@ export default function RefundPolicyReview() {
             ) : (
               <p>The original policy was empty. Restore it by clearing the editor.</p>
             )}
-          </s-section>
+          </WorkspacePanel>
         )}
         {draft?.approvedAt && draft.originalBody == null && (
           <p>Save and approve this draft again to capture the original policy.</p>
@@ -190,7 +191,7 @@ export default function RefundPolicyReview() {
             )}
           </>
         )}
-      </s-section>
-    </s-page>
+      </WorkspacePanel>
+    </MerchantWorkspace></s-page>
   );
 }

@@ -24,7 +24,7 @@
 }
 .qa-header p,
 .qa-footer,
-small {
+.qa-shell small {
   color: #586775;
 }
 .qa-primary {
@@ -156,7 +156,7 @@ small {
   color: #795508;
 }
 .qa-answer,
-blockquote {
+.qa-shell blockquote {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: #f7f9fa;

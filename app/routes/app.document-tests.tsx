@@ -1,3 +1,4 @@
+import { MerchantWorkspace, WorkspacePanel, DocumentLibrary } from "../components/merchant-workspace";
 import { boundedDocumentForm } from "../services/documents/upload.server";
 import { documentModels, DocumentInputError } from "../services/documents/contract";
 import {
@@ -9,7 +10,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { authenticate } from "../shopify.server";
 import {
   documentAiEnabled,
@@ -90,6 +91,8 @@ export default function DocumentTests() {
     actionData = useActionData<typeof action>(),
     nav = useNavigation(),
     revalidator = useRevalidator();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const activeDocument = documents.find(d => d.id === selectedId) ?? documents[0];
   const pending = documents.some(
     (d) =>
       ["queued", "processing"].includes(d.status) ||
@@ -104,8 +107,28 @@ export default function DocumentTests() {
   }, [pending, revalidator]);
   const busy = nav.state !== "idle";
   return (
-    <s-page heading="Document tests">
-      <s-section heading="Test answers from a supplier document">
+    <s-page heading="Agent QA"><MerchantWorkspace active="documents" title="Answers with a source." description="Upload a document, review its evidence and test the questions your buyers ask.">
+        {!enabled && (
+          <p role="status">
+            Document AI is not enabled for this store. An administrator must
+            configure the store allowlist and API key first.
+          </p>
+        )}
+        {actionData && (
+          <p role="status">
+            {"error" in actionData ? actionData.error : actionData.message}
+          </p>
+        )}
+      <div className="workspace-stats" aria-label="Document library summary">
+        <div><strong>{documents.length}</strong><span>Saved documents</span></div>
+        <div><strong>{documents.filter(d => d.sourceReviewedAt).length}</strong><span>Sources confirmed</span></div>
+        <div><strong>{documents.reduce((total, d) => total + d.questions.length, 0)}</strong><span>Saved questions</span></div>
+      </div>
+      <div className="workspace-document-layout">
+        <DocumentLibrary documents={documents} activeId={activeDocument?.id} onSelect={setSelectedId} />
+        <div>
+      <details className="workspace-upload-toggle" open={!documents.length}><summary>＋ Upload a PDF or image</summary>
+      <WorkspacePanel className="workspace-upload" heading="Add a source to your library">
         <p>
           Upload a product sheet or policy document, check the extracted evidence, then ask buyer
           questions. These answers come from your document, separately from
@@ -122,17 +145,6 @@ export default function DocumentTests() {
           safety, compliance or suitability and does not change Shopify
           products.
         </p>
-        {!enabled && (
-          <p role="status">
-            Document AI is not enabled for this store. An administrator must
-            configure the store allowlist and API key first.
-          </p>
-        )}
-        {actionData && (
-          <p role="status">
-            {"error" in actionData ? actionData.error : actionData.message}
-          </p>
-        )}
         <Form method="post" encType="multipart/form-data">
           <input type="hidden" name="intent" value="upload" />
           <label>
@@ -160,14 +172,15 @@ export default function DocumentTests() {
           100 questions per conversation. Tests use paid AI requests. Failed or
           interrupted requests are not automatically replayed.
         </p>
-      </s-section>
-      {documents.map((d) => {
+      </WorkspacePanel></details>
+      {!documents.length && <div className="workspace-empty"><h2>Your first source starts here.</h2><p>Upload a PDF or image above. Once the evidence is reviewed, you can ask about any content in the document.</p></div>}
+      {documents.filter(d => d.id === activeDocument?.id).map((d) => {
         const record = d.extractionJson
           ? (JSON.parse(d.extractionJson) as ExtractionRecord)
           : null;
         const skus = record ? documentModels(record.extraction) : [];
         return (
-          <s-section key={d.id} heading={d.fileName}>
+          <WorkspacePanel className="workspace-document-detail" key={d.id} heading={d.fileName}>
             <p>
               Status: {d.status}. {d.errorCode} Expires{" "}
               {new Date(d.expiresAt).toLocaleDateString()}.
@@ -316,7 +329,7 @@ export default function DocumentTests() {
                   return (
                     <article
                       key={q.id}
-                      style={{ borderTop: "1px solid #ccc", padding: "16px 0" }}
+                      className="workspace-question"
                     >
                       <h3>
                         {q.parentId ? "Retest: " : "Buyer asked: "}
@@ -402,9 +415,9 @@ export default function DocumentTests() {
                 })}
               </>
             )}
-          </s-section>
+          </WorkspacePanel>
         );
       })}
-    </s-page>
+    </div></div></MerchantWorkspace></s-page>
   );
 }

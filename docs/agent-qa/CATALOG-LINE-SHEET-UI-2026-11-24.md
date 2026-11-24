@@ -25,3 +25,37 @@ The product catalog at `/app` now uses a line-sheet layout inspired by the suppl
 MongoDB migration, Typesense, typeahead, hierarchical category browsing, full variant pagination, multi-document retrieval and large-catalog performance certification are not implemented by this UI change.
 
 The preview helper `node --import tsx scripts/preview-line-sheet.ts` writes a static sample to `/tmp/agent-qa-line-sheet-preview/index.html`. It shares the actual product-card component and stylesheet. Its header is illustrative and its search is not connected to Shopify.
+
+
+## Shared merchant workspace expansion
+
+The same green, cream and white visual system now applies to the QA dashboard,
+testing chat, history, preferences, document tests, catalog coverage scan,
+review suggestions and refund-policy drafts. A shared navigation component links
+the four primary workspaces. Scoped styles avoid changing unrelated Shopify UI.
+
+Document tests use a searchable source sidebar and one selected document detail
+at a time. Upload controls collapse when sources already exist. The action
+status and AI-disabled notice remain visible outside collapsed controls.
+Confirm-source, delete, replace, question and retest forms retain their original
+server actions and source identifiers. Background polling is unchanged.
+
+Review cards separate proposed values and supporting quotes visually; secondary
+scope information and engine-reported scores are expandable. Approve/apply/undo
+permissions and behavior are unchanged. Review counts use saved server data.
+
+### Preview and validation
+
+`node scripts/build-workspace-preview.mjs` generates the local multi-screen demo
+at `/tmp/agent-qa-line-sheet-preview`. All example answers, scores, documents and
+proposals in that demo are explicitly illustrative. The preview shares workspace
+components, the actual document-library control and route styles. It does not
+perform uploads, AI requests or Shopify changes. It is not an authenticated
+end-to-end test of the application. The catalog preview remains at catalog.html.
+
+The local browser review covered desktop (1365px) and mobile (390px) layouts,
+document search and selection, navigation, and chat/history/preferences previews.
+Document, review and chat previews had no page-level horizontal overflow at
+390px. Authenticated Shopify walkthroughs and live upload/approval verification
+are still required before release. No database migration or paid dependency was
+introduced. The MongoDB and Typesense work remains separate.
