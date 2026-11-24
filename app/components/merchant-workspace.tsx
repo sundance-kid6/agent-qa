@@ -1,5 +1,7 @@
 import React, { useState, type ReactNode } from "react";
 
+import { Link } from "react-router";
+
 export type WorkspaceView = "qa" | "catalog" | "documents" | "review";
 const views = [
   { id: "qa", href: "/app/agent-qa", label: "QA dashboard" },
@@ -9,7 +11,7 @@ const views = [
 ];
 export function WorkspaceNav({ active }: { active: WorkspaceView }) {
   return <nav className="workspace-nav" aria-label="Store workspace">{views.map(view =>
-    <a key={view.id} href={view.href} aria-current={view.id === active ? "page" : undefined}>{view.label}</a>
+    <Link key={view.id} to={view.href} aria-current={view.id === active ? "page" : undefined}>{view.label}</Link>
   )}</nav>;
 }
 export function MerchantWorkspace({ active, title, description, children }: {
@@ -18,7 +20,7 @@ export function MerchantWorkspace({ active, title, description, children }: {
   return <main className={`merchant-workspace workspace-${active}`}>
     <header className="workspace-header"><div><p className="workspace-eyebrow">AGENT QA / STORE WORKSPACE</p>
       <h1>{title}</h1><p>{description}</p></div>
-      <a className="workspace-help" href="/app/agent-qa">Back to overview ↗</a>
+      <Link className="workspace-help" to="/app/agent-qa">Back to overview ↗</Link>
     </header>
     <WorkspaceNav active={active} />{children}
     <footer className="workspace-footer">Your store. Your decisions. Check the source before approving a change.</footer>
