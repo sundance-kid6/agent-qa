@@ -1,35 +1,25 @@
-import "dotenv/config";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-let dir: string | undefined;
-if (!process.env.DATABASE_URL?.startsWith("postgres")) {
-  dir = mkdtempSync(join(tmpdir(), "documents-"));
-  writeFileSync(join(dir, "test.db"), "");
-  process.env.DATABASE_URL = "file:" + join(dir, "test.db");
-  execFileSync(
-    process.execPath,
-    [
-      resolve("node_modules/prisma/build/index.js"),
-      "db",
-      "push",
-      "--schema",
-      "app/db/schema.prisma",
-      "--skip-generate",
-    ],
-    { env: process.env, stdio: "pipe" },
-  );
-}
+const dir = mkdtempSync(join(tmpdir(), "documents-"));
+writeFileSync(join(dir, "test.db"), "");
+process.env.DATABASE_URL = "file:" + join(dir, "test.db");
+execFileSync(
+  process.execPath,
+  [
+    resolve("node_modules/prisma/build/index.js"),
+    "db",
+    "push",
+    "--schema",
+    "app/db/schema.prisma",
+    "--skip-generate",
+  ],
+  { env: process.env, stdio: "pipe" },
+);
 const { default: db } = await import("../app/db.server");
-await db.qADocumentQuestion.deleteMany({});
-await db.qADocumentPage.deleteMany({});
-await db.qADocumentFact.deleteMany({});
-await db.qADocument.deleteMany({});
-await db.qADocumentUsage.deleteMany({});
-await db.qASettings.deleteMany({});
 const store = await import("../app/services/documents/store.server");
 const { disableShop } = await import("../app/services/qa/store.server");
 const record = {
@@ -68,7 +58,7 @@ const providers = {
 };
 after(async () => {
   await db.$disconnect();
-  if (dir) rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true });
 });
 test("upload, review, question and same-thread retest remain scoped and preserve evidence", async () => {
   const shop = "document-flow.myshopify.com";

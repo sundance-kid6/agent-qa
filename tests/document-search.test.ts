@@ -1,7 +1,32 @@
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import db from "../app/db.server";
-import { searchDocumentPages } from "../app/services/documents/search.server";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+
+const dir = mkdtempSync(join(tmpdir(), "search-"));
+writeFileSync(join(dir, "search.db"), "");
+process.env.DATABASE_URL = "file:" + join(dir, "search.db");
+execFileSync(
+  process.execPath,
+  [
+    resolve("node_modules/prisma/build/index.js"),
+    "db",
+    "push",
+    "--schema",
+    "app/db/schema.prisma",
+    "--skip-generate",
+  ],
+  { env: process.env, stdio: "pipe" },
+);
+const { default: db } = await import("../app/db.server");
+const { searchDocumentPages } = await import("../app/services/documents/search.server");
+
+after(async () => {
+  await db.$disconnect();
+  rmSync(dir, { recursive: true, force: true });
+});
 
 test("searchDocumentPages returns empty array when document has no pages", async () => {
   const result = await searchDocumentPages("shop1.myshopify.com", "non-existent-doc", "warranty");
