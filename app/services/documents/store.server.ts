@@ -296,22 +296,54 @@ export async function processDocumentWork(
         fileName: doc.fileName,
       });
       validateExtraction(record.extraction, record.extraction.pages.length);
-      await db.qADocument.updateMany({
-        where: {
-          id: doc.id,
-          shop,
-          status: "processing",
-          leaseToken: token,
-          revision: doc.revision,
-          expiresAt: { gt: new Date() },
-        },
-        data: {
-          status: "ready",
-          extractionJson: JSON.stringify(record),
-          revision: { increment: 1 },
-          leaseToken: null,
-          leaseUntil: null,
-        },
+      await db.$transaction(async (tx) => {
+        await tx.qADocumentPage.deleteMany({ where: { documentId: doc.id } });
+        await tx.qADocumentFact.deleteMany({ where: { documentId: doc.id } });
+
+        if (record.extraction.pages.length > 0) {
+          await tx.qADocumentPage.createMany({
+            data: record.extraction.pages.map((p) => ({
+              documentId: doc.id,
+              shop,
+              page: p.page,
+              text: p.text,
+              readable: p.readable,
+            })),
+          });
+        }
+
+        if (record.extraction.facts.length > 0) {
+          await tx.qADocumentFact.createMany({
+            data: record.extraction.facts.map((f) => ({
+              documentId: doc.id,
+              shop,
+              sku: f.sku,
+              field: f.field,
+              value: f.value,
+              unit: f.unit,
+              page: f.page,
+              quote: f.quote,
+            })),
+          });
+        }
+
+        await tx.qADocument.updateMany({
+          where: {
+            id: doc.id,
+            shop,
+            status: "processing",
+            leaseToken: token,
+            revision: doc.revision,
+            expiresAt: { gt: new Date() },
+          },
+          data: {
+            status: "ready",
+            extractionJson: JSON.stringify(record),
+            revision: { increment: 1 },
+            leaseToken: null,
+            leaseUntil: null,
+          },
+        });
       });
     } catch (error) {
       const failure = documentFailure(error);
@@ -357,7 +389,10 @@ export async function processDocumentWork(
     )
       throw new DocumentInputError("Stale source");
     const record = JSON.parse(q.document.extractionJson) as ExtractionRecord;
-    const answer = await providers.answer(q.question, q.sku, record);
+    const answer = await providers.answer(q.question, q.sku, record, {
+      shop: q.shop,
+      documentId: q.documentId,
+    });
     await db.qADocumentQuestion.updateMany({
       where: {
         id: q.id,
@@ -416,4 +451,51 @@ export function kickDocumentWorker(shop: string) {
       active.delete(shop);
     }
   })().catch(() => {});
+}
+
+export async function backfillDocumentPages(shop?: string) {
+  const docs = await db.qADocument.findMany({
+    where: {
+      status: "ready",
+      extractionJson: { not: null },
+      ...(shop ? { shop } : {}),
+      pages: { none: {} },
+    },
+    select: { id: true, shop: true, extractionJson: true },
+  });
+  for (const doc of docs) {
+    if (!doc.extractionJson) continue;
+    try {
+      const record = JSON.parse(doc.extractionJson) as ExtractionRecord;
+      if (record?.extraction?.pages?.length) {
+        await db.qADocumentPage.createMany({
+          data: record.extraction.pages.map((p) => ({
+            documentId: doc.id,
+            shop: doc.shop,
+            page: p.page,
+            text: p.text,
+            readable: p.readable,
+          })),
+          skipDuplicates: true,
+        });
+      }
+      if (record?.extraction?.facts?.length) {
+        await db.qADocumentFact.createMany({
+          data: record.extraction.facts.map((f) => ({
+            documentId: doc.id,
+            shop: doc.shop,
+            sku: f.sku,
+            field: f.field,
+            value: f.value,
+            unit: f.unit,
+            page: f.page,
+            quote: f.quote,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    } catch {
+      // ignore parse errors during backfill
+    }
+  }
 }

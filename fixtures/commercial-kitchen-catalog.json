@@ -1,0 +1,1362 @@
+{
+  "version": "commercial-kitchen-v1",
+  "generatedAt": "2026-11-24T14:54:04.534Z",
+  "count": 50,
+  "products": [
+    {
+      "handle": "vulcan-ga-100",
+      "title": "Vulcan GA-100 Heavy Duty 6-Burner Commercial Gas Range with Standard Oven",
+      "vendor": "Vulcan",
+      "productType": "Gas Range",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade heavy duty 6-burner commercial gas range with standard oven manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "GA-100",
+          "barcode": "84729101000",
+          "price": "3450.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "GA-100-LP",
+          "barcode": "84729102000",
+          "price": "3570.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "210,000 BTU/hr",
+        "clearance": "6 inches rear and sides",
+        "dimensions": "36\"W x 34\"D x 58\"H",
+        "certification": "NSF, CSA Star, CSA Flame"
+      }
+    },
+    {
+      "handle": "true-refrigeration-re-101",
+      "title": "True Refrigeration RE-101 Solid Door Reach-In Commercial Refrigerator 49 Cu. Ft.",
+      "vendor": "True Refrigeration",
+      "productType": "Reach-In Refrigerator",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade solid door reach-in commercial refrigerator 49 cu. ft. manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "RE-101",
+          "barcode": "84729101001",
+          "price": "4275.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "9.6 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "54.1\"W x 29.5\"D x 78.4\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "hobart-fl-102",
+      "title": "Hobart FL-102 Commercial Gas Floor Fryer 40-50 lb. Capacity",
+      "vendor": "Hobart",
+      "productType": "Floor Fryer",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial gas floor fryer 40-50 lb. capacity manufactured by Hobart. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "FL-102",
+          "barcode": "84729101002",
+          "price": "2040.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "FL-102-LP",
+          "barcode": "84729102002",
+          "price": "2160.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "120,000 BTU/hr",
+        "clearance": "6 inches clearance required",
+        "dimensions": "15.5\"W x 30.2\"D x 47.1\"H",
+        "certification": "NSF, CSA"
+      }
+    },
+    {
+      "handle": "turbo-air-pr-103",
+      "title": "Turbo Air PR-103 Refrigerated Sandwich / Salad Prep Table 60-Inch 2-Door",
+      "vendor": "Turbo Air",
+      "productType": "Prep Table",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade refrigerated sandwich / salad prep table 60-inch 2-door manufactured by Turbo Air. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "PR-103",
+          "barcode": "84729101003",
+          "price": "3175.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "6.5 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "60.4\"W x 30\"D x 43\"H",
+        "certification": "NSF-7, UL EPH"
+      }
+    },
+    {
+      "handle": "garland-di-104",
+      "title": "Garland DI-104 Commercial Undercounter High-Temp Dishwasher with Built-In Booster",
+      "vendor": "Garland",
+      "productType": "Dishwasher",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial undercounter high-temp dishwasher with built-in booster manufactured by Garland. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "DI-104",
+          "barcode": "84729101004",
+          "price": "6100.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208/240V",
+        "electrical_phase": "1 or 3 Ph",
+        "amperage": "32.2 A",
+        "dimensions": "24\"W x 25.5\"D x 33.5\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "frymaster-mi-105",
+      "title": "Frymaster MI-105 20-Quart Commercial Planetary Food Mixer with Guard",
+      "vendor": "Frymaster",
+      "productType": "Mixer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 20-quart commercial planetary food mixer with guard manufactured by Frymaster. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "MI-105",
+          "barcode": "84729101005",
+          "price": "3475.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "7.0 A",
+        "wattage": "800W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "21.5\"W x 21.5\"D x 34.5\"H",
+        "certification": "NSF, UL"
+      }
+    },
+    {
+      "handle": "vulcan-co-106",
+      "title": "Vulcan CO-106 Single Deck Electric Convection Oven 208V",
+      "vendor": "Vulcan",
+      "productType": "Convection Oven",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade single deck electric convection oven 208v manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-106",
+          "barcode": "84729101006",
+          "price": "6950.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208V",
+        "electrical_phase": "3 Ph",
+        "amperage": "35 A",
+        "wattage": "12.5 kW",
+        "dimensions": "38\"W x 39.2\"D x 57\"H",
+        "certification": "NSF, cULus"
+      }
+    },
+    {
+      "handle": "true-refrigeration-me-107",
+      "title": "True Refrigeration ME-107 12-Inch Heavy Duty Commercial Meat Slicer Gravity Feed",
+      "vendor": "True Refrigeration",
+      "productType": "Meat Slicer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 12-inch heavy duty commercial meat slicer gravity feed manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "ME-107",
+          "barcode": "84729101007",
+          "price": "2150.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "4.0 A",
+        "wattage": "370W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "26.8\"W x 20.9\"D x 20.5\"H",
+        "certification": "NSF, ETL-Sanitation"
+      }
+    },
+    {
+      "handle": "hobart-co-108",
+      "title": "Hobart CO-108 Stainless Steel 3-Compartment Commercial Sink 16x20 Bowls",
+      "vendor": "Hobart",
+      "productType": "Compartment Sink",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade stainless steel 3-compartment commercial sink 16x20 bowls manufactured by Hobart. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-108",
+          "barcode": "84729101008",
+          "price": "1025.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "dimensions": "59\"W x 25.5\"D x 43.5\"H",
+        "certification": "NSF"
+      }
+    },
+    {
+      "handle": "turbo-air-ic-109",
+      "title": "Turbo Air IC-109 Modular Crescent Cuber Commercial Ice Machine 500 lb/day",
+      "vendor": "Turbo Air",
+      "productType": "Ice Machine",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade modular crescent cuber commercial ice machine 500 lb/day manufactured by Turbo Air. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "IC-109",
+          "barcode": "84729101009",
+          "price": "4040.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "11.2 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "30\"W x 27.4\"D x 21.7\"H",
+        "certification": "NSF, cULus, AHRI Certified"
+      }
+    },
+    {
+      "handle": "garland-ga-110",
+      "title": "Garland GA-110 Heavy Duty 6-Burner Commercial Gas Range with Standard Oven",
+      "vendor": "Garland",
+      "productType": "Gas Range",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade heavy duty 6-burner commercial gas range with standard oven manufactured by Garland. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "GA-110",
+          "barcode": "84729101010",
+          "price": "3675.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "GA-110-LP",
+          "barcode": "84729102010",
+          "price": "3795.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "210,000 BTU/hr",
+        "clearance": "6 inches rear and sides",
+        "dimensions": "36\"W x 34\"D x 58\"H",
+        "certification": "NSF, CSA Star, CSA Flame"
+      }
+    },
+    {
+      "handle": "frymaster-re-111",
+      "title": "Frymaster RE-111 Solid Door Reach-In Commercial Refrigerator 49 Cu. Ft.",
+      "vendor": "Frymaster",
+      "productType": "Reach-In Refrigerator",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade solid door reach-in commercial refrigerator 49 cu. ft. manufactured by Frymaster. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "RE-111",
+          "barcode": "84729101011",
+          "price": "4500.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "9.6 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "54.1\"W x 29.5\"D x 78.4\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "vulcan-fl-112",
+      "title": "Vulcan FL-112 Commercial Gas Floor Fryer 40-50 lb. Capacity",
+      "vendor": "Vulcan",
+      "productType": "Floor Fryer",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial gas floor fryer 40-50 lb. capacity manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "FL-112",
+          "barcode": "84729101012",
+          "price": "2265.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "FL-112-LP",
+          "barcode": "84729102012",
+          "price": "2385.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "120,000 BTU/hr",
+        "clearance": "6 inches clearance required",
+        "dimensions": "15.5\"W x 30.2\"D x 47.1\"H",
+        "certification": "NSF, CSA"
+      }
+    },
+    {
+      "handle": "true-refrigeration-pr-113",
+      "title": "True Refrigeration PR-113 Refrigerated Sandwich / Salad Prep Table 60-Inch 2-Door",
+      "vendor": "True Refrigeration",
+      "productType": "Prep Table",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade refrigerated sandwich / salad prep table 60-inch 2-door manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "PR-113",
+          "barcode": "84729101013",
+          "price": "3400.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "6.5 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "60.4\"W x 30\"D x 43\"H",
+        "certification": "NSF-7, UL EPH"
+      }
+    },
+    {
+      "handle": "hobart-di-114",
+      "title": "Hobart DI-114 Commercial Undercounter High-Temp Dishwasher with Built-In Booster",
+      "vendor": "Hobart",
+      "productType": "Dishwasher",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial undercounter high-temp dishwasher with built-in booster manufactured by Hobart. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "DI-114",
+          "barcode": "84729101014",
+          "price": "5800.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208/240V",
+        "electrical_phase": "1 or 3 Ph",
+        "amperage": "32.2 A",
+        "dimensions": "24\"W x 25.5\"D x 33.5\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "turbo-air-mi-115",
+      "title": "Turbo Air MI-115 20-Quart Commercial Planetary Food Mixer with Guard",
+      "vendor": "Turbo Air",
+      "productType": "Mixer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 20-quart commercial planetary food mixer with guard manufactured by Turbo Air. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "MI-115",
+          "barcode": "84729101015",
+          "price": "3175.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "7.0 A",
+        "wattage": "800W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "21.5\"W x 21.5\"D x 34.5\"H",
+        "certification": "NSF, UL"
+      }
+    },
+    {
+      "handle": "garland-co-116",
+      "title": "Garland CO-116 Single Deck Electric Convection Oven 208V",
+      "vendor": "Garland",
+      "productType": "Convection Oven",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade single deck electric convection oven 208v manufactured by Garland. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-116",
+          "barcode": "84729101016",
+          "price": "6650.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208V",
+        "electrical_phase": "3 Ph",
+        "amperage": "35 A",
+        "wattage": "12.5 kW",
+        "dimensions": "38\"W x 39.2\"D x 57\"H",
+        "certification": "NSF, cULus"
+      }
+    },
+    {
+      "handle": "frymaster-me-117",
+      "title": "Frymaster ME-117 12-Inch Heavy Duty Commercial Meat Slicer Gravity Feed",
+      "vendor": "Frymaster",
+      "productType": "Meat Slicer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 12-inch heavy duty commercial meat slicer gravity feed manufactured by Frymaster. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "ME-117",
+          "barcode": "84729101017",
+          "price": "2375.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "4.0 A",
+        "wattage": "370W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "26.8\"W x 20.9\"D x 20.5\"H",
+        "certification": "NSF, ETL-Sanitation"
+      }
+    },
+    {
+      "handle": "vulcan-co-118",
+      "title": "Vulcan CO-118 Stainless Steel 3-Compartment Commercial Sink 16x20 Bowls",
+      "vendor": "Vulcan",
+      "productType": "Compartment Sink",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade stainless steel 3-compartment commercial sink 16x20 bowls manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-118",
+          "barcode": "84729101018",
+          "price": "1250.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "dimensions": "59\"W x 25.5\"D x 43.5\"H",
+        "certification": "NSF"
+      }
+    },
+    {
+      "handle": "true-refrigeration-ic-119",
+      "title": "True Refrigeration IC-119 Modular Crescent Cuber Commercial Ice Machine 500 lb/day",
+      "vendor": "True Refrigeration",
+      "productType": "Ice Machine",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade modular crescent cuber commercial ice machine 500 lb/day manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "IC-119",
+          "barcode": "84729101019",
+          "price": "4265.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "11.2 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "30\"W x 27.4\"D x 21.7\"H",
+        "certification": "NSF, cULus, AHRI Certified"
+      }
+    },
+    {
+      "handle": "hobart-ga-120",
+      "title": "Hobart GA-120 Heavy Duty 6-Burner Commercial Gas Range with Standard Oven",
+      "vendor": "Hobart",
+      "productType": "Gas Range",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade heavy duty 6-burner commercial gas range with standard oven manufactured by Hobart. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "GA-120",
+          "barcode": "84729101020",
+          "price": "3900.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "GA-120-LP",
+          "barcode": "84729102020",
+          "price": "4020.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "210,000 BTU/hr",
+        "clearance": "6 inches rear and sides",
+        "dimensions": "36\"W x 34\"D x 58\"H",
+        "certification": "NSF, CSA Star, CSA Flame"
+      }
+    },
+    {
+      "handle": "turbo-air-re-121",
+      "title": "Turbo Air RE-121 Solid Door Reach-In Commercial Refrigerator 49 Cu. Ft.",
+      "vendor": "Turbo Air",
+      "productType": "Reach-In Refrigerator",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade solid door reach-in commercial refrigerator 49 cu. ft. manufactured by Turbo Air. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "RE-121",
+          "barcode": "84729101021",
+          "price": "4200.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "9.6 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "54.1\"W x 29.5\"D x 78.4\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "garland-fl-122",
+      "title": "Garland FL-122 Commercial Gas Floor Fryer 40-50 lb. Capacity",
+      "vendor": "Garland",
+      "productType": "Floor Fryer",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial gas floor fryer 40-50 lb. capacity manufactured by Garland. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "FL-122",
+          "barcode": "84729101022",
+          "price": "1965.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "FL-122-LP",
+          "barcode": "84729102022",
+          "price": "2085.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "120,000 BTU/hr",
+        "clearance": "6 inches clearance required",
+        "dimensions": "15.5\"W x 30.2\"D x 47.1\"H",
+        "certification": "NSF, CSA"
+      }
+    },
+    {
+      "handle": "frymaster-pr-123",
+      "title": "Frymaster PR-123 Refrigerated Sandwich / Salad Prep Table 60-Inch 2-Door",
+      "vendor": "Frymaster",
+      "productType": "Prep Table",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade refrigerated sandwich / salad prep table 60-inch 2-door manufactured by Frymaster. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "PR-123",
+          "barcode": "84729101023",
+          "price": "3100.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "6.5 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "60.4\"W x 30\"D x 43\"H",
+        "certification": "NSF-7, UL EPH"
+      }
+    },
+    {
+      "handle": "vulcan-di-124",
+      "title": "Vulcan DI-124 Commercial Undercounter High-Temp Dishwasher with Built-In Booster",
+      "vendor": "Vulcan",
+      "productType": "Dishwasher",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial undercounter high-temp dishwasher with built-in booster manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "DI-124",
+          "barcode": "84729101024",
+          "price": "6025.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208/240V",
+        "electrical_phase": "1 or 3 Ph",
+        "amperage": "32.2 A",
+        "dimensions": "24\"W x 25.5\"D x 33.5\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "true-refrigeration-mi-125",
+      "title": "True Refrigeration MI-125 20-Quart Commercial Planetary Food Mixer with Guard",
+      "vendor": "True Refrigeration",
+      "productType": "Mixer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 20-quart commercial planetary food mixer with guard manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "MI-125",
+          "barcode": "84729101025",
+          "price": "3400.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "7.0 A",
+        "wattage": "800W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "21.5\"W x 21.5\"D x 34.5\"H",
+        "certification": "NSF, UL"
+      }
+    },
+    {
+      "handle": "hobart-co-126",
+      "title": "Hobart CO-126 Single Deck Electric Convection Oven 208V",
+      "vendor": "Hobart",
+      "productType": "Convection Oven",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade single deck electric convection oven 208v manufactured by Hobart. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-126",
+          "barcode": "84729101026",
+          "price": "6875.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208V",
+        "electrical_phase": "3 Ph",
+        "amperage": "35 A",
+        "wattage": "12.5 kW",
+        "dimensions": "38\"W x 39.2\"D x 57\"H",
+        "certification": "NSF, cULus"
+      }
+    },
+    {
+      "handle": "turbo-air-me-127",
+      "title": "Turbo Air ME-127 12-Inch Heavy Duty Commercial Meat Slicer Gravity Feed",
+      "vendor": "Turbo Air",
+      "productType": "Meat Slicer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 12-inch heavy duty commercial meat slicer gravity feed manufactured by Turbo Air. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "ME-127",
+          "barcode": "84729101027",
+          "price": "2600.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "4.0 A",
+        "wattage": "370W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "26.8\"W x 20.9\"D x 20.5\"H",
+        "certification": "NSF, ETL-Sanitation"
+      }
+    },
+    {
+      "handle": "garland-co-128",
+      "title": "Garland CO-128 Stainless Steel 3-Compartment Commercial Sink 16x20 Bowls",
+      "vendor": "Garland",
+      "productType": "Compartment Sink",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade stainless steel 3-compartment commercial sink 16x20 bowls manufactured by Garland. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-128",
+          "barcode": "84729101028",
+          "price": "950.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "dimensions": "59\"W x 25.5\"D x 43.5\"H",
+        "certification": "NSF"
+      }
+    },
+    {
+      "handle": "frymaster-ic-129",
+      "title": "Frymaster IC-129 Modular Crescent Cuber Commercial Ice Machine 500 lb/day",
+      "vendor": "Frymaster",
+      "productType": "Ice Machine",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade modular crescent cuber commercial ice machine 500 lb/day manufactured by Frymaster. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "IC-129",
+          "barcode": "84729101029",
+          "price": "3965.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "11.2 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "30\"W x 27.4\"D x 21.7\"H",
+        "certification": "NSF, cULus, AHRI Certified"
+      }
+    },
+    {
+      "handle": "vulcan-ga-130",
+      "title": "Vulcan GA-130 Heavy Duty 6-Burner Commercial Gas Range with Standard Oven",
+      "vendor": "Vulcan",
+      "productType": "Gas Range",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade heavy duty 6-burner commercial gas range with standard oven manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "GA-130",
+          "barcode": "84729101030",
+          "price": "3600.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "GA-130-LP",
+          "barcode": "84729102030",
+          "price": "3720.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "210,000 BTU/hr",
+        "clearance": "6 inches rear and sides",
+        "dimensions": "36\"W x 34\"D x 58\"H",
+        "certification": "NSF, CSA Star, CSA Flame"
+      }
+    },
+    {
+      "handle": "true-refrigeration-re-131",
+      "title": "True Refrigeration RE-131 Solid Door Reach-In Commercial Refrigerator 49 Cu. Ft.",
+      "vendor": "True Refrigeration",
+      "productType": "Reach-In Refrigerator",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade solid door reach-in commercial refrigerator 49 cu. ft. manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "RE-131",
+          "barcode": "84729101031",
+          "price": "4425.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "9.6 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "54.1\"W x 29.5\"D x 78.4\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "hobart-fl-132",
+      "title": "Hobart FL-132 Commercial Gas Floor Fryer 40-50 lb. Capacity",
+      "vendor": "Hobart",
+      "productType": "Floor Fryer",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial gas floor fryer 40-50 lb. capacity manufactured by Hobart. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "FL-132",
+          "barcode": "84729101032",
+          "price": "2190.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "FL-132-LP",
+          "barcode": "84729102032",
+          "price": "2310.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "120,000 BTU/hr",
+        "clearance": "6 inches clearance required",
+        "dimensions": "15.5\"W x 30.2\"D x 47.1\"H",
+        "certification": "NSF, CSA"
+      }
+    },
+    {
+      "handle": "turbo-air-pr-133",
+      "title": "Turbo Air PR-133 Refrigerated Sandwich / Salad Prep Table 60-Inch 2-Door",
+      "vendor": "Turbo Air",
+      "productType": "Prep Table",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade refrigerated sandwich / salad prep table 60-inch 2-door manufactured by Turbo Air. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "PR-133",
+          "barcode": "84729101033",
+          "price": "3325.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "6.5 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "60.4\"W x 30\"D x 43\"H",
+        "certification": "NSF-7, UL EPH"
+      }
+    },
+    {
+      "handle": "garland-di-134",
+      "title": "Garland DI-134 Commercial Undercounter High-Temp Dishwasher with Built-In Booster",
+      "vendor": "Garland",
+      "productType": "Dishwasher",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial undercounter high-temp dishwasher with built-in booster manufactured by Garland. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "DI-134",
+          "barcode": "84729101034",
+          "price": "6250.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208/240V",
+        "electrical_phase": "1 or 3 Ph",
+        "amperage": "32.2 A",
+        "dimensions": "24\"W x 25.5\"D x 33.5\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "frymaster-mi-135",
+      "title": "Frymaster MI-135 20-Quart Commercial Planetary Food Mixer with Guard",
+      "vendor": "Frymaster",
+      "productType": "Mixer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 20-quart commercial planetary food mixer with guard manufactured by Frymaster. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "MI-135",
+          "barcode": "84729101035",
+          "price": "3100.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "7.0 A",
+        "wattage": "800W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "21.5\"W x 21.5\"D x 34.5\"H",
+        "certification": "NSF, UL"
+      }
+    },
+    {
+      "handle": "vulcan-co-136",
+      "title": "Vulcan CO-136 Single Deck Electric Convection Oven 208V",
+      "vendor": "Vulcan",
+      "productType": "Convection Oven",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade single deck electric convection oven 208v manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-136",
+          "barcode": "84729101036",
+          "price": "6575.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208V",
+        "electrical_phase": "3 Ph",
+        "amperage": "35 A",
+        "wattage": "12.5 kW",
+        "dimensions": "38\"W x 39.2\"D x 57\"H",
+        "certification": "NSF, cULus"
+      }
+    },
+    {
+      "handle": "true-refrigeration-me-137",
+      "title": "True Refrigeration ME-137 12-Inch Heavy Duty Commercial Meat Slicer Gravity Feed",
+      "vendor": "True Refrigeration",
+      "productType": "Meat Slicer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 12-inch heavy duty commercial meat slicer gravity feed manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "ME-137",
+          "barcode": "84729101037",
+          "price": "2300.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "4.0 A",
+        "wattage": "370W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "26.8\"W x 20.9\"D x 20.5\"H",
+        "certification": "NSF, ETL-Sanitation"
+      }
+    },
+    {
+      "handle": "hobart-co-138",
+      "title": "Hobart CO-138 Stainless Steel 3-Compartment Commercial Sink 16x20 Bowls",
+      "vendor": "Hobart",
+      "productType": "Compartment Sink",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade stainless steel 3-compartment commercial sink 16x20 bowls manufactured by Hobart. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-138",
+          "barcode": "84729101038",
+          "price": "1175.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "dimensions": "59\"W x 25.5\"D x 43.5\"H",
+        "certification": "NSF"
+      }
+    },
+    {
+      "handle": "turbo-air-ic-139",
+      "title": "Turbo Air IC-139 Modular Crescent Cuber Commercial Ice Machine 500 lb/day",
+      "vendor": "Turbo Air",
+      "productType": "Ice Machine",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade modular crescent cuber commercial ice machine 500 lb/day manufactured by Turbo Air. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "IC-139",
+          "barcode": "84729101039",
+          "price": "4190.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "11.2 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "30\"W x 27.4\"D x 21.7\"H",
+        "certification": "NSF, cULus, AHRI Certified"
+      }
+    },
+    {
+      "handle": "garland-ga-140",
+      "title": "Garland GA-140 Heavy Duty 6-Burner Commercial Gas Range with Standard Oven",
+      "vendor": "Garland",
+      "productType": "Gas Range",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade heavy duty 6-burner commercial gas range with standard oven manufactured by Garland. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "GA-140",
+          "barcode": "84729101040",
+          "price": "3825.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "GA-140-LP",
+          "barcode": "84729102040",
+          "price": "3945.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "210,000 BTU/hr",
+        "clearance": "6 inches rear and sides",
+        "dimensions": "36\"W x 34\"D x 58\"H",
+        "certification": "NSF, CSA Star, CSA Flame"
+      }
+    },
+    {
+      "handle": "frymaster-re-141",
+      "title": "Frymaster RE-141 Solid Door Reach-In Commercial Refrigerator 49 Cu. Ft.",
+      "vendor": "Frymaster",
+      "productType": "Reach-In Refrigerator",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade solid door reach-in commercial refrigerator 49 cu. ft. manufactured by Frymaster. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "RE-141",
+          "barcode": "84729101041",
+          "price": "4650.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "9.6 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "54.1\"W x 29.5\"D x 78.4\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "vulcan-fl-142",
+      "title": "Vulcan FL-142 Commercial Gas Floor Fryer 40-50 lb. Capacity",
+      "vendor": "Vulcan",
+      "productType": "Floor Fryer",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial gas floor fryer 40-50 lb. capacity manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "FL-142",
+          "barcode": "84729101042",
+          "price": "1890.00",
+          "options": {
+            "Title": "Standard"
+          }
+        },
+        {
+          "sku": "FL-142-LP",
+          "barcode": "84729102042",
+          "price": "2010.00",
+          "options": {
+            "Title": "Liquid Propane"
+          }
+        }
+      ],
+      "metafields": {
+        "gas_type": "Natural Gas",
+        "btu_per_hour": "120,000 BTU/hr",
+        "clearance": "6 inches clearance required",
+        "dimensions": "15.5\"W x 30.2\"D x 47.1\"H",
+        "certification": "NSF, CSA"
+      }
+    },
+    {
+      "handle": "true-refrigeration-pr-143",
+      "title": "True Refrigeration PR-143 Refrigerated Sandwich / Salad Prep Table 60-Inch 2-Door",
+      "vendor": "True Refrigeration",
+      "productType": "Prep Table",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade refrigerated sandwich / salad prep table 60-inch 2-door manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "PR-143",
+          "barcode": "84729101043",
+          "price": "3025.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "6.5 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "60.4\"W x 30\"D x 43\"H",
+        "certification": "NSF-7, UL EPH"
+      }
+    },
+    {
+      "handle": "hobart-di-144",
+      "title": "Hobart DI-144 Commercial Undercounter High-Temp Dishwasher with Built-In Booster",
+      "vendor": "Hobart",
+      "productType": "Dishwasher",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade commercial undercounter high-temp dishwasher with built-in booster manufactured by Hobart. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "DI-144",
+          "barcode": "84729101044",
+          "price": "5950.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208/240V",
+        "electrical_phase": "1 or 3 Ph",
+        "amperage": "32.2 A",
+        "dimensions": "24\"W x 25.5\"D x 33.5\"H",
+        "certification": "NSF, cULus, ENERGY STAR"
+      }
+    },
+    {
+      "handle": "turbo-air-mi-145",
+      "title": "Turbo Air MI-145 20-Quart Commercial Planetary Food Mixer with Guard",
+      "vendor": "Turbo Air",
+      "productType": "Mixer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 20-quart commercial planetary food mixer with guard manufactured by Turbo Air. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "MI-145",
+          "barcode": "84729101045",
+          "price": "3325.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "7.0 A",
+        "wattage": "800W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "21.5\"W x 21.5\"D x 34.5\"H",
+        "certification": "NSF, UL"
+      }
+    },
+    {
+      "handle": "garland-co-146",
+      "title": "Garland CO-146 Single Deck Electric Convection Oven 208V",
+      "vendor": "Garland",
+      "productType": "Convection Oven",
+      "category": "Cooking",
+      "descriptionHtml": "<p>Heavy duty commercial grade single deck electric convection oven 208v manufactured by Garland. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-146",
+          "barcode": "84729101046",
+          "price": "6800.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "208V",
+        "electrical_phase": "3 Ph",
+        "amperage": "35 A",
+        "wattage": "12.5 kW",
+        "dimensions": "38\"W x 39.2\"D x 57\"H",
+        "certification": "NSF, cULus"
+      }
+    },
+    {
+      "handle": "frymaster-me-147",
+      "title": "Frymaster ME-147 12-Inch Heavy Duty Commercial Meat Slicer Gravity Feed",
+      "vendor": "Frymaster",
+      "productType": "Meat Slicer",
+      "category": "Food Prep",
+      "descriptionHtml": "<p>Heavy duty commercial grade 12-inch heavy duty commercial meat slicer gravity feed manufactured by Frymaster. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "ME-147",
+          "barcode": "84729101047",
+          "price": "2525.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "120V",
+        "electrical_phase": "1 Ph",
+        "amperage": "4.0 A",
+        "wattage": "370W (1/2 HP)",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "26.8\"W x 20.9\"D x 20.5\"H",
+        "certification": "NSF, ETL-Sanitation"
+      }
+    },
+    {
+      "handle": "vulcan-co-148",
+      "title": "Vulcan CO-148 Stainless Steel 3-Compartment Commercial Sink 16x20 Bowls",
+      "vendor": "Vulcan",
+      "productType": "Compartment Sink",
+      "category": "Warewashing",
+      "descriptionHtml": "<p>Heavy duty commercial grade stainless steel 3-compartment commercial sink 16x20 bowls manufactured by Vulcan. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "CO-148",
+          "barcode": "84729101048",
+          "price": "1400.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "dimensions": "59\"W x 25.5\"D x 43.5\"H",
+        "certification": "NSF"
+      }
+    },
+    {
+      "handle": "true-refrigeration-ic-149",
+      "title": "True Refrigeration IC-149 Modular Crescent Cuber Commercial Ice Machine 500 lb/day",
+      "vendor": "True Refrigeration",
+      "productType": "Ice Machine",
+      "category": "Refrigeration",
+      "descriptionHtml": "<p>Heavy duty commercial grade modular crescent cuber commercial ice machine 500 lb/day manufactured by True Refrigeration. Designed for high-volume commercial kitchen use.</p>",
+      "variants": [
+        {
+          "sku": "IC-149",
+          "barcode": "84729101049",
+          "price": "3890.00",
+          "options": {
+            "Title": "Standard"
+          }
+        }
+      ],
+      "metafields": {
+        "voltage": "115V",
+        "electrical_phase": "1 Ph",
+        "amperage": "11.2 A",
+        "nema_plug": "NEMA 5-15P",
+        "dimensions": "30\"W x 27.4\"D x 21.7\"H",
+        "certification": "NSF, cULus, AHRI Certified"
+      }
+    }
+  ]
+}

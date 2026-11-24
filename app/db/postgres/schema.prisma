@@ -202,10 +202,45 @@ model QADocument {
   createdAt       DateTime @default(now())
   expiresAt       DateTime
   questions       QADocumentQuestion[]
+  pages           QADocumentPage[]
+  facts           QADocumentFact[]
 
   @@index([shop, createdAt])
   @@index([status, createdAt])
   @@index([expiresAt])
+}
+
+model QADocumentPage {
+  id         String     @id @default(uuid())
+  documentId String
+  document   QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  shop       String
+  page       Int
+  text       String
+  readable   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+
+  @@unique([documentId, page])
+  @@index([shop])
+  @@index([documentId])
+}
+
+model QADocumentFact {
+  id         String     @id @default(uuid())
+  documentId String
+  document   QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  shop       String
+  sku        String
+  field      String
+  value      String
+  unit       String
+  page       Int
+  quote      String
+  createdAt  DateTime   @default(now())
+
+  @@index([documentId])
+  @@index([shop, sku])
+  @@index([shop, field])
 }
 
 model QADocumentQuestion {
