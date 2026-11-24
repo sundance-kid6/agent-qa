@@ -1,6 +1,6 @@
 import { documentFailure } from "./errors";
 import { createHash, randomUUID } from "node:crypto";
-import db from "../../db.server";
+import db, { documentTransactionOptions } from "../../db.server";
 import {
   DocumentInputError,
   DOCUMENT_RETENTION_DAYS,
@@ -118,7 +118,7 @@ export async function uploadDocument(
         },
       });
     },
-    { isolationLevel: "Serializable" },
+    documentTransactionOptions,
   );
 }
 export async function reviewDocument(
@@ -209,7 +209,7 @@ export async function queueDocumentQuestion(
         },
       });
     },
-    { isolationLevel: "Serializable" },
+    documentTransactionOptions,
   );
 }
 export async function deleteDocument(shop: string, id: string) {

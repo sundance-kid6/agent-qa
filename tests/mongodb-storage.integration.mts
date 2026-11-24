@@ -1,0 +1,90 @@
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+const uri = process.env.DATABASE_URL ?? "";
+if (!uri.startsWith("mongodb://127.0.0.1:") || !new URL(uri).pathname.includes("test")) throw new Error("Mongo integration tests require an isolated localhost database with 'test' in its name.");
+const { default: db } = await import("../app/db.server.ts");
+const documents = await import("../app/services/documents/store.server.ts");
+const qa = await import("../app/services/qa/store.server.ts");
+const shop = `mongo-${randomUUID()}.myshopify.com`;
+after(async () => { await qa.disableShop(shop, true); await db.$disconnect(); });
+
+test("MongoDB preserves sessions, tenant isolation, transactions and relation cleanup", async () => {
+  await db.session.create({ data: { id: `offline_${shop}`, shop, state: "test", accessToken: "test-only", userId: 9007199254740993n } });
+  assert.equal((await db.session.findUniqueOrThrow({ where: { id: `offline_${shop}` } })).userId, 9007199254740993n);
+  const run = await qa.queueRun(shop);
+  assert.ok(await qa.claimRun(run.id), "a newly queued run must be claimable when no delay is set");
+  await db.qAResult.create({ data: { runId: run.id, questionId: "test", question: "Test?", transport: "test", verdict: "needs_review", explanation: "test", evidenceJson: "[]", rawJson: "{}", elapsedMs: 0 } });
+  assert.equal(await db.qARun.count({ where: { shop: "other.myshopify.com" } }), 0);
+  await assert.rejects(db.$transaction(async tx => { await tx.batchAudit.create({ data: { shop, totalProducts: 1, averageScore: 0, criticalGaps: 0 } }); throw new Error("rollback"); }));
+  assert.equal(await db.batchAudit.count({ where: { shop } }), 0);
+  const catalog = await db.catalogReviewRun.create({ data: { shop, sourcesJson: "[]", unresolvedJson: "[]", budgetJson: "{}", moreProducts: false, proposals: { create: [{ targetKey: "test", proposalJson: "{}", events: { create: [{ action: "test", beforeJson: "{}", afterJson: "{}" }] } }] } }, include: { proposals: true } });
+  await assert.rejects(db.catalogProposal.create({ data: { runId: catalog.id, targetKey: "test", proposalJson: "{}" } }), "compound uniqueness must be enforced");
+  await db.catalogReviewRun.deleteMany({ where: { id: catalog.id, shop } });
+  assert.equal(await db.catalogProposal.count({ where: { runId: catalog.id } }), 0);
+  assert.equal(await db.catalogReviewEvent.count({ where: { proposalId: catalog.proposals[0].id } }), 0);
+  await db.refundPolicyDraft.create({ data: { shop, sourceHash: "test", proposedText: "test draft" } });
+  await db.qARun.delete({ where: { id: run.id } });
+  assert.equal(await db.qAResult.count({ where: { runId: run.id } }), 0);
+});
+
+test("MongoDB document upload, extraction, review, question and deletion retain source bytes and evidence", async () => {
+  const bytes = Buffer.from("%PDF-1.4 test fixture");
+  const record = { method: "pdf_text" as const, model: "test", extraction: { pages: [{ page: 1, text: "FREEZER-A uses 115 V.", readable: true }], facts: [{ sku: "FREEZER-A", field: "voltage" as const, value: "115", unit: "V", page: 1, quote: "FREEZER-A uses 115 V." }], warnings: [] } };
+  const providers = { extract: async () => record, answer: async () => ({ answer: "This model uses 115 V.", status: "answered", verdict: "correct", evidence: [{ page: 1, quote: "FREEZER-A uses 115 V." }] }) };
+  const d = await documents.uploadDocument(shop, "test.pdf", "application/pdf", bytes);
+  assert.deepEqual(Buffer.from((await db.qADocument.findUniqueOrThrow({ where: { id: d.id } })).bytes), bytes);
+  await documents.processDocumentWork(shop, providers);
+  const ready = await db.qADocument.findUniqueOrThrow({ where: { id: d.id } });
+  assert.equal(ready.status, "ready");
+  await documents.reviewDocument(shop, d.id, ready.revision);
+  await documents.queueDocumentQuestion(shop, d.id, "What voltage is FREEZER-A?", "");
+  await documents.processDocumentWork(shop, providers);
+  const view = await documents.documentDashboard(shop);
+  assert.equal(view.find(row => row.id === d.id)?.questions[0]?.status, "complete");
+  await assert.rejects(documents.queueDocumentQuestion("other.myshopify.com", d.id, "What voltage is this?", ""));
+  await documents.deleteDocument(shop, d.id);
+  assert.equal(await db.qADocumentQuestion.count({ where: { documentId: d.id } }), 0);
+});
+
+test("SQL to MongoDB copy preserves bytes, dates and big integers, resumes and rejects changed targets", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join, resolve } = await import("node:path");
+  const { pathToFileURL } = await import("node:url");
+  const { execFileSync } = await import("node:child_process");
+  const { copyDatabase } = await import("../scripts/copy-to-mongodb.mjs");
+  const directory = mkdtempSync(join(tmpdir(), "mongo-copy-test-"));
+  writeFileSync(join(directory, "source.db"), "");
+  const sourceUrl = `file:${join(directory, "source.db")}`;
+  const targetUrl = new URL(uri); targetUrl.pathname += "_copy_test";
+  for (const [schema, url] of [["app/db/schema.prisma", sourceUrl], ["app/db/mongodb/schema.prisma", targetUrl.href]]) {
+    execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--schema", schema, "--skip-generate"], { env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
+  }
+  const sourceModule = await import(pathToFileURL(resolve("node_modules/.prisma/agentqa-copy-source/index.js")).href);
+  const targetModule = await import(pathToFileURL(resolve("node_modules/.prisma/agentqa-copy-target/index.js")).href);
+  const source = new sourceModule.PrismaClient({ datasources: { db: { url: sourceUrl } } });
+  const target = new targetModule.PrismaClient({ datasources: { db: { url: targetUrl.href } } });
+  const models = sourceModule.Prisma.dmmf.datamodel.models;
+  try {
+    // This test database is disposable and has no application sessions.
+    for (const model of [...models].reverse()) await target[model.name[0].toLowerCase() + model.name.slice(1)].deleteMany();
+    await source.session.create({ data: { id: "copy-session", shop, state: "test", accessToken: "test-only", userId: 9007199254740993n } });
+    const sourceDocument = await source.qADocument.create({ data: { shop, fileName: "copy.pdf", mimeType: "application/pdf", bytes: Buffer.from("%PDF-copy"), sha256: "test-hash", expiresAt: new Date("2030-01-01T00:00:00Z") } });
+    const initial = await copyDatabase({ source, target, models });
+    assert.ok(initial.some(row => row.source === 1 && row.target === 0));
+    assert.equal(await target.session.count(), 0, "preflight must not write");
+    await copyDatabase({ source, target, models, write: true });
+    assert.deepEqual(Buffer.from((await target.qADocument.findUniqueOrThrow({ where: { id: sourceDocument.id } })).bytes), Buffer.from("%PDF-copy"));
+    assert.equal((await target.session.findUniqueOrThrow({ where: { id: "copy-session" } })).userId, 9007199254740993n);
+    await copyDatabase({ source, target, models, write: true });
+    assert.equal(await target.session.count(), 1, "a repeated copy must not duplicate records");
+    await target.session.update({ where: { id: "copy-session" }, data: { state: "changed" } });
+    await assert.rejects(copyDatabase({ source, target, models, write: true }), /Target conflict/);
+    assert.equal((await source.session.findUniqueOrThrow({ where: { id: "copy-session" } })).state, "test");
+  } finally {
+    for (const model of [...models].reverse()) await target[model.name[0].toLowerCase() + model.name.slice(1)].deleteMany();
+    await source.$disconnect(); await target.$disconnect();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

@@ -418,6 +418,7 @@ export async function executeRun(id: string, deps: RunDeps) {
               kind: alert.kind,
               message: alert.message,
               fingerprint: alert.key,
+              readAt: null,
             },
             update: {},
           });
