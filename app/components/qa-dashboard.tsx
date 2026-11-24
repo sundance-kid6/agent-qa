@@ -25,6 +25,8 @@ import {
 } from "../services/qa/merchant-view";
 import ProductExperiment from "./product-experiment";
 import "./qa-dashboard.css";
+import "./merchant-workspace.css";
+import { WorkspaceNav } from "./merchant-workspace";
 type Run = DashboardData["runs"][number];
 type Result = Run["results"][number];
 const finished = (run: Run) => ["complete", "error"].includes(run.status);
@@ -578,6 +580,7 @@ export default function QADashboard() {
           </div>
           {tab === "dashboard" && <RunButton />}
         </header>
+        <WorkspaceNav active="qa" />
         <nav className="qa-tabs" aria-label="Agent QA views">
           {["dashboard", "ask", "history", "settings"].map((t) => (
             <button

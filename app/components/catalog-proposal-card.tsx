@@ -64,12 +64,14 @@ export function EngineProposalCard({
         {proposal.evidence.quote}” in {proposal.evidence.location}
       </p>
       <p>{proposal.reason}</p>
-      <ProposalScores proposal={proposal} />
       <p>
         <strong>Status:</strong> {status}. This decision remains review-only. A
         saved individual approval is a human review decision, not a Shopify
         update. Field labels and reported scores do not authorize store updates.
       </p>
+      <details>
+        <summary>Review scope and reported scores</summary>
+        <ProposalScores proposal={proposal} />
       <p>
         Individual review supports product titles, basic descriptions,
         source-backed GTINs and registered technical specifications. Other
@@ -77,6 +79,7 @@ export function EngineProposalCard({
         unavailable for this format. Document and merchant evidence require your
         source review.
       </p>
+      </details>
       {reviewControls}
     </article>
   );

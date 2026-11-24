@@ -1,3 +1,4 @@
+import "../components/merchant-workspace.css";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Outlet, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -18,8 +19,8 @@ export default function App() {
   return (
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
-        <s-link href="/app">Products</s-link>
-        <s-link href="/app/agent-qa">Returns QA</s-link>
+        <s-link href="/app">Product catalog</s-link>
+        <s-link href="/app/agent-qa">QA dashboard</s-link>
         <s-link href="/app/catalog-scan">Catalog check</s-link>
         <s-link href="/app/document-tests">Document tests</s-link>
         <s-link href="/app/catalog-review">Review suggestions</s-link>

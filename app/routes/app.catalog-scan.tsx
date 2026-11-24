@@ -1,3 +1,4 @@
+import { MerchantWorkspace, WorkspacePanel, WorkspaceNotice } from "../components/merchant-workspace";
 import type {
   ActionFunctionArgs,
   HeadersFunction,
@@ -32,13 +33,13 @@ export default function CatalogScan() {
   const busy = useNavigation().state !== "idle";
   const report = result?.report;
   return (
-    <s-page heading="First 50 catalog data check">
-      <s-banner heading="Read-only baseline">
+    <s-page heading="Agent QA"><MerchantWorkspace active="catalog" title="Know what your catalog is missing." description="Check product data coverage and find the fields that need your attention.">
+      <WorkspaceNotice heading="Read-only baseline">
         Checks field presence on up to 50 most recently updated products and 10
         variants per product. This is not an AI ranking or verified
         technical-specification score. No store data is changed.
-      </s-banner>
-      <s-section heading="Run a catalog check">
+      </WorkspaceNotice>
+      <WorkspacePanel heading="Run a catalog check">
         <Form method="post">
           <button disabled={busy} type="submit">
             {busy ? "Checking products…" : "Check first 50 products"}
@@ -57,10 +58,10 @@ export default function CatalogScan() {
           · <Link to="/app/agent-qa">Policy and buyer question tests</Link> ·{" "}
           <Link to="/app">Browse catalog</Link>
         </p>
-      </s-section>
+      </WorkspacePanel>
       {report && (
         <>
-          <s-section heading="Coverage results">
+          <WorkspacePanel heading="Coverage results">
             <p>
               {report.products.length} products checked in{" "}
               {(report.durationMs / 1000).toFixed(1)} seconds. Data coverage:{" "}
@@ -109,8 +110,8 @@ export default function CatalogScan() {
                 </tbody>
               </table>
             )}
-          </s-section>
-          <s-section heading="First 10 issues to review">
+          </WorkspacePanel>
+          <WorkspacePanel heading="First 10 issues to review">
             <p>
               These are missing-data checks, not generated fixes. Obtain facts
               from the merchant or an authoritative source.
@@ -129,8 +130,8 @@ export default function CatalogScan() {
             ) : (
               <p>No presence issues in the checked sample.</p>
             )}
-          </s-section>
-          <s-section heading="Shopify request budget">
+          </WorkspacePanel>
+          <WorkspacePanel heading="Shopify request budget">
             {report.budget ? (
               <p>
                 Requested cost:{" "}
@@ -147,10 +148,10 @@ export default function CatalogScan() {
               Generated improvements, approval, apply and undo are not connected
               to this baseline screen.
             </p>
-          </s-section>
+          </WorkspacePanel>
         </>
       )}
-    </s-page>
+    </MerchantWorkspace></s-page>
   );
 }
 export const headers: HeadersFunction = (args) => boundary.headers(args);
