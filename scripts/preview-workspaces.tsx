@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { BrowserRouter } from "react-router";
 import { createRoot } from "react-dom/client";
 import { MerchantWorkspace, WorkspacePanel, WorkspaceNotice, WorkspaceNav, DocumentLibrary } from "../app/components/merchant-workspace";
 
@@ -37,5 +38,5 @@ function Preview() {
  const view = window.location.pathname;
  return <><div className="preview-label">DESIGN PREVIEW · SAMPLE DATA · Live AI and store actions are disabled</div>{view.includes("documents")?<Documents/>:view.includes("review")?<Review/>:<Dashboard/>}</>;
 }
-createRoot(document.getElementById("root")!).render(<Preview/>);
+createRoot(document.getElementById("root")!).render(<BrowserRouter><Preview/></BrowserRouter>);
 document.addEventListener("click",event=>{const target=(event.target as HTMLElement).closest("a");if(!target)return;const href=target.getAttribute("href");const map:Record<string,string>={"/app/agent-qa":"/dashboard.html","/app":"/catalog.html","/app/document-tests":"/documents.html","/app/catalog-review":"/review.html"};if(href&&map[href]){event.preventDefault();window.location.href=map[href];}});
