@@ -15,6 +15,8 @@ const productSchema = z.object({
 const responseSchema = z.object({
   data: z.object({
     shop: z.object({ currencyCode: z.string() }).optional(),
+    productTypes: z.object({edges:z.array(z.object({node:z.string()})),pageInfo:z.object({hasNextPage:z.boolean()})}).optional(),
+    productVendors: z.object({edges:z.array(z.object({node:z.string()})),pageInfo:z.object({hasNextPage:z.boolean()})}).optional(),
     products: z.object({
       nodes: z.array(productSchema),
       pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
@@ -39,7 +41,7 @@ export function catalogSearchQuery(search: string, vendor: string, category: str
   return clauses.join(" AND ") || null;
 }
 
-export async function readCatalog(admin: CatalogReader, params: URLSearchParams) {
+export async function readCatalog(admin: CatalogReader, params: URLSearchParams, pageSize = 25, includeFacets = true) {
   const search = clean(params.get("q"));
   const vendor = clean(params.get("vendor"));
   const category = clean(params.get("category"));
@@ -47,13 +49,14 @@ export async function readCatalog(admin: CatalogReader, params: URLSearchParams)
   const response = await admin.graphql(`#graphql
     query Dev2Catalog($first: Int!, $after: String, $query: String) {
       shop { currencyCode }
+      ${includeFacets ? 'productTypes(first: 100) { edges { node } pageInfo { hasNextPage } } productVendors(first: 100) { edges { node } pageInfo { hasNextPage } }' : ''}
       products(first: $first, after: $after, query: $query, sortKey: TITLE) {
         nodes { id title handle status vendor productType featuredImage { url altText }
           variants(first: 10) { nodes { id title sku price } pageInfo { hasNextPage } }
         }
         pageInfo { hasNextPage endCursor }
       }
-    }`, { variables: { first: 25, after, query: catalogSearchQuery(search, vendor, category) } });
+    }`, { variables: { first: Math.min(25, Math.max(1, pageSize)), after, query: catalogSearchQuery(search, vendor, category) } });
   if (!response.ok) throw new Error("Shopify could not load the catalog. Please try again.");
   const body = await response.json();
   if (typeof body === "object" && body !== null && "errors" in body && Array.isArray(body.errors) && body.errors.length) {
@@ -61,5 +64,5 @@ export async function readCatalog(admin: CatalogReader, params: URLSearchParams)
   }
   const parsed = responseSchema.safeParse(body);
   if (!parsed.success) throw new Error("The catalog response was incomplete. Please try again.");
-  return { ...parsed.data.data.products, search, vendor, category, currency: parsed.data.data.shop?.currencyCode ?? null };
+  return { ...parsed.data.data.products, search, vendor, category, currency: parsed.data.data.shop?.currencyCode ?? null, categories: parsed.data.data.productTypes?.edges.map(e=>e.node) ?? [], vendors: parsed.data.data.productVendors?.edges.map(e=>e.node) ?? [], moreCategories: parsed.data.data.productTypes?.pageInfo.hasNextPage ?? false, moreVendors: parsed.data.data.productVendors?.pageInfo.hasNextPage ?? false };
 }

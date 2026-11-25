@@ -41,3 +41,20 @@ test("catalog pagination retains the cursor and retrieves live image/variant met
 test("catalog failures remain errors rather than appearing as no search results", async () => {
   await assert.rejects(readCatalog({ graphql: async () => ({ ok: true, json: async () => ({ errors: [{ message: "Denied" }] }) }) }, new URLSearchParams()));
 });
+test("category navigation reads store-wide types instead of deriving categories from one product page", async () => {
+ const result=await readCatalog({graphql:async(query)=>{
+  assert.match(query,/productTypes\(first: 100\)/);
+  return {ok:true,json:async()=>({data:{products:{nodes:[],pageInfo:{hasNextPage:false,endCursor:null}},productTypes:{edges:[{node:'Refrigerators'},{node:'Prep Tables'}],pageInfo:{hasNextPage:true}},productVendors:{edges:[{node:'FrostLine'}],pageInfo:{hasNextPage:false}}}})};
+ }},new URLSearchParams());
+ assert.deepEqual(result.categories,['Refrigerators','Prep Tables']);
+ assert.deepEqual(result.vendors,['FrostLine']);
+ assert.equal(result.moreCategories,true);
+});
+test("typing suggestions limit product results without requesting the full category directory", async () => {
+ await readCatalog({graphql:async(query,options)=>{
+  assert.equal(options.variables.first,8);
+  assert.equal(options.variables.after,null);
+  assert.doesNotMatch(query,/productTypes\(/);
+  return {ok:true,json:async()=>({data:{products:{nodes:[product],pageInfo:{hasNextPage:true,endCursor:'next'}}}})};
+ }},new URLSearchParams({q:'Prep'}),8,false);
+});
