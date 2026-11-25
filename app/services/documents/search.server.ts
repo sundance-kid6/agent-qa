@@ -22,6 +22,7 @@ export function documentTerms(text: string) {
 export function queryTerms(question: string, sku = "") {
   const terms = documentTerms(`${sku} ${question}`);
   const groups = [
+    ["product", "products", "model", "models", "catalog", "list"],
     [
       "fridge",
       "refrigerator",

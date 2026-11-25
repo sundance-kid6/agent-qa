@@ -5,6 +5,7 @@ export class DocumentInputError extends Error {}
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 export const MAX_DOCUMENT_PAGES = 5;
 export const MAX_DOCUMENTS = 100;
+export const MAX_DOCUMENT_BATCH_FILES = 5;
 export const DOCUMENT_RETENTION_DAYS = 30;
 export const documentModelSchema = z.object({
   sku: z.string().min(1).max(100),

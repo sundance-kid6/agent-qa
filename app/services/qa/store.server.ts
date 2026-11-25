@@ -286,6 +286,7 @@ export async function disableShop(shop: string, erase = false) {
         activeRunId: null,
       },
     });
+    await tx.qALibraryQuestion.deleteMany({ where: { shop } });
     await tx.qADocument.deleteMany({ where: { shop } });
     await tx.qADocumentUsage.deleteMany({ where: { shop } });
     await tx.refundPolicyDraft.deleteMany({ where: { shop } });

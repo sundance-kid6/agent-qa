@@ -121,11 +121,11 @@ export async function readPdfPages(bytes: Uint8Array) {
     await task.destroy();
   }
 }
-export function openAiDocumentProviders(
+export function openAiDocumentRequester(
   apiKey: string,
   send: typeof fetch = fetch,
-): DocumentProviders {
-  const request = async (
+) {
+  return async (
     schema: z.ZodType,
     name: string,
     instructions: string,
@@ -158,6 +158,12 @@ export function openAiDocumentProviders(
     });
     return boundedResponseJson(response);
   };
+}
+export function openAiDocumentProviders(
+  apiKey: string,
+  send: typeof fetch = fetch,
+): DocumentProviders {
+  const request = openAiDocumentRequester(apiKey, send);
   return {
     async extract(source) {
       const pdfPages =

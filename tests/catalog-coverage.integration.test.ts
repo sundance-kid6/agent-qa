@@ -80,7 +80,7 @@ function reader(
           title: `Test product ${n}`,
           description: "Synthetic",
           vendor: "Test",
-          category: { name: "Test category" },
+          category: { id: "gid://shopify/TaxonomyCategory/aa-1", name: "Test category", fullName: "Equipment > Test category" },
           variants: {
             nodes: Array.from(
               { length: options.moreVariants && n === 0 ? 10 : 1 },
@@ -264,4 +264,21 @@ test("a stopped run cannot recreate results after its store slot is released", a
     (await db.qARun.findUniqueOrThrow({ where: { id: run.id } })).status,
     "error",
   );
+});
+
+test("category directory uses the latest complete check for this store and supports hierarchy search", async () => {
+ const {readCatalogCategories}=await import('../app/services/catalog-categories.server');
+ const shop='category-directory.myshopify.com';
+ assert.deepEqual((await readCatalogCategories(shop)).tree,[]);
+ const run=await queueRun(shop,CATALOG_COVERAGE_TRIGGER);
+ await executeCatalogCoverage(run.id,shop,async()=>reader(shop,3));
+ const directory=await readCatalogCategories(shop);
+ assert.equal(directory.tree[0].label,'Equipment');
+ assert.equal(directory.tree[0].count,3);
+ assert.equal(directory.tree[0].children[0].direct[0].id,'gid://shopify/TaxonomyCategory/aa-1');
+ assert.equal((await readCatalogCategories(shop,'test')).tree[0].count,3);
+ assert.deepEqual((await readCatalogCategories(shop,'missing')).tree,[]);
+ assert.deepEqual((await readCatalogCategories('unrelated.myshopify.com')).tree,[]);
+ await db.qARun.update({where:{id:run.id},data:{summaryJson:'{}'}});
+ assert.deepEqual((await readCatalogCategories(shop)).tree,[], 'legacy scans must be refreshed before claiming category coverage');
 });

@@ -3,6 +3,7 @@ import { boundedDocumentForm } from "../services/documents/upload.server";
 import { documentModels, DocumentInputError } from "../services/documents/contract";
 import {
   Form,
+  Link,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -24,6 +25,7 @@ import {
   queueDocumentQuestion,
   reviewDocument,
   uploadDocument,
+  uploadDocuments,
 } from "../services/documents/store.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -53,16 +55,13 @@ export async function action({ request }: ActionFunctionArgs) {
         throw new DocumentInputError(
           "Confirm permission to process this file first.",
         );
-      const file = f.get("file");
-      if (!file || typeof file === "string")
-        throw new DocumentInputError("Choose a PDF, JPG or PNG.");
-      await uploadDocument(
-        session.shop,
-        file.name,
-        file.type,
-        new Uint8Array(await file.arrayBuffer()),
-        id || undefined,
-      );
+      const files = f.getAll("file");
+      if (!files.length || files.some(file => typeof file === "string" || !file.size)) throw new DocumentInputError("Choose non-empty PDF, JPG or PNG files.");
+      const sources = await Promise.all((files as File[]).map(async file => ({name:file.name,mime:file.type,bytes:new Uint8Array(await file.arrayBuffer())})));
+      if (id) {
+        if (sources.length !== 1) throw new DocumentInputError("Replace one source at a time.");
+        await uploadDocument(session.shop, sources[0].name, sources[0].mime, sources[0].bytes, id);
+      } else await uploadDocuments(session.shop, sources);
     } else if (intent === "review") {
       if (f.get("verified") !== "yes")
         throw new DocumentInputError("Check the source before confirming it.");
@@ -111,6 +110,7 @@ export default function DocumentTests() {
   const busy = nav.state !== "idle";
   return (
     <s-page heading="Agent QA"><MerchantWorkspace active="documents" title="Answers with a source." description="Upload a document, review its evidence and test the questions your buyers ask.">
+        <p><Link to="/app/library-tests">Ask across reviewed documents →</Link></p>
         {!enabled && (
           <p role="status">
             Document AI is not enabled for this store. An administrator must
@@ -138,7 +138,7 @@ export default function DocumentTests() {
           Shopify's agent answers.
         </p>
         <p>
-          PDF, JPG or PNG. Maximum 5 MB, 5 PDF pages and 100 saved documents.
+          PDF, JPG or PNG. Select up to 5 files, with a combined size of 5 MB. Each PDF may have 5 pages. Keep up to 100 saved documents.
           Files and conversations expire after 30 days. Delete a document to
           remove its conversations immediately.
         </p>
@@ -155,6 +155,7 @@ export default function DocumentTests() {
             <input
               name="file"
               type="file"
+              multiple
               accept="application/pdf,image/png,image/jpeg"
               required
               disabled={!enabled || busy}
@@ -168,7 +169,7 @@ export default function DocumentTests() {
               checking.
             </label>
           </p>
-          <button disabled={!enabled || busy}>Upload and extract</button>
+          <button disabled={!enabled || busy}>Upload files and extract</button>
         </Form>
         <p>
           Usage limits: 5 uploads and 50 questions per store per UTC day, up to
