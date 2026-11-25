@@ -1,3 +1,4 @@
+import { approvedBetaShop } from "../beta-access";
 import { documentFailure, DocumentProcessingError } from "./errors";
 import { z } from "zod";
 import { OPENAI_EXTRACTION_MODEL } from "../../../engine/ai/openai";
@@ -34,7 +35,7 @@ export type DocumentProviders = {
 };
 export function documentAiEnabled(shop: string) {
   return (
-    process.env.QA_DOCUMENT_AI_SHOP === shop &&
+    approvedBetaShop(shop, process.env.QA_DOCUMENT_AI_SHOP) &&
     Boolean(process.env.OPENAI_API_KEY?.trim())
   );
 }
