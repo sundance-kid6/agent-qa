@@ -7,10 +7,11 @@ import {
   useLoaderData,
   useNavigation,
   useRevalidator,
+  useSearchParams,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { authenticate } from "../shopify.server";
 import {
   documentAiEnabled,
@@ -18,7 +19,7 @@ import {
 } from "../services/documents/provider.server";
 import {
   deleteDocument,
-  documentDashboard,
+  documentLibraryDashboard,
   kickDocumentWorker,
   queueDocumentQuestion,
   reviewDocument,
@@ -30,7 +31,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   kickDocumentWorker(session.shop);
   return {
     enabled: documentAiEnabled(session.shop),
-    documents: await documentDashboard(session.shop),
+    documents: await documentLibraryDashboard(session.shop, new URL(request.url).searchParams.get("document") ?? undefined),
   };
 }
 export async function action({ request }: ActionFunctionArgs) {
@@ -91,7 +92,9 @@ export default function DocumentTests() {
     actionData = useActionData<typeof action>(),
     nav = useNavigation(),
     revalidator = useRevalidator();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedId = searchParams.get("document");
+  const setSelectedId = (id: string) => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set("document", id); return next; });
   const activeDocument = documents.find(d => d.id === selectedId) ?? documents[0];
   const pending = documents.some(
     (d) =>
@@ -135,7 +138,7 @@ export default function DocumentTests() {
           Shopify's agent answers.
         </p>
         <p>
-          PDF, JPG or PNG. Maximum 5 MB, 5 PDF pages and 5 saved documents.
+          PDF, JPG or PNG. Maximum 5 MB, 5 PDF pages and 100 saved documents.
           Files and conversations expire after 30 days. Delete a document to
           remove its conversations immediately.
         </p>
@@ -365,7 +368,7 @@ export default function DocumentTests() {
                               : r.verdict === "wrong"
                                 ? "Incorrect"
                                 : "Review needed"}
-                            . {r.assessment?.reason ?? r.explanation}
+                            . {r.explanation ?? r.assessment?.reason}
                           </p>
                           {r.assessment?.expectedAnswer && (
                             <p>
@@ -379,6 +382,7 @@ export default function DocumentTests() {
                               {r.assessment.suggestedFix}
                             </p>
                           )}
+                          {r.retrieval && <p>Evidence search: {r.retrieval.selectedPages.length ? `pages ${r.retrieval.selectedPages.join(", ")}` : "no matching pages"} of {r.retrieval.totalPages}. {r.retrieval.contextCharacters.toLocaleString()} source characters supplied. {r.retrieval.complete ? "All readable pages checked." : "Selected pages only; review required."}</p>}
                           {r.evidence?.map(
                             (e: { page: number; quote: string }, i: number) => (
                               <blockquote key={i}>

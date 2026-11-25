@@ -202,6 +202,10 @@ model QADocument {
   createdAt       DateTime @default(now())
   expiresAt       DateTime
   questions       QADocumentQuestion[]
+  pages           QADocumentPage[]
+  products        QADocumentProduct[]
+  facts           QADocumentFact[]
+  terms           QADocumentTerm[]
 
   @@index([shop, createdAt])
   @@index([status, createdAt])
@@ -239,4 +243,62 @@ model QADocumentUsage {
   questions Int @default(0)
 
   @@index([shop, day])
+}
+
+// Derived records; original extraction snapshots remain available for audit history.
+model QADocumentPage {
+  id String @id @map("_id")
+  shop String
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  revision Int
+  page Int
+  text String
+  readable Boolean
+  @@unique([documentId, revision, page])
+  @@index([shop, documentId, revision])
+}
+
+// Derived records; original extraction snapshots remain available for audit history.
+model QADocumentProduct {
+  id String @id @map("_id")
+  shop String
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  revision Int
+  sku String
+  page Int
+  quote String
+  @@index([shop, documentId, revision, sku])
+  @@index([shop, documentId, revision])
+}
+
+// Derived records; original extraction snapshots remain available for audit history.
+model QADocumentFact {
+  id String @id @map("_id")
+  shop String
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  revision Int
+  sku String
+  field String
+  value String
+  unit String
+  page Int
+  quote String
+  @@index([shop, documentId, revision, page])
+  @@index([shop, documentId, revision])
+}
+
+// Derived records; original extraction snapshots remain available for audit history.
+model QADocumentTerm {
+  id String @id @map("_id")
+  shop String
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  revision Int
+  term String
+  page Int
+  @@index([shop, documentId, revision, term])
+  @@index([shop, documentId, revision])
 }
