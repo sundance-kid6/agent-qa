@@ -1,0 +1,11 @@
+{
+  "environment": "Local MongoDB; mocked Shopify pages; no network/AI latency or throttle waiting",
+  "productsScanned": 10000,
+  "variantsScanned": 10000,
+  "presentChecks": 50000,
+  "totalChecks": 60000,
+  "requests": 400,
+  "chunks": 40,
+  "maxBetweenChunkCheckpointBytes": 153,
+  "elapsedMs": 20482
+}

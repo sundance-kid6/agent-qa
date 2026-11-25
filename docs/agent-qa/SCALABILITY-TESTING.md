@@ -6,10 +6,11 @@ AgentReady is a merchant QA application. It tests policy answers and document an
 
 Test store: https://admin.shopify.com/store/agentready-scale-test/products
 
-The new free Shopify development store is isolated from the existing test stores. Its catalog import contains exactly 10,000 fictional products, 15 product types and five fictional vendors, all with draft status and `Published=FALSE`. Every description identifies the product as synthetic and not for sale. The initial catalog has one configuration per product. Multi-variant cases still need adding and testing separately. Confirm the import has completed before claiming a 10,000-product Shopify test passed.
+The new free Shopify development store is isolated from the existing test stores. Its catalog import contains exactly 10,000 fictional products, 15 product types and five fictional vendors, all with draft status and `Published=FALSE`. Every description identifies the product as synthetic and not for sale. AgentReady has been installed on this store with the user’s approval, and the existing hosted dashboard, model search and next-page navigation were verified. AI assessment is not enabled for this store yet. The initial catalog has one configuration per product. Multi-variant cases still need adding and testing separately. Confirm the import has completed before claiming a 10,000-product Shopify test passed.
 
 ## Implemented
 
+- The read-only catalog coverage check now traverses the whole product connection in pages of 25 and follows every variant page, rather than stopping at 50 products or ten variants. It uses the existing background queue, saves a bounded checkpoint, and yields after at most 20 processing steps so other shops can run. It honors reported Shopify throttling, retries only free read requests up to five times, supports explicit stop/resume, and never makes AI calls. Results are stored as individual `QACatalogCoverageResult` records and displayed 50 at a time. Run retention/deletion cascades to these rows. This is field-presence coverage, not technical-fact validation.
 - Product browsing continues to use Shopify's indexed server search and cursor pagination, 25 products at a time. No 10,000-option product dropdown or full-catalog browser download is introduced.
 - Category links and brand/type input suggestions come from Shopify's store-wide directories, not just the current page of products. Each directory is bounded to 100 entries and visibly explains when more entries exist; exact typed values still work.
 - Typing at least two characters requests up to eight product suggestions after a 250 ms delay. The endpoint authenticates the merchant and reads only that merchant's Shopify catalog. Stale suggestion responses are not shown for a newer search string.
@@ -45,6 +46,26 @@ flowchart TD
   N --> O
 ```
 
+## Catalog coverage flow
+
+```mermaid
+flowchart TD
+  A[Merchant starts a whole-catalog check] --> B[One queued job for the store]
+  B --> C[Read 25 products from Shopify]
+  C --> D[Follow remaining variant pages]
+  D --> E[Check six fields for presence]
+  E --> F[Atomically save product rows and progress cursor]
+  F --> G{More products or variants?}
+  G -->|Yes| H[Yield, respect throttle budget and resume the saved job]
+  H --> C
+  G -->|No| I[Mark complete and release the store slot]
+  F --> J[Merchant reviews 50 saved results per page]
+  K[Connection failure or repeated cursor] --> L[Pause with saved progress]
+  L -->|Merchant resumes| B
+```
+
+This traversal calls Shopify and the database only. The separate evidence-backed AI suggestion workflow keeps its own bounded product budget.
+
 ## Reproduce the synthetic test set
 
 From the repository root:
@@ -74,6 +95,10 @@ The measured run is recorded in `document-search-benchmark.json`: 100 documents,
 
 These timings measure local database and fixture processing only. They exclude Atlas/Render network latency, AI answer latency, paid model extraction, Shopify import duration and concurrent production traffic. They do not measure retrieval recall over arbitrary merchant documents.
 
+## Full-catalog worker benchmark
+
+`node --import tsx scripts/benchmark-catalog-coverage.ts` refuses remote databases and creates only disposable local test data. It supplies 10,000 simulated Shopify products to the real queue worker, confirms all 10,000 results are saved, and removes them afterward. The run made 400 simulated product-page reads across 40 chunks. See `catalog-coverage-benchmark.json` for the measured database-processing time and checkpoint size observed between chunks. This excludes real Shopify latency, throttle waiting, UI polling delays and AI. Separate integration tests cover later variant pages, interrupted connections, tenant isolation, repeated-page rejection, stop safety and resume without duplicate rows. The small local UI preview uses clearly labeled fictional example results; it is not a hosted scan result.
+
 ## Deploy on MongoDB
 
 Max can deploy ordinary application code from the PR; no second AI agent is needed.
@@ -89,9 +114,9 @@ Max can deploy ordinary application code from the PR; no second AI agent is need
 ## Remaining release gates
 
 - Finish and verify the Shopify CSV import, then exercise search, filters and cursor navigation near the start, middle and end of the 10,000-product catalog.
-- Install the app on the new development store, enable that store's AI access through the operator, and run real hosted end-to-end tests.
+- App installation is complete. Enable that store's AI access through the operator and run real hosted end-to-end tests after deploying this PR. Do not confuse the existing hosted browse smoke test with a hosted test of the new full-catalog worker.
 - Add a small suite of real multi-variant examples, intentionally similar product names, conflicting source values, unknown specifications and the October 25 / November 23 return question.
 - Confirm all explicit facts in realistic uploaded PDFs are found. A small hand-written synonym list does not establish general retrieval recall. The partial-source draft safeguard remains until this is independently assessed.
-- The catalog scan/review engine's existing 50-product and per-product variant batch limits are not removed by the browse UI changes. Store-wide resumable scans and complete variant traversal need separate implementation/verification before a full-catalog audit can be claimed.
+- The new full-catalog coverage worker is implemented and locally tested, but its hosted run still needs verification after deployment. The separate evidence-backed suggestion/AI review workflow remains a bounded review batch; this PR does not run paid AI over 10,000 products automatically.
 - Cross-document questions, bulk PDF uploads, deeper category taxonomies and a general search service such as Typesense are not implemented here. No paid search or database plan has been added.
 - Select and admit at most ten beta merchants only after the gates pass. No beta merchants have been selected or invited yet. Public release remains pending.
