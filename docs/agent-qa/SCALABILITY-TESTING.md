@@ -120,3 +120,38 @@ Max can deploy ordinary application code from the PR; no second AI agent is need
 - The new full-catalog coverage worker is implemented and locally tested, but its hosted run still needs verification after deployment. The separate evidence-backed suggestion/AI review workflow remains a bounded review batch; this PR does not run paid AI over 10,000 products automatically.
 - Cross-document questions, bulk PDF uploads, deeper category taxonomies and a general search service such as Typesense are not implemented here. No paid search or database plan has been added.
 - Select and admit at most ten beta merchants only after the gates pass. No beta merchants have been selected or invited yet. Public release remains pending.
+
+## Batch uploads, library questions and category navigation
+
+The next increment adds a library-question page at `/app/library-tests`, linked from Document tests. A question freezes the versions of up to 100 ready, merchant-reviewed, unexpired documents. Uploaded PDFs are parsed during ingestion, not on every question. An indexed keyword lookup selects at most eight unchanged pages and 12,000 source-text characters. Each quote identifies its document, version and page; source links require that version to remain available. Supplier policies must not be conflated with another supplier or with Shopify's live store policies.
+
+An independent source comparison is required before a supported verdict. When only some library pages are supplied, the result remains a draft requiring review, even if the comparison supports the retrieved passages. This conservative limit is explicit in the UI; keyword search does not guarantee recall or exhaustive comparisons. A failed or interrupted paid request is not automatically replayed. Retesting creates a new question with current reviewed source versions. Expiry, deletion and uninstall clean up library conversations and source references. Questions share the existing 50-per-day allowance with single-document tests.
+
+Multi-file upload accepts one to five files, at most 5 MB combined. The existing five-uploads-per-UTC-day allowance still counts each file, not each batch. All files are validated before saving; a transaction rolls back the whole batch and its quota on failure. The saved-library limit is 100 documents, not 100 uploads per day or 100 PDFs in one request.
+
+Category navigation uses native Shopify category IDs and full taxonomy paths captured by a newly completed whole-catalog coverage check. It shows expandable parents and product-count links at assigned categories, with category search and a 1,000-category display bound. Counts describe the last complete scan, not a live inventory count. Legacy scans require refreshing before populating this directory. Product-type chips remain available when taxonomy assignments are absent. No paid search service or additional database is introduced.
+
+```mermaid
+flowchart TD
+  A[Upload one to five files] --> B[Validate batch and reserve per-file allowance]
+  B --> C[Extract once and save original plus indexed source records in MongoDB]
+  C --> D[Merchant reviews each document]
+  D --> E[Ask library question and freeze reviewed versions]
+  E --> F[Indexed keyword lookup across saved sources]
+  F --> G[Selected pages with document/version/page IDs]
+  G --> H[Answer plus independent evidence comparison]
+  H --> I[Show citations and coverage; partial results stay drafts]
+  I --> J[Retest against current reviewed versions]
+```
+
+Validation for this increment: 446 standard tests and five isolated MongoDB integration tests passed; SQLite and MongoDB application type checks passed, and the application production build passed. Browser previews checked the actual category and library components with clearly labeled fictional data. These are local validations, not a hosted load test or live AI evaluation.
+
+### Operator and hosted verification still required
+
+1. Deploy the merged build with the confirmed `npm run db:push:mongo` pre-deploy command. Retain all existing credentials and settings.
+2. Verify Render reports the expected commit as live; a screen still saying “Check first 50 products” is an older build.
+3. Include `agentready-scale-test.myshopify.com` in both approved-store AI flags if authorizing AI tests there; preserve approved existing stores and the ten-store maximum.
+4. Run the complete catalog check on the synthetic draft-product development store. Record actual products, variants, elapsed time, stop/resume behavior and logs; do not substitute the local mocked benchmark for this check.
+5. Upload small synthetic PDFs from different suppliers, review both, and test source-specific and cross-document questions, retests, revision changes and deletion. Confirm sources and incomplete-coverage notices are visible.
+6. Assign native Shopify categories to a few synthetic products, complete a fresh scan, then verify hierarchy links filter the intended category and work with product search and pagination.
+7. Choose up to ten beta merchants and collect real usability feedback before a broader release. No testers have been selected yet.

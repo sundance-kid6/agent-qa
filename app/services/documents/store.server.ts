@@ -1,3 +1,6 @@
+import { processLibraryWork } from "./library.server";
+import { openAiLibraryProvider } from "./library-provider.server";
+import { reserveDocumentUsage as reserve } from "./usage.server";
 import { retrieveDocumentEvidence, writeDocumentIndex } from "./search.server";
 import { documentFailure } from "./errors";
 import { createHash, randomUUID } from "node:crypto";
@@ -6,6 +9,8 @@ import {
   DocumentInputError,
   DOCUMENT_RETENTION_DAYS,
   MAX_DOCUMENTS,
+  MAX_DOCUMENT_BATCH_FILES,
+  MAX_DOCUMENT_BYTES,
   validateUpload,
   validateExtraction,
   documentModels,
@@ -18,6 +23,7 @@ import {
 } from "./provider.server";
 
 export async function purgeDocuments(now = new Date()) {
+  await db.qALibraryQuestion.deleteMany({ where: { expiresAt: { lte: now } } });
   await db.qADocument.deleteMany({ where: { expiresAt: { lte: now } } });
   await db.qADocumentUsage.deleteMany({
     where: {
@@ -26,27 +32,6 @@ export async function purgeDocuments(now = new Date()) {
       },
     },
   });
-}
-async function reserve(
-  tx: Parameters<Parameters<typeof db.$transaction>[0]>[0],
-  shop: string,
-  kind: "uploads" | "questions",
-) {
-  const day = new Date().toISOString().slice(0, 10),
-    id = `${shop}:${day}`;
-  await tx.qADocumentUsage.upsert({
-    where: { id },
-    create: { id, shop, day },
-    update: {},
-  });
-  const result = await tx.qADocumentUsage.updateMany({
-    where: { id, [kind]: { lt: kind === "uploads" ? 5 : 50 } },
-    data: { [kind]: { increment: 1 } },
-  });
-  if (!result.count)
-    throw new DocumentInputError(
-      "Today's document testing allowance has been reached.",
-    );
 }
 export async function uploadDocument(
   shop: string,
@@ -116,6 +101,52 @@ export async function uploadDocument(
         expiresAt: new Date(Date.now() + DOCUMENT_RETENTION_DAYS * 86400000),
       },
     });
+  }, documentTransactionOptions);
+}
+export async function uploadDocuments(
+  shop: string,
+  files: { name: string; mime: string; bytes: Uint8Array }[],
+) {
+  if (!files.length || files.length > MAX_DOCUMENT_BATCH_FILES)
+    throw new DocumentInputError("Choose between 1 and 5 files per upload.");
+  if (
+    files.reduce((total, f) => total + f.bytes.length, 0) > MAX_DOCUMENT_BYTES
+  )
+    throw new DocumentInputError("Keep the combined upload within 5 MB.");
+  const prepared = files.map((f) => ({
+    ...validateUpload(f.name, f.mime, f.bytes),
+    bytes: Buffer.from(f.bytes),
+    sha256: createHash("sha256").update(f.bytes).digest("hex"),
+  }));
+  await purgeDocuments();
+  return db.$transaction(async (tx) => {
+    if (
+      (await tx.qASettings.findUnique({ where: { shop } }))?.installed === false
+    )
+      throw new DocumentInputError("Reopen the installed app first.");
+    if (
+      (await tx.qADocument.count({ where: { shop } })) + files.length >
+      MAX_DOCUMENTS
+    )
+      throw new DocumentInputError(
+        `This batch exceeds the ${MAX_DOCUMENTS}-document library limit.`,
+      );
+    const saved = [];
+    for (const file of prepared) {
+      await reserve(tx, shop, "uploads");
+      saved.push(
+        await tx.qADocument.create({
+          data: {
+            shop,
+            ...file,
+            expiresAt: new Date(
+              Date.now() + DOCUMENT_RETENTION_DAYS * 86400000,
+            ),
+          },
+        }),
+      );
+    }
+    return saved;
   }, documentTransactionOptions);
 }
 export async function reviewDocument(
@@ -208,7 +239,17 @@ export async function queueDocumentQuestion(
   }, documentTransactionOptions);
 }
 export async function deleteDocument(shop: string, id: string) {
-  await db.qADocument.deleteMany({ where: { id, shop } });
+  await db.$transaction(async (tx) => {
+    await tx.qASettings.upsert({
+      where: { shop },
+      create: { shop, activeRunId: null },
+      update: { updatedAt: new Date() },
+    });
+    await tx.qALibraryQuestion.deleteMany({
+      where: { shop, sources: { some: { documentId: id } } },
+    });
+    await tx.qADocument.deleteMany({ where: { id, shop } });
+  }, documentTransactionOptions);
 }
 export async function documentDashboard(shop: string, id?: string) {
   await purgeDocuments();
@@ -495,11 +536,16 @@ export function kickDocumentWorker(shop: string) {
   active.add(shop);
   void (async () => {
     try {
-      for (let i = 0; i < 10; i++)
+      for (let i = 0; i < 10; i++) {
         await processDocumentWork(
           shop,
           openAiDocumentProviders(process.env.OPENAI_API_KEY!),
         );
+        await processLibraryWork(
+          shop,
+          openAiLibraryProvider(process.env.OPENAI_API_KEY!),
+        );
+      }
     } finally {
       active.delete(shop);
     }

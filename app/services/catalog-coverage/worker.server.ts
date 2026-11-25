@@ -25,7 +25,13 @@ const product = z.object({
   title: z.string(),
   description: z.string(),
   vendor: z.string(),
-  category: z.object({ name: z.string() }).nullable(),
+  category: z
+    .object({
+      id: z.string().optional(),
+      name: z.string(),
+      fullName: z.string().optional(),
+    })
+    .nullable(),
   variants,
 });
 const budget = z.object({
@@ -52,6 +58,8 @@ const variantsResponse = z.object({
   extensions: z.object({ cost: budget.optional() }).optional(),
 });
 type Pending = {
+  categoryId: string | null;
+  categoryPath: string | null;
   productId: string;
   title: string;
   checks: CoverageCheck[];
@@ -63,6 +71,7 @@ type Pending = {
 };
 export type CoverageCheckpoint = {
   version: 1;
+  categoryMetadataComplete?: boolean;
   after: string | null;
   moreProducts: boolean;
   pending: Pending[];
@@ -73,6 +82,7 @@ export type CoverageCheckpoint = {
 };
 export const emptyCoverage = (): CoverageCheckpoint => ({
   version: 1,
+  categoryMetadataComplete: true,
   after: null,
   moreProducts: true,
   pending: [],
@@ -93,6 +103,8 @@ function initial(p: z.infer<typeof product>): Pending {
     throw Error("Repeated variants");
   return {
     productId: p.id,
+    categoryId: p.category?.id ?? null,
+    categoryPath: p.category?.fullName ?? p.category?.name ?? null,
     title: p.title,
     checks: assessProduct(p).checks.slice(0, 4),
     variants: p.variants.nodes.length,
@@ -165,7 +177,7 @@ export async function executeCatalogCoverage(
           await read(
             await admin.graphql(
               `#graphql
-     query FullCatalogCoverage($first:Int!,$after:String){shop{myshopifyDomain} products(first:$first,after:$after,sortKey:ID){nodes{id title description(truncateAt:2048) vendor category{name} variants(first:10){nodes{id sku barcode} pageInfo{hasNextPage endCursor}}}pageInfo{hasNextPage endCursor}}}`,
+     query FullCatalogCoverage($first:Int!,$after:String){shop{myshopifyDomain} products(first:$first,after:$after,sortKey:ID){nodes{id title description(truncateAt:2048) vendor category{id name fullName} variants(first:10){nodes{id sku barcode} pageInfo{hasNextPage endCursor}}}pageInfo{hasNextPage endCursor}}}`,
               {
                 variables: {
                   first: COVERAGE_PAGE_SIZE,
@@ -270,6 +282,9 @@ export async function executeCatalogCoverage(
             runId: id,
             productId: active.productId,
             title: active.title,
+            categoryId: active.categoryId ?? null,
+            categoryPath: active.categoryPath ?? null,
+            categorySearch: active.categoryPath?.toLowerCase() ?? null,
             variants: active.variants,
             coveragePercent: Math.round((present / checks.length) * 100),
             checksJson: JSON.stringify(checks),
@@ -290,6 +305,8 @@ export async function executeCatalogCoverage(
           data: {
             discoveryJson: JSON.stringify(checkpoint),
             summaryJson: JSON.stringify({
+              categoryMetadataComplete:
+                checkpoint.categoryMetadataComplete === true,
               productsScanned: checkpoint.productsScanned,
               variantsScanned: checkpoint.variantsScanned,
               presentChecks: checkpoint.presentChecks,

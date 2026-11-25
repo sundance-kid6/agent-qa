@@ -335,7 +335,7 @@ test("MongoDB full-catalog worker follows variant pages and saves separate produ
                       title: "Test coverage product",
                       description: "Test",
                       vendor: "Test",
-                      category: { name: "Test" },
+                      category: { id: "gid://shopify/TaxonomyCategory/aa-1", name: "Refrigerators", fullName: "Equipment > Refrigerators" },
                       variants: {
                         nodes: [{ id: "v-1", sku: "TEST", barcode: "test" }],
                         pageInfo: { hasNextPage: true, endCursor: "v-1" },
@@ -358,10 +358,37 @@ test("MongoDB full-catalog worker follows variant pages and saves separate produ
     where: { runId: run.id, shop },
   });
   assert.equal(result.variants, 2);
+  const {readCatalogCategories}=await import('../app/services/catalog-categories.server.ts');
+  const directory=await readCatalogCategories(shop);
+  assert.equal(directory.tree[0].children[0].label,'Refrigerators');
+  assert.equal(directory.tree[0].count,1);
   assert.match(result.issuesJson, /sku/);
   await db.qARun.delete({ where: { id: run.id } });
   assert.equal(
     await db.qACatalogCoverageResult.count({ where: { runId: run.id } }),
     0,
   );
+});
+
+test("MongoDB library batches share quotas, pin sources and remove conversations on document deletion", async()=>{
+ const {queueLibraryQuestion,processLibraryWork}=await import('../app/services/documents/library.server.ts');
+ const batchShop=`library-${randomUUID()}.myshopify.com`;
+ try {
+ const files=[1,2,3,4].map(i=>({name:`library-${i}.pdf`,mime:'application/pdf',bytes:Buffer.from('%PDF-test')}));
+ const docs=await documents.uploadDocuments(batchShop,files);
+ await assert.rejects(documents.uploadDocuments(batchShop,files.slice(0,2)),/allowance/);
+ assert.equal(await db.qADocument.count({where:{shop:batchShop}}),4);
+ assert.equal((await db.qADocumentUsage.findFirstOrThrow({where:{shop:batchShop}})).uploads,4);
+ for(const [i,d] of docs.entries()) await db.qADocument.update({where:{id:d.id},data:{status:'ready',sourceReviewedAt:new Date(),extractionJson:JSON.stringify({method:'pdf_text',model:'test',extraction:{pages:[{page:1,readable:true,text:`Model TEST-${i} uses ${115+i} volts.`}],models:[],facts:[],warnings:[]}})}});
+ const q=await queueLibraryQuestion(batchShop,'What voltage does TEST-0 use?');
+ assert.equal(await db.qALibrarySource.count({where:{questionId:q.id}}),4);
+ let calls=0;
+ await processLibraryWork(batchShop,async(_,sources)=>{calls++;assert.equal(sources.length,4);return{answer:'TEST-0 uses 115 volts.',status:'answered',verdict:'correct',evidence:[]};});
+ assert.equal(calls,1);
+ assert.equal((await db.qALibraryQuestion.findUniqueOrThrow({where:{id:q.id}})).status,'complete');
+ assert.equal((await db.qADocumentUsage.findFirstOrThrow({where:{shop:batchShop}})).questions,1);
+ await documents.deleteDocument(batchShop,docs[0].id);
+ assert.equal(await db.qALibraryQuestion.count({where:{shop:batchShop}}),0);
+ assert.equal(await db.qALibrarySource.count({where:{shop:batchShop}}),0);
+ }finally{await qa.disableShop(batchShop,true);}
 });

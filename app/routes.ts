@@ -16,6 +16,7 @@ export default [
     route("catalog-scan", "routes/app.catalog-scan.tsx"),
     route("catalog-search", "routes/app.catalog-search.tsx"),
     route("document-tests", "routes/app.document-tests.tsx"),
+    route("library-tests", "routes/app.library-tests.tsx"),
     route("document-tests/file/:id", "routes/app.document-file.ts"),
     route("catalog-review", "routes/app.catalog-review.tsx"),
   ]),
