@@ -14,6 +14,7 @@ export default [
     route("agent-qa", "routes/app.agent-qa.tsx"),
     route("refund-policy-review", "routes/app.refund-policy-review.tsx"),
     route("catalog-scan", "routes/app.catalog-scan.tsx"),
+    route("catalog-search", "routes/app.catalog-search.tsx"),
     route("document-tests", "routes/app.document-tests.tsx"),
     route("document-tests/file/:id", "routes/app.document-file.ts"),
     route("catalog-review", "routes/app.catalog-review.tsx"),
