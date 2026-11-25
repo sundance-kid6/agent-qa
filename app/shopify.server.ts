@@ -6,7 +6,7 @@ import {
   shopifyApp,
 } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
-import prisma from "./db.server";
+import prisma, { createSessionStoragePrisma } from "./db.server";
 import { setupEquipmentMetafields } from "./services/catalog-review/metafield-setup.server";
 import { startQAScheduler } from "./services/qa/scheduler.server";
 
@@ -17,7 +17,7 @@ const shopify = shopifyApp({
   scopes: process.env.SCOPES?.split(","),
   appUrl: process.env.SHOPIFY_APP_URL || "",
   authPathPrefix: "/auth",
-  sessionStorage: new PrismaSessionStorage(prisma),
+  sessionStorage: new PrismaSessionStorage(createSessionStoragePrisma(prisma)),
   distribution: AppDistribution.AppStore,
   hooks: {
     afterAuth: async ({ admin, session }) => {
