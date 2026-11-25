@@ -1,3 +1,5 @@
+import { CATALOG_COVERAGE_TRIGGER } from "../catalog-coverage/contract";
+import { executeCatalogCoverage } from "../catalog-coverage/worker.server";
 import {
   PHASE_ONE_QUESTIONS,
   PHASE_ONE_VERSION,
@@ -55,6 +57,10 @@ export type RunDeps = ProductDeps & {
 const fingerprint = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function executeRun(id: string, deps: RunDeps) {
   const candidate = await db.qARun.findUnique({ where: { id } });
+  if (candidate?.trigger === CATALOG_COVERAGE_TRIGGER) {
+    await executeCatalogCoverage(candidate.id, candidate.shop, deps.adminFor);
+    return;
+  }
   if (candidate?.trigger === CATALOG_REVIEW_TRIGGER) {
     await executeCatalogReview(candidate.id, candidate.shop, deps.adminFor);
     return;

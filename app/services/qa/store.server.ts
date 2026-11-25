@@ -1,3 +1,4 @@
+import { CATALOG_COVERAGE_TRIGGER } from "../catalog-coverage/contract";
 import { CATALOG_REVIEW_TRIGGER } from "../catalog-review/contract";
 import {
   MERCHANT_QUESTION_TRIGGER,
@@ -6,6 +7,8 @@ import {
 import { randomUUID } from "node:crypto";
 import db from "../../db.server";
 import { installedDomain } from "./client.server";
+const isCatalogRun = (trigger: string) =>
+  [CATALOG_REVIEW_TRIGGER, CATALOG_COVERAGE_TRIGGER].includes(trigger);
 export const LEASE_MS = 10 * 60 * 1000;
 export async function settingsFor(shop: string) {
   installedDomain(shop);
@@ -44,8 +47,7 @@ export async function queueRun(
           throw new Error("Another scan is in progress for this store.");
         if (
           run.trigger !== trigger &&
-          (run.trigger === CATALOG_REVIEW_TRIGGER ||
-            trigger === CATALOG_REVIEW_TRIGGER)
+          (isCatalogRun(run.trigger) || isCatalogRun(trigger))
         ) {
           throw new Error("Another scan is in progress for this store.");
         }
@@ -54,7 +56,7 @@ export async function queueRun(
         return run;
       }
     }
-    if (resumeId && trigger !== CATALOG_REVIEW_TRIGGER)
+    if (resumeId && !isCatalogRun(trigger))
       throw new Error("Catalog scan cannot be resumed.");
     const id = resumeId ?? randomUUID();
     let conversation: { id: string; title: string } | undefined;
@@ -97,7 +99,12 @@ export async function queueRun(
           status: "error",
           discoveryJson: { not: null },
         },
-        data: { status: "queued", error: null, finishedAt: null },
+        data: {
+          status: "queued",
+          error: null,
+          finishedAt: null,
+          ...(trigger === CATALOG_COVERAGE_TRIGGER ? { retryCount: 0 } : {}),
+        },
       });
       if (!resumed.count) throw new Error("Catalog scan cannot be resumed.");
     }
@@ -143,7 +150,11 @@ export async function queueRetest(shop: string, parentRunId: string) {
   });
   if (
     !parent ||
-    [PRODUCT_TRIGGER_NAME, CATALOG_REVIEW_TRIGGER].includes(parent.trigger)
+    [
+      PRODUCT_TRIGGER_NAME,
+      CATALOG_REVIEW_TRIGGER,
+      CATALOG_COVERAGE_TRIGGER,
+    ].includes(parent.trigger)
   )
     throw new Error("Completed policy test not found for this store.");
   const saved = parent.requestJson ? JSON.parse(parent.requestJson) : {};
@@ -188,10 +199,9 @@ export async function recoverInterrupted(now = new Date(), shop?: string) {
         where: { id: run.id, status: "running", leaseUntil: { lt: now } },
         data: {
           status: "error",
-          error:
-            run.trigger === CATALOG_REVIEW_TRIGGER
-              ? "Catalog worker interrupted. Resume from the last saved batch, or start a new scan."
-              : "Worker interrupted. Previously sent questions were not automatically repeated.",
+          error: isCatalogRun(run.trigger)
+            ? "Catalog worker interrupted. Resume from the last saved batch, or start a new scan."
+            : "Worker interrupted. Previously sent questions were not automatically repeated.",
           finishedAt: now,
           leaseToken: null,
           leaseUntil: null,
@@ -247,7 +257,10 @@ export async function readDashboard(shop: string) {
   await db.qAAlert.deleteMany({ where: { shop, createdAt: { lt: cutoff } } });
   const [runs, alerts] = await Promise.all([
     db.qARun.findMany({
-      where: { shop, trigger: { not: CATALOG_REVIEW_TRIGGER } },
+      where: {
+        shop,
+        trigger: { notIn: [CATALOG_REVIEW_TRIGGER, CATALOG_COVERAGE_TRIGGER] },
+      },
       orderBy: { createdAt: "desc" },
       take: 30,
       include: { results: { orderBy: { questionId: "asc" } } },

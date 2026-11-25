@@ -1,3 +1,4 @@
+import { retrieveDocumentEvidence, writeDocumentIndex } from "./search.server";
 import { documentFailure } from "./errors";
 import { createHash, randomUUID } from "node:crypto";
 import db, { documentTransactionOptions } from "../../db.server";
@@ -56,70 +57,66 @@ export async function uploadDocument(
 ) {
   const file = validateUpload(name, mime, bytes);
   await purgeDocuments();
-  return db.$transaction(
-    async (tx) => {
-      if (
-        (await tx.qASettings.findUnique({ where: { shop } }))?.installed ===
-        false
-      )
-        throw new DocumentInputError("Reopen the installed app first.");
-      if (
-        replaceId &&
-        !(await tx.qADocument.findFirst({ where: { id: replaceId, shop } }))
-      )
-        throw new DocumentInputError("Document is unavailable.");
-      if (
-        !replaceId &&
-        (await tx.qADocument.count({ where: { shop } })) >= MAX_DOCUMENTS
-      )
-        throw new DocumentInputError(
-          "Delete a document before uploading another. Limit: 5 documents.",
-        );
-      await reserve(tx, shop, "uploads");
-      if (replaceId) {
-        await tx.qADocumentQuestion.updateMany({
-          where: {
-            documentId: replaceId,
-            shop,
-            status: { in: ["queued", "running"] },
-          },
-          data: {
-            status: "failed",
-            leaseToken: null,
-            resultJson: JSON.stringify({
-              error:
-                "Source replaced. Run the question again after reviewing the new document.",
-            }),
-          },
-        });
-        return tx.qADocument.update({
-          where: { id: replaceId },
-          data: {
-            ...file,
-            bytes: Buffer.from(bytes),
-            sha256: createHash("sha256").update(bytes).digest("hex"),
-            status: "queued",
-            extractionJson: null,
-            sourceReviewedAt: null,
-            errorCode: null,
-            leaseToken: null,
-            leaseUntil: null,
-            revision: { increment: 1 },
-          },
-        });
-      }
-      return tx.qADocument.create({
-        data: {
+  return db.$transaction(async (tx) => {
+    if (
+      (await tx.qASettings.findUnique({ where: { shop } }))?.installed === false
+    )
+      throw new DocumentInputError("Reopen the installed app first.");
+    if (
+      replaceId &&
+      !(await tx.qADocument.findFirst({ where: { id: replaceId, shop } }))
+    )
+      throw new DocumentInputError("Document is unavailable.");
+    if (
+      !replaceId &&
+      (await tx.qADocument.count({ where: { shop } })) >= MAX_DOCUMENTS
+    )
+      throw new DocumentInputError(
+        `Delete a document before uploading another. Limit: ${MAX_DOCUMENTS} documents.`,
+      );
+    await reserve(tx, shop, "uploads");
+    if (replaceId) {
+      await tx.qADocumentQuestion.updateMany({
+        where: {
+          documentId: replaceId,
           shop,
+          status: { in: ["queued", "running"] },
+        },
+        data: {
+          status: "failed",
+          leaseToken: null,
+          resultJson: JSON.stringify({
+            error:
+              "Source replaced. Run the question again after reviewing the new document.",
+          }),
+        },
+      });
+      return tx.qADocument.update({
+        where: { id: replaceId },
+        data: {
           ...file,
           bytes: Buffer.from(bytes),
           sha256: createHash("sha256").update(bytes).digest("hex"),
-          expiresAt: new Date(Date.now() + DOCUMENT_RETENTION_DAYS * 86400000),
+          status: "queued",
+          extractionJson: null,
+          sourceReviewedAt: null,
+          errorCode: null,
+          leaseToken: null,
+          leaseUntil: null,
+          revision: { increment: 1 },
         },
       });
-    },
-    documentTransactionOptions,
-  );
+    }
+    return tx.qADocument.create({
+      data: {
+        shop,
+        ...file,
+        bytes: Buffer.from(bytes),
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        expiresAt: new Date(Date.now() + DOCUMENT_RETENTION_DAYS * 86400000),
+      },
+    });
+  }, documentTransactionOptions);
 }
 export async function reviewDocument(
   shop: string,
@@ -153,72 +150,70 @@ export async function queueDocumentQuestion(
     throw new DocumentInputError(
       "Use a question between 5 and 1,000 characters.",
     );
-  return db.$transaction(
-    async (tx) => {
-      const doc = await tx.qADocument.findFirst({
-        where: {
-          id,
-          shop,
-          status: "ready",
-          sourceReviewedAt: { not: null },
-          expiresAt: { gt: new Date() },
-        },
+  return db.$transaction(async (tx) => {
+    const doc = await tx.qADocument.findFirst({
+      where: {
+        id,
+        shop,
+        status: "ready",
+        sourceReviewedAt: { not: null },
+        expiresAt: { gt: new Date() },
+      },
+    });
+    if (!doc?.extractionJson)
+      throw new DocumentInputError(
+        "Review and confirm the extracted source first.",
+      );
+    const record = JSON.parse(doc.extractionJson) as ExtractionRecord;
+    if (!record.extraction.pages.some((p) => p.readable && p.text.trim()))
+      throw new DocumentInputError(
+        "No readable text is available. Upload a clearer source before testing.",
+      );
+    if (sku && !documentModels(record.extraction).includes(sku))
+      throw new DocumentInputError(
+        "Select the exact model to test or choose the whole document.",
+      );
+    if (
+      await tx.qADocumentQuestion.count({
+        where: { documentId: id, status: { in: ["queued", "running"] } },
+      })
+    )
+      throw new DocumentInputError("Wait for the current question to finish.");
+    if (parentId) {
+      const parent = await tx.qADocumentQuestion.findFirst({
+        where: { id: parentId, shop, documentId: id, status: "complete" },
       });
-      if (!doc?.extractionJson)
+      if (!parent || parent.question !== question || parent.sku !== sku)
         throw new DocumentInputError(
-          "Review and confirm the extracted source first.",
+          "Retest must use the same saved question and model.",
         );
-      const record = JSON.parse(doc.extractionJson) as ExtractionRecord;
-      if (!record.extraction.pages.some(p => p.readable && p.text.trim()))
-        throw new DocumentInputError("No readable text is available. Upload a clearer source before testing.");
-      if (sku && !documentModels(record.extraction).includes(sku))
-        throw new DocumentInputError("Select the exact model to test or choose the whole document.");
-      if (
-        await tx.qADocumentQuestion.count({
-          where: { documentId: id, status: { in: ["queued", "running"] } },
-        })
-      )
-        throw new DocumentInputError(
-          "Wait for the current question to finish.",
-        );
-      if (parentId) {
-        const parent = await tx.qADocumentQuestion.findFirst({
-          where: { id: parentId, shop, documentId: id, status: "complete" },
-        });
-        if (!parent || parent.question !== question || parent.sku !== sku)
-          throw new DocumentInputError(
-            "Retest must use the same saved question and model.",
-          );
-      }
-      if (
-        (await tx.qADocumentQuestion.count({ where: { documentId: id } })) >=
-        100
-      )
-        throw new DocumentInputError(
-          "This conversation has reached its 100-question limit. Start a new document test.",
-        );
-      await reserve(tx, shop, "questions");
-      return tx.qADocumentQuestion.create({
-        data: {
-          shop,
-          documentId: id,
-          question,
-          sku,
-          parentId,
-          sourceRevision: doc.revision,
-        },
-      });
-    },
-    documentTransactionOptions,
-  );
+    }
+    if (
+      (await tx.qADocumentQuestion.count({ where: { documentId: id } })) >= 100
+    )
+      throw new DocumentInputError(
+        "This conversation has reached its 100-question limit. Start a new document test.",
+      );
+    await reserve(tx, shop, "questions");
+    return tx.qADocumentQuestion.create({
+      data: {
+        shop,
+        documentId: id,
+        question,
+        sku,
+        parentId,
+        sourceRevision: doc.revision,
+      },
+    });
+  }, documentTransactionOptions);
 }
 export async function deleteDocument(shop: string, id: string) {
   await db.qADocument.deleteMany({ where: { id, shop } });
 }
-export async function documentDashboard(shop: string) {
+export async function documentDashboard(shop: string, id?: string) {
   await purgeDocuments();
   const rows = await db.qADocument.findMany({
-    where: { shop },
+    where: { shop, ...(id ? { id } : {}) },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
@@ -247,6 +242,52 @@ export async function documentDashboard(shop: string) {
   });
   return rows;
 }
+export async function documentLibraryDashboard(
+  shop: string,
+  selectedId?: string,
+) {
+  await purgeDocuments();
+  const library = await db.qADocument.findMany({
+    where: { shop },
+    orderBy: { createdAt: "desc" },
+    take: MAX_DOCUMENTS,
+    select: {
+      id: true,
+      fileName: true,
+      status: true,
+      sourceReviewedAt: true,
+      revision: true,
+      errorCode: true,
+      createdAt: true,
+      expiresAt: true,
+      questions: {
+        select: {
+          id: true,
+          question: true,
+          sku: true,
+          parentId: true,
+          status: true,
+          createdAt: true,
+          sourceRevision: true,
+        },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+  const activeId =
+    library.find((d) => d.id === selectedId)?.id ?? library[0]?.id;
+  const [active] = activeId ? await documentDashboard(shop, activeId) : [];
+  return library.map((d) =>
+    d.id === active?.id
+      ? active
+      : {
+          ...d,
+          extractionJson: null,
+          questions: d.questions.map((q) => ({ ...q, resultJson: null })),
+        },
+  );
+}
+
 export async function processDocumentWork(
   shop: string,
   providers: DocumentProviders,
@@ -296,29 +337,35 @@ export async function processDocumentWork(
         fileName: doc.fileName,
       });
       validateExtraction(record.extraction, record.extraction.pages.length);
-      await db.qADocument.updateMany({
-        where: {
-          id: doc.id,
-          shop,
-          status: "processing",
-          leaseToken: token,
-          revision: doc.revision,
-          expiresAt: { gt: new Date() },
-        },
-        data: {
-          status: "ready",
-          extractionJson: JSON.stringify(record),
-          revision: { increment: 1 },
-          leaseToken: null,
-          leaseUntil: null,
-        },
-      });
+      await db.$transaction(async (tx) => {
+        const saved = await tx.qADocument.updateMany({
+          where: {
+            id: doc.id,
+            shop,
+            status: "processing",
+            leaseToken: token,
+            revision: doc.revision,
+            expiresAt: { gt: new Date() },
+          },
+          data: {
+            status: "ready",
+            extractionJson: JSON.stringify(record),
+            revision: { increment: 1 },
+            leaseToken: null,
+            leaseUntil: null,
+          },
+        });
+        if (saved.count)
+          await writeDocumentIndex(tx, shop, doc.id, doc.revision + 1, record);
+      }, documentTransactionOptions);
     } catch (error) {
       const failure = documentFailure(error);
       console.error("document_extraction_failed", {
         documentId: doc.id,
         code: failure.code,
-        ...(failure.httpStatus === undefined ? {} : { httpStatus: failure.httpStatus }),
+        ...(failure.httpStatus === undefined
+          ? {}
+          : { httpStatus: failure.httpStatus }),
       });
       await db.qADocument.updateMany({
         where: { id: doc.id, shop, leaseToken: token },
@@ -335,7 +382,18 @@ export async function processDocumentWork(
   const q = await db.qADocumentQuestion.findFirst({
     where: { shop, status: "queued" },
     orderBy: { createdAt: "asc" },
-    include: { document: true },
+    include: {
+      document: {
+        select: {
+          id: true,
+          sourceReviewedAt: true,
+          revision: true,
+          extractionJson: true,
+          sha256: true,
+          fileName: true,
+        },
+      },
+    },
   });
   if (!q) return;
   const token = randomUUID();
@@ -357,7 +415,34 @@ export async function processDocumentWork(
     )
       throw new DocumentInputError("Stale source");
     const record = JSON.parse(q.document.extractionJson) as ExtractionRecord;
-    const answer = await providers.answer(q.question, q.sku, record);
+    const retrieved = await retrieveDocumentEvidence(
+      shop,
+      q.document.id,
+      q.sourceRevision,
+      q.question,
+      q.sku,
+      record,
+    );
+    const answer = retrieved.record.extraction.pages.length
+      ? await providers.answer(q.question, q.sku, retrieved.record)
+      : {
+          answer:
+            "No matching source pages were found. Review the original document or make the question more specific.",
+          status: "insufficient_evidence",
+          verdict: "needs_review",
+          evidence: [],
+        };
+    // A partial retrieval must never become a blanket claim about the entire source.
+    // Until retrieval recall is independently measured, expose a draft, not a pass.
+    const checkedAnswer = retrieved.retrieval.complete
+      ? answer
+      : {
+          ...answer,
+          verdict: "needs_review",
+          method: "partial_source_review",
+          explanation:
+            "Only selected source pages were checked. Review the cited pages and the original document; no full-document pass is claimed.",
+        };
     await db.qADocumentQuestion.updateMany({
       where: {
         id: q.id,
@@ -368,8 +453,9 @@ export async function processDocumentWork(
       data: {
         status: "complete",
         resultJson: JSON.stringify({
-          ...answer,
-          source: record,
+          ...checkedAnswer,
+          retrieval: retrieved.retrieval,
+          source: retrieved.record,
           sourceRevision: q.sourceRevision,
           sourceSha256: q.document.sha256,
           sourceFileName: q.document.fileName,
@@ -384,7 +470,9 @@ export async function processDocumentWork(
     console.error("document_answer_failed", {
       questionId: q.id,
       code: failure.code,
-      ...(failure.httpStatus === undefined ? {} : { httpStatus: failure.httpStatus }),
+      ...(failure.httpStatus === undefined
+        ? {}
+        : { httpStatus: failure.httpStatus }),
     });
     await db.qADocumentQuestion.updateMany({
       where: { id: q.id, shop, leaseToken: token },
