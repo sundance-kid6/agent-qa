@@ -1,27 +1,23 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
-import { readCatalog } from "../services/catalog.server";
+import { readSearchSuggestions } from "../services/catalog-search/reader.server";
 export async function loader({ request }: LoaderFunctionArgs) {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const q = (new URL(request.url).searchParams.get("q") ?? "")
     .trim()
     .slice(0, 120);
   if (q.length < 2) return { query: q, products: [] };
   try {
-    const catalog = await readCatalog(
+    const products = await readSearchSuggestions(
       admin,
-      new URLSearchParams({ q }),
-      8,
-      false,
+      session.shop,
+      new URLSearchParams(
+        [...new URL(request.url).searchParams].filter(([key]) =>
+          ["q", "vendor", "category", "categoryId"].includes(key),
+        ),
+      ),
     );
-    return {
-      query: q,
-      products: catalog.nodes.map(({ id, title, vendor }) => ({
-        id,
-        title,
-        vendor,
-      })),
-    };
+    return { query: q, products };
   } catch {
     return { query: q, products: [] };
   }

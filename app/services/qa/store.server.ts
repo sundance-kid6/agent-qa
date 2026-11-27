@@ -1,3 +1,4 @@
+import {purgeSearchIndexes} from "../catalog-search/typesense.server";
 import { CATALOG_COVERAGE_TRIGGER } from "../catalog-coverage/contract";
 import { CATALOG_REVIEW_TRIGGER } from "../catalog-review/contract";
 import {
@@ -300,4 +301,5 @@ export async function disableShop(shop: string, erase = false) {
       await tx.qASettings.deleteMany({ where: { shop } });
     }
   });
+  await purgeSearchIndexes(shop).catch(()=>console.error("Typesense shop cleanup needs retry."));
 }

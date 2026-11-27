@@ -1,0 +1,20 @@
+# Self-host on existing capacity. No cloud subscription is created.
+# Use a private network or HTTPS reverse proxy for a remote application.
+services:
+  typesense:
+    image: typesense/typesense:30.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8108:8108"
+    volumes:
+      - typesense-data:/data
+    environment:
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?Set a private server key in the environment}
+    command: ["--data-dir=/data", "--api-port=8108", "--listen-address=0.0.0.0"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  typesense-data:

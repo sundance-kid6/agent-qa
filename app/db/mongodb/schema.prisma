@@ -59,6 +59,7 @@ model BatchAudit {
 model QASettings {
   shop            String    @id @map("_id")
   installed       Boolean   @default(true)
+  catalogChangedAt DateTime?
   scheduleEnabled Boolean   @default(false)
   intervalHours   Int       @default(24)
   nextRunAt       DateTime?

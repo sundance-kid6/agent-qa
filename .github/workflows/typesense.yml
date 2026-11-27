@@ -1,0 +1,34 @@
+name: Typesense search checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  typesense:
+    name: Real Typesense search and index lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TYPESENSE_URL: http://127.0.0.1:18108
+      TYPESENSE_API_KEY: ci-test-only-not-a-production-key
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Start isolated Typesense
+        run: |
+          docker run -d --name typesense-test -p 127.0.0.1:18108:8108 -e TYPESENSE_API_KEY typesense/typesense:30.2 --data-dir=/tmp --api-port=8108
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18108/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18108/health
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run test:typesense
+      - name: Verify 10,000-product search
+        run: npm run search:benchmark -- /tmp/typesense-benchmark.json

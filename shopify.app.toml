@@ -35,5 +35,5 @@ compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"
 uri = "/webhooks/compliance"
 
 [[webhooks.subscriptions]]
-topics = ["shop/update"]
+topics = ["shop/update", "products/create", "products/update", "products/delete"]
 uri = "/webhooks/qa/change"

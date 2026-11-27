@@ -1,8 +1,9 @@
 import { categoryCode } from "./catalog-categories";
 import { z } from "zod";
 
-const productSchema = z.object({
+export const productSchema = z.object({
   id: z.string(), title: z.string(), handle: z.string(), status: z.string(),
+  category: z.object({id:z.string()}).nullable().optional(),
   vendor: z.string().default(""), productType: z.string().default(""),
   featuredImage: z.object({ url: z.string().url(), altText: z.string().nullable() }).nullable().optional(),
   variants: z.object({

@@ -1,3 +1,4 @@
+import {typesenseConfigured,ensureSearchIndex,indexRecords,importSearchRecords,TypesenseError,purgeSearchIndexes,indexName} from "../catalog-search/typesense.server";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import db, { documentTransactionOptions } from "../../db.server";
@@ -14,6 +15,7 @@ const variants = z.object({
   nodes: z.array(
     z.object({
       id: z.string(),
+      title: z.string().default(""),
       sku: z.string().nullable(),
       barcode: z.string().nullable(),
     }),
@@ -25,6 +27,7 @@ const product = z.object({
   title: z.string(),
   description: z.string(),
   vendor: z.string(),
+  productType: z.string().default(""),
   category: z
     .object({
       id: z.string().optional(),
@@ -58,6 +61,7 @@ const variantsResponse = z.object({
   extensions: z.object({ cost: budget.optional() }).optional(),
 });
 type Pending = {
+  searchProduct?: Parameters<typeof indexRecords>[0];
   categoryId: string | null;
   categoryPath: string | null;
   productId: string;
@@ -72,6 +76,7 @@ type Pending = {
 export type CoverageCheckpoint = {
   version: 1;
   categoryMetadataComplete?: boolean;
+  typesense?: boolean;
   after: string | null;
   moreProducts: boolean;
   pending: Pending[];
@@ -102,6 +107,7 @@ function initial(p: z.infer<typeof product>): Pending {
   )
     throw Error("Repeated variants");
   return {
+    searchProduct: {id:p.id,title:p.title,vendor:p.vendor,productType:p.productType,category:p.category},
     productId: p.id,
     categoryId: p.category?.id ?? null,
     categoryPath: p.category?.fullName ?? p.category?.name ?? null,
@@ -156,11 +162,13 @@ export async function executeCatalogCoverage(
     checkpoint = run.discoveryJson
       ? JSON.parse(run.discoveryJson)
       : emptyCoverage();
+    if (!run.discoveryJson) checkpoint.typesense=typesenseConfigured();
     if (checkpoint.version !== 1) throw Error("Unknown checkpoint");
     await db.qARun.updateMany({
       where: owned,
       data: { discoveryJson: JSON.stringify(checkpoint) },
     });
+    if (checkpoint.typesense) await ensureSearchIndex(shop,id);
     const admin = (await adminFor(shop)) as {
       graphql(
         query: string,
@@ -177,7 +185,7 @@ export async function executeCatalogCoverage(
           await read(
             await admin.graphql(
               `#graphql
-     query FullCatalogCoverage($first:Int!,$after:String){shop{myshopifyDomain} products(first:$first,after:$after,sortKey:ID){nodes{id title description(truncateAt:2048) vendor category{id name fullName} variants(first:10){nodes{id sku barcode} pageInfo{hasNextPage endCursor}}}pageInfo{hasNextPage endCursor}}}`,
+     query FullCatalogCoverage($first:Int!,$after:String){shop{myshopifyDomain} products(first:$first,after:$after,sortKey:ID){nodes{id title description(truncateAt:2048) vendor productType category{id name fullName} variants(first:10){nodes{id title sku barcode} pageInfo{hasNextPage endCursor}}}pageInfo{hasNextPage endCursor}}}`,
               {
                 variables: {
                   first: COVERAGE_PAGE_SIZE,
@@ -207,6 +215,10 @@ export async function executeCatalogCoverage(
           },
         });
         if (prior) throw Error("Repeated catalog page");
+        if(checkpoint.typesense){
+          if(!(await ownsRun(id,shop,token)))return;
+          await importSearchRecords(shop,id,page.nodes.flatMap(p=>indexRecords(p,p.variants.nodes,true)));
+        }
         checkpoint.pending = page.nodes.map(initial);
         checkpoint.after = page.pageInfo.endCursor;
         checkpoint.moreProducts = page.pageInfo.hasNextPage;
@@ -217,7 +229,7 @@ export async function executeCatalogCoverage(
           await read(
             await admin.graphql(
               `#graphql
-     query CoverageVariants($id:ID!,$first:Int!,$after:String){shop{myshopifyDomain} product(id:$id){id variants(first:$first,after:$after){nodes{id sku barcode} pageInfo{hasNextPage endCursor}}}}`,
+     query CoverageVariants($id:ID!,$first:Int!,$after:String){shop{myshopifyDomain} product(id:$id){id variants(first:$first,after:$after){nodes{id title sku barcode} pageInfo{hasNextPage endCursor}}}}`,
               {
                 variables: {
                   id: active.productId,
@@ -249,6 +261,11 @@ export async function executeCatalogCoverage(
               page.pageInfo.endCursor === active.variantCursor))
         )
           throw Error("Variant cursor did not advance");
+        if(checkpoint.typesense){
+          if(!active.searchProduct)throw new TypesenseError();
+          if(!(await ownsRun(id,shop,token)))return;
+          await importSearchRecords(shop,id,indexRecords(active.searchProduct,page.nodes));
+        }
         active.variants += page.nodes.length;
         active.missingSku ||= page.nodes.some((v) => !v.sku?.trim());
         active.missingBarcode ||= page.nodes.some((v) => !v.barcode?.trim());
@@ -305,6 +322,7 @@ export async function executeCatalogCoverage(
           data: {
             discoveryJson: JSON.stringify(checkpoint),
             summaryJson: JSON.stringify({
+              typesenseIndexed: checkpoint.typesense===true,
               categoryMetadataComplete:
                 checkpoint.categoryMetadataComplete === true,
               productsScanned: checkpoint.productsScanned,
@@ -334,7 +352,16 @@ export async function executeCatalogCoverage(
           });
         return true;
       }, documentTransactionOptions);
-      if (!saved || complete) return;
+      if (!saved) return;
+      if(complete){
+        if(checkpoint.typesense){
+          // Prune only this shop's older snapshots after MongoDB publishes the complete generation.
+          // A failed cleanup cannot turn a completed coverage check into an error.
+          const newer=await db.qARun.findMany({where:{shop,trigger:run.trigger,status:{in:['queued','running','complete']},createdAt:{gte:run.createdAt}},select:{id:true}});
+          await purgeSearchIndexes(shop,newer.map(r=>indexName(shop,r.id))).catch(()=>console.error('Typesense old snapshot cleanup needs retry.'));
+        }
+        return;
+      }
       if (delay > 1000) break;
     }
     await db.qARun.updateMany({
@@ -369,7 +396,7 @@ export async function executeCatalogCoverage(
         data: {
           status: "error",
           error:
-            "Catalog coverage paused. Check Shopify access and resume from the last saved checkpoint.",
+            error instanceof TypesenseError ? "Catalog coverage paused while updating Typesense. Check the search service and resume from saved progress." : "Catalog coverage paused. Check Shopify access and resume from the last saved checkpoint.",
           finishedAt: new Date(),
           leaseToken: null,
           leaseUntil: null,
