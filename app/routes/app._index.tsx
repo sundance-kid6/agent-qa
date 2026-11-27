@@ -5,14 +5,14 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, Link, useLoaderData, useNavigation, useSearchParams, useFetcher } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import { readCatalog } from "../services/catalog.server";
+import { readSearchableCatalog } from "../services/catalog-search/reader.server";
 import { CatalogLineSheet } from "../components/catalog-line-sheet";
 import "../components/catalog-line-sheet.css";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const { admin, session } = await authenticate.admin(request);
   const params = new URL(request.url).searchParams;
-  try { const [catalog,directory]=await Promise.all([readCatalog(admin,params),readCatalogCategories(session.shop,params.get("categorySearch")??"")]); return {catalog,directory,error:null}; }
+  try { const [catalog,directory]=await Promise.all([readSearchableCatalog(admin,session.shop,params),readCatalogCategories(session.shop,params.get("categorySearch")??"")]); return {catalog,directory,error:null}; }
   catch { return { catalog: null, directory:null, error: "Products could not be loaded. Please retry or check the app's product access." }; }
 }
 
@@ -26,7 +26,7 @@ export default function Catalog() {
   useEffect(()=>setQuery(params.get("q")??""),[params]);
   useEffect(()=>{
     if(query.trim().length<2 || query===(params.get("q")??"")) return;
-    const timer=setTimeout(()=>{load(`/app/catalog-search?q=${encodeURIComponent(query.slice(0,120))}`);},250);
+    const timer=setTimeout(()=>{const filters=new URLSearchParams(params);filters.delete("after");filters.set("q",query.slice(0,120));load(`/app/catalog-search?${filters}`);},250);
     return ()=>clearTimeout(timer);
   },[query,load,params]);
   const next = new URLSearchParams();
@@ -39,6 +39,7 @@ export default function Catalog() {
     <nav className="line-sheet-nav" aria-label="Workspace"><Link to="/app/agent-qa?tab=dashboard">QA dashboard</Link><span aria-current="page">Product catalog</span><Link to="/app/document-tests">Document tests</Link><Link to="/app/catalog-review">Review suggestions</Link></nav>
     <section className="line-sheet-intro"><div><p className="line-sheet-eyebrow">CATALOG LINE SHEET</p><h2>Everything in its place.</h2><p>Product images, configurations and prices from your Shopify catalog.</p></div><div className="line-sheet-readonly"><span aria-hidden="true">◈</span> Browse safely <small>This view does not change your products.</small></div></section>
     {directory&&<CatalogCategoryBrowser {...directory} search={params.get("categorySearch")??""} params={params}/>}
+    {catalog&&<p role="status" className="line-sheet-search-status">{catalog.searchNotice} <Link to="/app/catalog-scan">Refresh search index</Link></p>}
     <section className="line-sheet-search" aria-label="Find products"><Form method="get" key={params.toString()}>
       {params.get("categoryId")&&<><input type="hidden" name="categoryId" value={params.get("categoryId")!}/><p>Shopify category: {params.get("categoryId")} · <Link to="/app">Clear category</Link></p></>}<div className="line-sheet-search-main"><label htmlFor="catalog-search">Find a product</label><div><span aria-hidden="true">⌕</span><input type="search" id="catalog-search" name="q" placeholder="Search product name, model in title, or SKU" value={query} onChange={e=>setQuery(e.target.value)} maxLength={120}/></div></div>
       <div><label htmlFor="catalog-vendor">Brand / vendor</label><input id="catalog-vendor" name="vendor" list="catalog-vendors" placeholder="Any brand" defaultValue={params.get("vendor") ?? ""} maxLength={120}/></div>

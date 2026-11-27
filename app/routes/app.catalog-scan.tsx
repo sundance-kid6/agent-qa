@@ -19,6 +19,7 @@ import { useEffect } from "react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
+import {typesenseConfigured} from "../services/catalog-search/typesense.server";
 import { queueRun, recoverInterrupted } from "../services/qa/store.server";
 import { kickWorker } from "../services/qa/dashboard.server";
 import { CATALOG_COVERAGE_TRIGGER } from "../services/catalog-coverage/contract";
@@ -55,6 +56,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       })
     : [];
   return {
+    typesenseEnabled:typesenseConfigured(),
     runs,
     run,
     summary: run?.summaryJson
@@ -123,7 +125,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function CatalogScan() {
-  const { runs, run, summary, results, hasMore, after } =
+  const { runs, run, summary, results, hasMore, after, typesenseEnabled } =
     useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation(),
@@ -159,6 +161,7 @@ export default function CatalogScan() {
           </p>
         </WorkspaceNotice>
         <WorkspacePanel heading="Run a catalog check">
+          <p>{typesenseEnabled?"This also rebuilds Typesense product search. The new index is used only when the whole check completes.":"Typesense is waiting for service setup. Product search currently uses Shopify."}</p>
           <Form method="post">
             <button name="intent" value="start" disabled={busy || active}>
               Check the whole catalog

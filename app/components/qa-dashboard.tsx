@@ -1,3 +1,4 @@
+import {scoreDescription} from "../services/qa/score-description";
 import { useEffect, useRef, useState } from "react";
 import {
   Form,
@@ -629,9 +630,7 @@ export default function QADashboard() {
                     : `${summary.score}/100`}
                 </strong>
                 <p>
-                  {summary
-                    ? `${summary.graded} of ${summary.total} questions automatically graded`
-                    : "Run your first test to see results."}
+                  {scoreDescription(summary,run?.results.length??0,run?.status)}
                 </p>
               </div>
               <div className="qa-score-details">

@@ -30,7 +30,10 @@
     "db:push:mongo": "prisma db push --schema app/db/mongodb/schema.prisma",
     "db:mongo:prepare-copy": "node scripts/prepare-mongo-copy-clients.mjs",
     "db:mongo:copy": "node scripts/copy-to-mongodb.mjs",
-    "test:mongo": "node --import tsx --test tests/mongodb-storage.integration.mts"
+    "test:mongo": "node --import tsx --test tests/mongodb-storage.integration.mts",
+    "test:typesense": "node --import tsx --test --test-concurrency=1 tests/typesense*.integration.mts",
+    "search:purge": "node --import tsx scripts/purge-typesense.ts",
+    "search:benchmark": "node --import tsx scripts/benchmark-typesense.ts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
