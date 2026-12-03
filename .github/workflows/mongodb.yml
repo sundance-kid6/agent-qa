@@ -45,3 +45,4 @@ jobs:
       - run: npm run test:mongo
       - run: npm run typecheck
       - run: npm run build
+      - run: NODE_ENV=test node scripts/check-action-origin.mjs

@@ -45,5 +45,7 @@ jobs:
         run: npm run typecheck
       - name: Build app
         run: npm run build
+      - name: Check forwarded action origins
+        run: NODE_ENV=test node scripts/check-action-origin.mjs
       - name: Check dependency advisories
         run: npm audit --omit=dev --audit-level=moderate
