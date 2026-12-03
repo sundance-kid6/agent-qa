@@ -34,14 +34,20 @@ import {
   addMerchantFact,
 } from "../services/catalog-review/store.server";
 import {
+  CATALOG_AI_MAX_COST_PER_PRODUCT_USD,
   CATALOG_BATCH_LIMIT,
   CATALOG_AI_PRODUCT_LIMIT,
   CATALOG_REVIEW_TRIGGER,
+  catalogPauseRequested,
+  estimateCatalogReviewAiUsage,
   engineReviewFields,
   type EngineReviewField,
   fields,
+  parseCatalogReviewMode,
   type SpecField,
 } from "../services/catalog-review/contract";
+import { CATALOG_COVERAGE_TRIGGER } from "../services/catalog-coverage/contract";
+import { pauseCatalogReview } from "../services/catalog-review/worker.server";
 import type {
   SourceProduct,
   Unresolved,
@@ -52,7 +58,13 @@ import {
   catalogWritesEnabled,
 } from "../services/catalog-review/write.server";
 const progressSchema = z.object({
+  reviewId: z.string().optional(),
+  mode: z.enum(["first_50", "all"]).optional(),
   productsScanned: z.number().int().nonnegative(),
+  batchesCompleted: z.number().int().nonnegative().optional(),
+  drafts: z.number().int().nonnegative().optional(),
+  unresolved: z.number().int().nonnegative().optional(),
+  moreProducts: z.boolean().optional(),
   ai: z.object({
     attempted: z.number().int().nonnegative(),
     completed: z.number().int().nonnegative(),
@@ -62,29 +74,72 @@ const progressSchema = z.object({
     overBudget: z.boolean(),
   }).optional(),
 });
+const coverageSummarySchema = z.object({
+  productsScanned: z.number().int().positive(),
+});
 const fieldSchema = z.enum(["voltage", "phase", "btu"]);
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await authenticate.admin(request);
+  const params = new URL(request.url).searchParams;
   try {
     await recoverInterrupted(new Date(), session.shop);
-    const job = await db.qARun.findFirst({
-      where: { shop: session.shop, trigger: CATALOG_REVIEW_TRIGGER },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, status: true, error: true, summaryJson: true },
-    });
-    if (job?.status === "queued") kickWorker();
-    const progress = progressSchema.safeParse(JSON.parse(job?.summaryJson ?? "null")).data;
+    const [job, coverageRun, run] = await Promise.all([
+      db.qARun.findFirst({
+        where: { shop: session.shop, trigger: CATALOG_REVIEW_TRIGGER },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          status: true,
+          error: true,
+          summaryJson: true,
+          requestJson: true,
+          discoveryJson: true,
+          notBefore: true,
+        },
+      }),
+      db.qARun.findFirst({
+        where: {
+          shop: session.shop,
+          trigger: CATALOG_COVERAGE_TRIGGER,
+          status: "complete",
+        },
+        orderBy: { createdAt: "desc" },
+        select: { summaryJson: true },
+      }),
+      loadReview(session.shop, params.get("review") ?? undefined, { after: params.get("after") ?? undefined }),
+    ]);
+    if (
+      job?.status === "queued" &&
+      (!job.notBefore || job.notBefore <= new Date())
+    ) {
+      kickWorker();
+    }
+    const progress = progressSchema.safeParse(
+      JSON.parse(job?.summaryJson ?? "null"),
+    ).data;
+    const coverage = coverageSummarySchema.safeParse(
+      JSON.parse(coverageRun?.summaryJson ?? "null"),
+    ).data;
     return {
       job: job
         ? {
             id: job.id,
             status: job.status,
             error: job.error,
+            mode: progress?.mode ?? parseCatalogReviewMode(job.requestJson),
+            pauseRequested: catalogPauseRequested(job.requestJson),
             productsScanned: progress?.productsScanned ?? 0,
+            batchesCompleted: progress?.batchesCompleted ?? 0,
+            drafts: progress?.drafts ?? 0,
+            unresolved: progress?.unresolved ?? 0,
+            moreProducts: progress?.moreProducts ?? false,
+            reviewId: progress?.reviewId ?? null,
+            canResume: Boolean(job.discoveryJson),
             ai: progress?.ai,
           }
         : null,
-      run: await loadReview(session.shop),
+      catalogProductCount: coverage?.productsScanned ?? null,
+      run,
       loadError: null,
       writesEnabled: catalogWritesEnabled(session.shop),
       aiEnabled: catalogAiEnabled(session.shop),
@@ -92,6 +147,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch {
     return {
       job: null,
+      catalogProductCount: null,
       run: null,
       writesEnabled: false,
       aiEnabled: false,
@@ -113,6 +169,8 @@ export async function action({ request }: ActionFunctionArgs) {
         "undo",
         "generate",
         "generate_engine",
+        "generate_engine_all",
+        "pause_engine",
         "resume_engine",
         "approve",
         "reject",
@@ -165,6 +223,16 @@ export async function action({ request }: ActionFunctionArgs) {
         error: null,
       };
     }
+    if (intent === "pause_engine") {
+      const id = z.string().uuid().parse(form.get("runId"));
+      const paused = await pauseCatalogReview(session.shop, id);
+      return {
+        message: paused.paused
+          ? "Pause requested. Any current batch finishes and saves its results and AI usage before stopping."
+          : "No active scan was paused.",
+        error: null,
+      };
+    }
     if (intent === "resume_engine") {
       const id = z.string().uuid().parse(form.get("runId"));
       await queueRun(session.shop, CATALOG_REVIEW_TRIGGER, id);
@@ -174,30 +242,44 @@ export async function action({ request }: ActionFunctionArgs) {
         error: null,
       };
     }
-    if (intent === "generate" || intent === "generate_engine") {
+    if (
+      intent === "generate" ||
+      intent === "generate_engine" ||
+      intent === "generate_engine_all"
+    ) {
       if (form.get("vertical") !== "restaurant_equipment")
         throw new Error(
           "Choose the restaurant-equipment category before generating suggestions.",
         );
-      const engine = intent === "generate_engine";
+      const engine =
+        intent === "generate_engine" || intent === "generate_engine_all";
       if (engine) {
-        await queueRun(session.shop, CATALOG_REVIEW_TRIGGER);
+        const mode = intent === "generate_engine_all" ? "all" : "first_50";
+        await queueRun(session.shop, CATALOG_REVIEW_TRIGGER, undefined, {
+          mode,
+        });
         kickWorker();
+        return {
+          message:
+            mode === "all"
+              ? "Full-catalog scan queued. Batches of 50 products will continue automatically; pause anytime to manage cost."
+              : "First-50 product scan queued. Drafts will appear when the batch finishes.",
+          error: null,
+        };
       } else {
         await createReview(session.shop, admin);
+        return {
+          message: "Review generated from current Shopify fields.",
+          error: null,
+        };
       }
-      return {
-        message: engine
-          ? "Catalog scan queued. Drafts will appear when the scan finishes."
-          : "Review generated from current Shopify fields.",
-        error: null,
-      };
     }
     if (intent === "bulk") {
       const result = await bulkApprove(
         session.shop,
         z.string().min(1).max(100).parse(form.get("runId")),
         admin,
+        z.array(z.string().uuid()).min(1).max(50).parse(form.getAll("bulkProposalId")),
       );
       return {
         message: `${result.approved} source-supported proposals approved for review; ${result.stale} marked stale. Nothing was applied to Shopify.`,
@@ -263,16 +345,29 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 const label = (field: EngineReviewField) => engineReviewFields[field].label;
 export default function CatalogReview() {
-  const { job, run, loadError, writesEnabled, aiEnabled } = useLoaderData<typeof loader>();
+  const { job, catalogProductCount, run, loadError, writesEnabled, aiEnabled } =
+    useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const { revalidate, state } = useRevalidator();
   const scanRunning = job?.status === "queued" || job?.status === "running";
   useEffect(() => {
-    if (!scanRunning || state !== "idle") return;
-    const timer = setTimeout(() => void revalidate(), 3000);
-    return () => clearTimeout(timer);
+    if (!scanRunning) return;
+    const timer = setInterval(() => {
+      if (state === "idle") void revalidate();
+    }, 3000);
+    return () => clearInterval(timer);
   }, [scanRunning, state, revalidate]);
+  const first50Estimate = estimateCatalogReviewAiUsage(
+    "first_50",
+    catalogProductCount,
+    aiEnabled,
+  );
+  const allEstimate = estimateCatalogReviewAiUsage(
+    "all",
+    catalogProductCount,
+    aiEnabled,
+  );
   const unresolved = run
     ? (JSON.parse(run.unresolvedJson) as Unresolved<EngineReviewField>[])
     : [];
@@ -299,9 +394,9 @@ export default function CatalogReview() {
   return (
     <s-page heading="Agent QA"><MerchantWorkspace active="review" title="Turn findings into better information." description="Review proposed changes, compare the source and decide what belongs in your store.">
       <div className="workspace-stats" aria-label="Saved review summary">
-        <div><strong>{ranked.length}</strong><span>Saved proposals</span></div>
+        <div><strong>{run?.proposalCounts.total ?? 0}</strong><span>Saved proposals</span></div>
         <div><strong>{unresolved.length}</strong><span>Source gaps</span></div>
-        <div><strong>{proposals.filter(p => p.status === "approved").length + ranked.filter(p => p.row.status === "review_approved").length}</strong><span>Approved for review</span></div>
+        <div><strong>{run?.proposalCounts.approved ?? 0}</strong><span>Approved for review</span></div>
       </div>
       <WorkspaceNotice heading="Review first. Apply separately.">
         Approval saves a decision only. Applying is a separate action for an
@@ -328,21 +423,51 @@ export default function CatalogReview() {
             </option>
             <option value="restaurant_equipment">Restaurant equipment</option>
           </select>{" "}
-          <button name="intent" value="generate" disabled={busy || scanRunning}>
-            Generate review from first 50 products
-          </button>{" "}
           <button
             name="intent"
             value="generate_engine"
             disabled={busy || scanRunning}
           >
-            {aiEnabled ? "Queue AI-assisted draft scan" : "Queue engine-format draft scan"}
+            Scan first 50 products
+          </button>{" "}
+          <button
+            name="intent"
+            value="generate_engine_all"
+            disabled={busy || scanRunning}
+          >
+            Scan all products
+          </button>{" "}
+          <button name="intent" value="generate" disabled={busy || scanRunning}>
+            Quick legacy review (first 50, no AI)
           </button>
           <p>
-            The queued scan checks up to {CATALOG_BATCH_LIMIT} products in
-            batches and includes amperage and wattage for individual review.
-            {aiEnabled &&
-              ` AI checks descriptions for up to ${CATALOG_AI_PRODUCT_LIMIT} eligible products. Drafts require independent source checks and individual approval.`}
+            <strong>Scan first 50 products</strong> runs one{" "}
+            {CATALOG_BATCH_LIMIT}-product batch.{" "}
+            <strong>Scan all products</strong> automatically continues in{" "}
+            {CATALOG_BATCH_LIMIT}-product batches across your catalog and
+            includes amperage and wattage for individual review. You can pause
+            and resume between batches. Pause lets the current batch finish so
+            paid requests are saved and are not repeated on resume.
+          </p>
+          <p>
+            {aiEnabled ? (
+              <>
+                Estimated AI usage: up to {CATALOG_AI_PRODUCT_LIMIT} eligible
+                products per {CATALOG_BATCH_LIMIT}-product batch (max $
+                {CATALOG_AI_MAX_COST_PER_PRODUCT_USD.toFixed(2)}/product; up to $
+                {(first50Estimate.maxEstimatedCostUsd ?? 0).toFixed(2)} for
+                first 50
+                {allEstimate.estimatedBatches !== null &&
+                allEstimate.maxAiProducts !== null &&
+                allEstimate.maxEstimatedCostUsd !== null
+                  ? `; ~${allEstimate.estimatedBatches} batches, up to ${allEstimate.maxAiProducts} AI checks and $${allEstimate.maxEstimatedCostUsd.toFixed(2)} max across ${catalogProductCount?.toLocaleString()} products`
+                  : " when scanning all products; run a Catalog coverage check first for a catalog-wide estimate"}
+                ). Drafts require independent source checks and individual
+                approval.
+              </>
+            ) : (
+              "Estimated AI usage: $0.00 (AI description checks are disabled for this store; deterministic spec extraction runs at no AI cost)."
+            )}
           </p>
         </Form>
         <p>
@@ -356,32 +481,61 @@ export default function CatalogReview() {
         )}
         {job && (
           <p role="status">
-            Latest queued scan: {job.status}. {job.productsScanned} products
-            checked. {job.error}
+            Latest queued scan ({job.mode === "all" ? "All products" : "First 50 products"}):{" "}
+            {job.status}. {job.productsScanned.toLocaleString()}
+            {job.mode === "all" && catalogProductCount !== null
+              ? ` of ~${catalogProductCount.toLocaleString()}`
+              : ""}{" "}
+            products checked across {job.batchesCompleted}{" "}
+            {job.batchesCompleted === 1 ? "batch" : "batches"} ({job.drafts}{" "}
+            drafts saved). {job.error}
           </p>
         )}
-        {job?.ai && (
+        {job && (job.ai || aiEnabled) && (
           <p role="status">
-            AI completed {job.ai.completed} of {job.ai.attempted} product requests.
-            {" "}{job.ai.supportedDrafts} drafts independently verified.
-            {" "}Estimated cost of completed requests: ${job.ai.estimatedCostUsd.toFixed(6)}.
-            {job.ai.failed && " AI stopped after a request failed. Catalog checks are still available."}
-            {job.ai.overBudget && " AI stopped after a product exceeded the cost target."}
+            AI usage so far: {job.ai?.completed ?? 0} of{" "}
+            {job.ai?.attempted ?? 0} product requests completed,{" "}
+            {job.ai?.supportedDrafts ?? 0} drafts independently verified.
+            Estimated cost: ${(job.ai?.estimatedCostUsd ?? 0).toFixed(6)}.
+            {job.ai?.failed &&
+              " AI stopped after a request failed. Deterministic catalog checks continue."}
+            {job.ai?.overBudget &&
+              " AI stopped after a product exceeded the cost target."}
           </p>
         )}
-        {scanRunning && (
-          <progress
-            aria-label="Products checked toward the scan limit"
-            max={CATALOG_BATCH_LIMIT}
-            value={job?.productsScanned ?? 0}
-          />
+        {(scanRunning || job?.status === "paused") && (
+          job?.mode === "all" && catalogProductCount === null ? (
+            scanRunning ? (
+              <progress aria-label="Products checked in full-catalog scan" />
+            ) : null
+          ) : (
+            <progress
+              aria-label="Products checked toward the scan target"
+              max={
+                job?.mode === "all" && catalogProductCount !== null
+                  ? Math.max(catalogProductCount, job.productsScanned)
+                  : CATALOG_BATCH_LIMIT
+              }
+              value={
+                job?.mode === "all" && catalogProductCount !== null
+                  ? job.productsScanned
+                  : Math.min(job?.productsScanned ?? 0, CATALOG_BATCH_LIMIT)
+              }
+            />
+          )
         )}
-        {job?.status === "error" && job.productsScanned > 0 && (
+        {job && (scanRunning || ((job.status === "paused" || job.status === "error") && job.canResume)) && (
           <Form method="post">
             <input type="hidden" name="runId" value={job.id} />
-            <button name="intent" value="resume_engine" disabled={busy}>
-              Resume saved scan
-            </button>
+            {scanRunning ? (
+              <button name="intent" value="pause_engine" disabled={busy || job.pauseRequested}>
+                {job.pauseRequested ? "Pausing after current batch…" : "Pause scan"}
+              </button>
+            ) : (
+              <button name="intent" value="resume_engine" disabled={busy}>
+                Resume scan
+              </button>
+            )}
           </Form>
         )}
         {result?.message && <p role="status">{result.message}</p>}
@@ -391,11 +545,11 @@ export default function CatalogReview() {
         <>
           <WorkspacePanel heading="Saved review">
             <p>
-              {sources.length} products sampled. {ranked.length} proposals.{" "}
-              {proposals.filter((p) => p.status === "approved").length} approved
-              for technical review.{" "}
-              {ranked.filter((p) => p.row.status === "review_approved").length}{" "}
-              engine drafts individually approved for review.{" "}
+              {job && job.reviewId === run.id && job.productsScanned > sources.length
+                ? `${job.productsScanned.toLocaleString()} products scanned across ${job.batchesCompleted} batches`
+                : `${sources.length} products sampled`}
+              . {run.proposalCounts.total} proposals.{" "}
+              {run.proposalCounts.approved} approved for review.{" "}
               {unresolved.length} source gaps. Saved{" "}
               {new Date(run.createdAt).toLocaleString()}.
             </p>
@@ -404,6 +558,10 @@ export default function CatalogReview() {
               {run.moreProducts ? "yes; not assessed" : "no"}. Source gaps
               describe the original scan and remain in its history after you
               supply a fact.
+              {job &&
+                job.reviewId === run.id &&
+                job.productsScanned > sources.length &&
+                ` Missing-fact selector below includes the first ${sources.length} sampled products.`}
             </p>
             <p>
               Bulk approval includes only pending proposals with exact source
@@ -414,18 +572,29 @@ export default function CatalogReview() {
             <Form method="post">
               <input type="hidden" name="intent" value="bulk" />
               <input type="hidden" name="runId" value={run.id} />
+              {proposals.filter(p => p.status === "pending" && p.detail.eligible && p.detail.evidence.source !== "merchant").map(p => (
+                <input key={p.id} type="hidden" name="bulkProposalId" value={p.id} />
+              ))}
               <button disabled={busy || eligible === 0}>
-                Approve {eligible} source-supported proposals for review
+                Approve {eligible} source-supported proposals on this page
               </button>
             </Form>
           </WorkspacePanel>
           <WorkspacePanel heading="Suggested changes">
             <p>
-              Showing {visible.length} of {filtered.length} matching proposals.
-              Reported impact first, then engine confidence. Older proposals
+              Showing {visible.length} of {filtered.length} matching proposals on this page
+              ({run.proposalCounts.total} saved in total). Each page loads at most 50 proposals.
+              Reported impact first, then engine confidence within this page. Older proposals
               have no impact or confidence estimate.
             </p>
-            <label htmlFor="confidence-filter">Display filter </label>
+            <nav aria-label="Review proposal pages">
+              {run.proposalPage.after && <Link to={`?review=${encodeURIComponent(run.id)}`}>First page</Link>}{" "}
+              {run.proposalPage.hasNextPage && run.proposalPage.nextCursor && (
+                <Link to={`?review=${encodeURIComponent(run.id)}&after=${encodeURIComponent(run.proposalPage.nextCursor)}`}>Next 50 proposals →</Link>
+              )}
+            </nav>
+            {scanRunning && <p>New proposals may appear while the scan runs. Return to the first page after completion for the final review.</p>}
+            <label htmlFor="confidence-filter">Filter this page </label>
             <select
               id="confidence-filter"
               value={confidenceFilter}

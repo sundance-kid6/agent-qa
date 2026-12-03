@@ -305,6 +305,67 @@ test("SQL to MongoDB copy preserves bytes, dates and big integers, resumes and r
   }
 });
 
+test("MongoDB review pagination is bounded, stable after approval and isolated by tenant", async () => {
+  const { loadReview } = await import("../app/services/catalog-review/store.server.ts");
+  const run = await db.catalogReviewRun.create({ data: {
+    shop, sourcesJson: "[]", unresolvedJson: "[]", budgetJson: "{}", moreProducts: false,
+    proposals: { create: Array.from({ length: 121 }, (_, i) => ({
+      targetKey: `page-${String(i).padStart(4, "0")}`, proposalJson: "{}",
+    })) },
+  } });
+  const first = (await loadReview(shop, run.id))!;
+  assert.equal(first.proposals.length, 50);
+  assert.equal(first.proposalCounts.total, 121);
+  await db.catalogProposal.update({ where: { id: first.proposals[0].id }, data: { status: "approved" } });
+  const second = (await loadReview(shop, run.id, { after: first.proposalPage.nextCursor! }))!;
+  const third = (await loadReview(shop, run.id, { after: second.proposalPage.nextCursor! }))!;
+  assert.equal(second.proposalCounts.approved, 1);
+  assert.equal(second.proposals.length, 50);
+  assert.equal(third.proposals.length, 21);
+  assert.equal(third.proposalPage.hasNextPage, false);
+  assert.equal(new Set([...first.proposals, ...second.proposals, ...third.proposals].map(p => p.id)).size, 121);
+  assert.equal(await loadReview("other.myshopify.com", run.id), null);
+  await assert.rejects(() => loadReview(shop, run.id, { after: randomUUID() }), /cursor/);
+});
+
+test("MongoDB pause during AI saves usage and resumes the next batch without duplicate calls", async () => {
+  const { executeCatalogReview, pauseCatalogReview } = await import("../app/services/catalog-review/worker.server.ts");
+  const { CATALOG_REVIEW_TRIGGER } = await import("../app/services/catalog-review/contract.ts");
+  const { MockExtractionProvider } = await import("../engine/ai/adapter.ts");
+  const run = await qa.queueRun(shop, CATALOG_REVIEW_TRIGGER, undefined, { mode: "all" });
+  const reader = { graphql: async (_query: string, options?: { variables: Record<string, unknown> }) => {
+    const after = Number(options?.variables.after ?? 0);
+    const end = Math.min(60, after + Number(options?.variables.first ?? 10));
+    return { ok: true, json: async () => ({ data: { shop: { myshopifyDomain: shop }, products: {
+      nodes: Array.from({ length: end - after }, (_, i) => ({
+        id: `gid://shopify/Product/${after + i + 1}`, title: `Range ${after + i + 1}`,
+        description: "Electrical: 208V.", updatedAt: "2026-12-03", voltage: null, phase: null, btu: null,
+        amperage: null, wattage: null,
+        variants: { nodes: [{ id: `gid://shopify/ProductVariant/${after + i + 1}`, title: "Default", selectedOptions: [],
+          voltage: null, phase: null, btu: null, amperage: null, wattage: null }], pageInfo: { hasNextPage: false } },
+      })), pageInfo: { hasNextPage: end < 60, endCursor: String(end) },
+    } } }) };
+  } };
+  const base = new MockExtractionProvider({ verticalMetafields: { voltage: { value: "208", quote: "Electrical: 208V", confidence: 1 } } });
+  const ids: string[] = [];
+  const provider = { name: base.name, generateFixes: async (...args: Parameters<typeof base.generateFixes>) => {
+    ids.push(args[0].id);
+    if (ids.length === 1) await pauseCatalogReview(shop, run.id);
+    return base.generateFixes(...args);
+  } };
+  await executeCatalogReview(run.id, shop, async () => reader, provider);
+  const paused = await db.qARun.findUniqueOrThrow({ where: { id: run.id } });
+  assert.equal(paused.status, "paused");
+  assert.equal(JSON.parse(paused.summaryJson!).ai.completed, 10);
+  await qa.queueRun(shop, CATALOG_REVIEW_TRIGGER, run.id);
+  await executeCatalogReview(run.id, shop, async () => reader, provider);
+  const done = await db.qARun.findUniqueOrThrow({ where: { id: run.id } });
+  assert.equal(done.status, "complete");
+  assert.equal(JSON.parse(done.summaryJson!).productsScanned, 60);
+  assert.equal(JSON.parse(done.summaryJson!).ai.completed, 20);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
 test("MongoDB full-catalog worker follows variant pages and saves separate product results", async () => {
   const { executeCatalogCoverage } =
     await import("../app/services/catalog-coverage/worker.server.ts");

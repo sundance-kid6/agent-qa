@@ -1,6 +1,6 @@
 import {purgeSearchIndexes} from "../catalog-search/typesense.server";
 import { CATALOG_COVERAGE_TRIGGER } from "../catalog-coverage/contract";
-import { CATALOG_REVIEW_TRIGGER } from "../catalog-review/contract";
+import { CATALOG_REVIEW_TRIGGER, parseCatalogReviewMode } from "../catalog-review/contract";
 import {
   MERCHANT_QUESTION_TRIGGER,
   questionRequest,
@@ -92,18 +92,23 @@ export async function queueRun(
       conversation ??= { id, title: question.query.slice(0, 90) };
     }
     if (resumeId) {
+      const prior = trigger === CATALOG_REVIEW_TRIGGER
+        ? await tx.qARun.findFirst({ where: { id, shop, trigger } })
+        : null;
       const resumed = await tx.qARun.updateMany({
         where: {
           id,
           shop,
           trigger,
-          status: "error",
+          status: { in: ["error", "paused"] },
           discoveryJson: { not: null },
         },
         data: {
           status: "queued",
           error: null,
           finishedAt: null,
+          notBefore: null,
+          ...(prior ? { requestJson: JSON.stringify({ mode: parseCatalogReviewMode(prior.requestJson) }) } : {}),
           ...(trigger === CATALOG_COVERAGE_TRIGGER ? { retryCount: 0 } : {}),
         },
       });

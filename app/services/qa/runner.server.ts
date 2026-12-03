@@ -505,7 +505,7 @@ export async function queueDue(now = new Date()) {
     await db.qARun.deleteMany({
       where: {
         shop: s.shop,
-        status: { in: ["complete", "error"] },
+        status: { in: ["complete", "error", "paused"] },
         createdAt: { lt: before },
       },
     });
@@ -516,24 +516,54 @@ export async function queueDue(now = new Date()) {
 }
 declare global {
   var qaDraining: Promise<void> | undefined;
+  var qaCatalogWakeTimer: ReturnType<typeof setTimeout> | undefined;
+  var qaDrainRequested: boolean | undefined;
+}
+async function scheduleCatalogWakeup(deps: RunDeps) {
+  const next = await db.qARun.findFirst({
+    where: { status: "queued", trigger: { in: [CATALOG_REVIEW_TRIGGER, CATALOG_COVERAGE_TRIGGER] } },
+    orderBy: [{ notBefore: "asc" }, { createdAt: "asc" }],
+    select: { notBefore: true },
+  });
+  if (!next && !global.qaDrainRequested) return;
+  const delay = global.qaDrainRequested ? 25 : Math.max(25, Math.min(60_000, (next?.notBefore?.getTime() ?? Date.now()) - Date.now()));
+  global.qaCatalogWakeTimer = setTimeout(() => {
+    global.qaCatalogWakeTimer = undefined;
+    void drainQueue(deps).catch(() => console.error("Catalog queue wakeup failed; progress remains saved."));
+  }, delay);
+  global.qaCatalogWakeTimer.unref();
 }
 export function drainQueue(deps: RunDeps) {
-  if (global.qaDraining) return global.qaDraining;
+  if (global.qaDraining) {
+    global.qaDrainRequested = true;
+    return global.qaDraining;
+  }
+  global.qaDrainRequested = false;
+  if (global.qaCatalogWakeTimer) {
+    clearTimeout(global.qaCatalogWakeTimer);
+    global.qaCatalogWakeTimer = undefined;
+  }
   global.qaDraining = (async () => {
     try {
-      for (let n = 0; n < 20; n++) {
+      for (let n = 0; ; n++) {
         const next = await db.qARun.findFirst({
           where: {
             status: "queued",
             OR: [{ notBefore: null }, { notBefore: { lte: new Date() } }],
           },
-          orderBy: { createdAt: "asc" },
+          // Give a new store, then the least recently processed run, a turn.
+          orderBy: [{ startedAt: "asc" }, { createdAt: "asc" }],
         });
         if (!next) break;
         await executeRun(next.id, deps);
+        if (n % 20 === 19) await new Promise<void>((resolve) => setImmediate(resolve));
       }
     } finally {
-      global.qaDraining = undefined;
+      try {
+        await scheduleCatalogWakeup(deps);
+      } finally {
+        global.qaDraining = undefined;
+      }
     }
   })();
   return global.qaDraining;

@@ -108,7 +108,8 @@ export async function createReview(
     return tx.catalogReviewRun.create({ data });
   });
 }
-export async function loadReview(shop: string, runId?: string) {
+export const REVIEW_PAGE_SIZE = 50;
+export async function loadReview(shop: string, runId?: string, page: { after?: string } = {}) {
   await db.catalogReviewRun.deleteMany({
     where: {
       shop,
@@ -118,16 +119,46 @@ export async function loadReview(shop: string, runId?: string) {
       },
     },
   });
-  return db.catalogReviewRun.findFirst({
+  const run = await db.catalogReviewRun.findFirst({
     where: { shop, ...(runId ? { id: runId } : {}) },
     orderBy: { createdAt: "desc" },
     include: {
-      proposals: {
-        orderBy: { id: "asc" },
-        include: { events: { orderBy: { createdAt: "asc" } } },
-      },
+      _count: { select: { proposals: true } },
     },
   });
+  if (!run) return null;
+  const cursor = page.after ? await db.catalogProposal.findFirst({
+    where: { id: page.after.slice(0, 150), runId: run.id },
+    select: { targetKey: true },
+  }) : null;
+  if (page.after && !cursor) throw new Error("Review page cursor is not available for this review.");
+  const [proposals, approved] = await Promise.all([
+    db.catalogProposal.findMany({
+      where: {
+        runId: run.id,
+        ...(cursor ? { targetKey: { gt: cursor.targetKey } } : {}),
+      },
+      take: REVIEW_PAGE_SIZE + 1,
+      // This immutable key already has a compound unique index with runId.
+      // Approval edits cannot move a proposal between pages.
+      orderBy: { targetKey: "asc" },
+      include: { events: { orderBy: { createdAt: "asc" } } },
+    }),
+    db.catalogProposal.count({
+      where: { runId: run.id, status: { in: ["approved", "review_approved"] } },
+    }),
+  ]);
+  const rows = proposals.slice(0, REVIEW_PAGE_SIZE);
+  return {
+    ...run,
+    proposals: rows,
+    proposalCounts: { total: run._count.proposals, approved },
+    proposalPage: {
+      after: page.after ?? null,
+      hasNextPage: proposals.length > REVIEW_PAGE_SIZE,
+      nextCursor: rows.at(-1)?.id ?? null,
+    },
+  };
 }
 export async function reviewProposal(
   shop: string,
@@ -237,13 +268,24 @@ export async function bulkApprove(
   shop: string,
   runId: string,
   admin: ReviewReader,
+  proposalIds?: string[],
 ) {
+  if (proposalIds && (!proposalIds.length || proposalIds.length > REVIEW_PAGE_SIZE))
+    throw new Error("Select between 1 and 50 proposals on this page.");
   const run = await db.catalogReviewRun.findFirst({
     where: { id: runId, shop },
-    include: { proposals: true },
+    select: { id: true, schemaVersion: true },
   });
   if (!run) throw new Error("Review run not found.");
-  const candidates = run.proposals
+  if (run.schemaVersion === "catalog-review-v2-drafts") return { approved: 0, stale: 0 };
+  const proposals = await db.catalogProposal.findMany({
+    where: { runId, status: "pending", ...(proposalIds ? { id: { in: proposalIds } } : {}) },
+    // Legacy scans have at most 50 products and three fields. The route further
+    // restricts approval to the IDs shown on the current page.
+    take: proposalIds ? REVIEW_PAGE_SIZE : 150,
+    orderBy: { targetKey: "asc" },
+  });
+  const candidates = proposals
     .filter(
       (p) =>
         p.status === "pending" &&

@@ -9,6 +9,7 @@ import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prism
 import prisma, { createSessionStoragePrisma } from "./db.server";
 import { setupEquipmentMetafields } from "./services/catalog-review/metafield-setup.server";
 import { startQAScheduler } from "./services/qa/scheduler.server";
+import { drainQueue } from "./services/qa/runner.server";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -53,3 +54,11 @@ export const sessionStorage = shopify.sessionStorage;
 startQAScheduler({
   adminFor: async (shop) => (await unauthenticated.admin(shop)).admin,
 });
+
+// Resume already queued work after a deploy or cold start, independently of
+// optional scheduled policy tests and of whether a merchant keeps a page open.
+if (process.env.NODE_ENV === "production") {
+  void drainQueue({
+    adminFor: async (shop) => (await unauthenticated.admin(shop)).admin,
+  }).catch(() => console.error("Saved catalog queue could not start; progress remains recoverable."));
+}
