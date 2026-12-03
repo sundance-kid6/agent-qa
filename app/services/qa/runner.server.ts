@@ -505,7 +505,7 @@ export async function queueDue(now = new Date()) {
     await db.qARun.deleteMany({
       where: {
         shop: s.shop,
-        status: { in: ["complete", "error"] },
+        status: { in: ["complete", "error", "paused"] },
         createdAt: { lt: before },
       },
     });

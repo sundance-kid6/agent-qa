@@ -667,3 +667,326 @@ test("queued Gemini review saves only independently supported model evidence and
     "review_approved",
   );
 });
+
+test("scan all products auto-continues across batches into one review run", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { drainQueue } = await import("../app/services/qa/runner.server");
+  const { CATALOG_REVIEW_TRIGGER, CATALOG_REVIEW_MAX_SAVED_SOURCES } =
+    await import("../app/services/catalog-review/contract");
+  const totalProducts = 115;
+  const seenCursors: unknown[] = [];
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER, undefined, {
+    mode: "all",
+  });
+  await drainQueue({
+    adminFor: async () => ({
+      graphql: async (query, options) => {
+        assert.match(query, /ReviewBatch/);
+        const after = Number(options?.variables.after ?? 0);
+        const first = Number(options?.variables.first ?? 10);
+        seenCursors.push(options?.variables.after ?? null);
+        const remaining = totalProducts - after;
+        const count = Math.max(0, Math.min(first, remaining));
+        const end = after + count;
+        return {
+          ok: true,
+          json: async () => ({
+            data: {
+              shop: { myshopifyDomain: shop },
+              products: {
+                nodes: Array.from({ length: count }, (_, idx) => {
+                  const n = after + idx + 1;
+                  return {
+                    ...node(),
+                    id: `gid://shopify/Product/${10000 + n}`,
+                    title: `Range ${n}`,
+                    description: "Electrical: 208V.",
+                    amperage: null,
+                    wattage: null,
+                    variants: {
+                      nodes: [
+                        {
+                          ...node().variants.nodes[0],
+                          id: `gid://shopify/ProductVariant/${10000 + n}`,
+                          amperage: null,
+                          wattage: null,
+                        },
+                      ],
+                      pageInfo: { hasNextPage: false },
+                    },
+                  };
+                }),
+                pageInfo: {
+                  hasNextPage: end < totalProducts,
+                  endCursor: String(end),
+                },
+              },
+            },
+          }),
+        };
+      },
+    }),
+  });
+  const complete = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(complete.status, "complete");
+  assert.equal(complete.discoveryJson, null);
+  const summary = JSON.parse(complete.summaryJson!);
+  assert.equal(summary.mode, "all");
+  assert.equal(summary.productsScanned, 115);
+  assert.equal(summary.batchesCompleted, 3);
+  assert.equal(summary.moreProducts, false);
+  assert.equal(summary.drafts, 115);
+  const review = await loadReview(shop, summary.reviewId);
+  assert.ok(review);
+  assert.equal(review.proposals.length, 115);
+  assert.equal(review.moreProducts, false);
+  assert.equal(
+    JSON.parse(review.sourcesJson).length,
+    CATALOG_REVIEW_MAX_SAVED_SOURCES,
+  );
+  assert.equal(seenCursors[0], null);
+  assert.equal(seenCursors.at(-1), "110");
+  const settings = await db.qASettings.findUniqueOrThrow({ where: { shop } });
+  assert.equal(settings.activeRunId, null);
+});
+
+test("scan all products accumulates AI usage across batches and stops AI on over-budget", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { executeCatalogReview } =
+    await import("../app/services/catalog-review/worker.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const { MockExtractionProvider } = await import("../engine/ai/adapter");
+  const totalProducts = 60;
+  const reader = {
+    graphql: async (_query: string, options?: { variables: Record<string, unknown> }) => {
+      const after = Number(options?.variables.after ?? 0);
+      const first = Number(options?.variables.first ?? 10);
+      const count = Math.max(0, Math.min(first, totalProducts - after));
+      const end = after + count;
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            shop: { myshopifyDomain: shop },
+            products: {
+              nodes: Array.from({ length: count }, (_, idx) => {
+                const n = after + idx + 1;
+                return {
+                  ...node(),
+                  id: `gid://shopify/Product/${20000 + n}`,
+                  title: `Cooler ${n}`,
+                  description: "Electrical: 208V.",
+                  amperage: null,
+                  wattage: null,
+                  variants: {
+                    nodes: [
+                      {
+                        ...node().variants.nodes[0],
+                        id: `gid://shopify/ProductVariant/${20000 + n}`,
+                        amperage: null,
+                        wattage: null,
+                      },
+                    ],
+                    pageInfo: { hasNextPage: false },
+                  },
+                };
+              }),
+              pageInfo: {
+                hasNextPage: end < totalProducts,
+                endCursor: String(end),
+              },
+            },
+          },
+        }),
+      };
+    },
+  };
+  const provider = new MockExtractionProvider({
+    verticalMetafields: {
+      voltage: { value: "208", quote: "Electrical: 208V", confidence: 1 },
+    },
+  });
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER, undefined, {
+    mode: "all",
+  });
+  await executeCatalogReview(job.id, shop, async () => reader, provider);
+  const afterBatch1 = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(afterBatch1.status, "queued");
+  const s1 = JSON.parse(afterBatch1.summaryJson!);
+  assert.equal(s1.ai.attempted, 10);
+  assert.equal(s1.ai.completed, 10);
+  assert.equal(s1.ai.supportedDrafts, 10);
+  assert.ok(s1.ai.estimatedCostUsd > 0);
+
+  await executeCatalogReview(job.id, shop, async () => reader, provider);
+  const complete = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(complete.status, "complete");
+  const s2 = JSON.parse(complete.summaryJson!);
+  assert.equal(s2.productsScanned, 60);
+  assert.equal(s2.batchesCompleted, 2);
+  assert.equal(s2.ai.attempted, 20);
+  assert.equal(s2.ai.completed, 20);
+  assert.equal(s2.ai.supportedDrafts, 20);
+  assert.equal(s2.ai.estimatedCostUsd, Number((s1.ai.estimatedCostUsd * 2).toFixed(6)));
+
+  let aiCallsAfterOverBudget = 0;
+  const overBudgetProvider = {
+    name: "Over budget test",
+    generateFixes: async (p: Parameters<typeof provider.generateFixes>[0], f: Parameters<typeof provider.generateFixes>[1]) => {
+      aiCallsAfterOverBudget++;
+      const res = await provider.generateFixes(p, f);
+      return {
+        ...res,
+        tokenUsage: { ...res.tokenUsage, estimatedCostUsd: 0.05, withinBudget: false },
+      };
+    },
+  };
+  const job2 = await queueRun(shop, CATALOG_REVIEW_TRIGGER, undefined, {
+    mode: "all",
+  });
+  await executeCatalogReview(job2.id, shop, async () => reader, overBudgetProvider);
+  assert.equal(aiCallsAfterOverBudget, 1);
+  await executeCatalogReview(job2.id, shop, async () => reader, overBudgetProvider);
+  assert.equal(aiCallsAfterOverBudget, 1);
+  const done2 = await db.qARun.findUniqueOrThrow({ where: { id: job2.id } });
+  assert.equal(done2.status, "complete");
+  assert.equal(JSON.parse(done2.summaryJson!).ai.overBudget, true);
+});
+
+test("pause and resume controls preserve progress, enforce tenant isolation, and avoid duplicate work", async () => {
+  const { queueRun } = await import("../app/services/qa/store.server");
+  const { executeCatalogReview, pauseCatalogReview } =
+    await import("../app/services/catalog-review/worker.server");
+  const { CATALOG_REVIEW_TRIGGER } =
+    await import("../app/services/catalog-review/contract");
+  const totalProducts = 75;
+  const cursors: unknown[] = [];
+  const adminFor = async () => ({
+    graphql: async (_query: string, options?: { variables: Record<string, unknown> }) => {
+      const after = Number(options?.variables.after ?? 0);
+      const first = Number(options?.variables.first ?? 10);
+      cursors.push(options?.variables.after ?? null);
+      const count = Math.max(0, Math.min(first, totalProducts - after));
+      const end = after + count;
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            shop: { myshopifyDomain: shop },
+            products: {
+              nodes: Array.from({ length: count }, (_, idx) => {
+                const n = after + idx + 1;
+                return {
+                  ...node(),
+                  id: `gid://shopify/Product/${30000 + n}`,
+                  title: `Fryer ${n}`,
+                  description: "Electrical: 208V.",
+                  amperage: null,
+                  wattage: null,
+                  variants: {
+                    nodes: [
+                      {
+                        ...node().variants.nodes[0],
+                        id: `gid://shopify/ProductVariant/${30000 + n}`,
+                        amperage: null,
+                        wattage: null,
+                      },
+                    ],
+                    pageInfo: { hasNextPage: false },
+                  },
+                };
+              }),
+              pageInfo: {
+                hasNextPage: end < totalProducts,
+                endCursor: String(end),
+              },
+            },
+          },
+        }),
+      };
+    },
+  });
+
+  const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER, undefined, {
+    mode: "all",
+  });
+  await executeCatalogReview(job.id, shop, adminFor);
+  const queuedAfterBatch1 = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(queuedAfterBatch1.status, "queued");
+  const b1Summary = JSON.parse(queuedAfterBatch1.summaryJson!);
+  assert.equal(b1Summary.productsScanned, 50);
+  assert.equal(b1Summary.batchesCompleted, 1);
+  const partialReview = await loadReview(shop, b1Summary.reviewId);
+  assert.equal(partialReview?.proposals.length, 50);
+
+  assert.deepEqual(
+    await pauseCatalogReview("other.myshopify.com", job.id),
+    { paused: false },
+  );
+  assert.deepEqual(await pauseCatalogReview(shop, job.id), { paused: true });
+  const pausedRun = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(pausedRun.status, "paused");
+  assert.ok(pausedRun.discoveryJson);
+  assert.equal(
+    (await db.qASettings.findUniqueOrThrow({ where: { shop } })).activeRunId,
+    null,
+  );
+
+  await assert.rejects(
+    () => queueRun("other.myshopify.com", CATALOG_REVIEW_TRIGGER, job.id),
+    /cannot be resumed/,
+  );
+  const resumed = await queueRun(shop, CATALOG_REVIEW_TRIGGER, job.id);
+  assert.equal(resumed.id, job.id);
+  assert.equal(resumed.status, "queued");
+
+  await executeCatalogReview(job.id, shop, adminFor);
+  const completed = await db.qARun.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(completed.status, "complete");
+  const finalSummary = JSON.parse(completed.summaryJson!);
+  assert.equal(finalSummary.productsScanned, 75);
+  assert.equal(finalSummary.batchesCompleted, 2);
+  assert.equal(finalSummary.reviewId, b1Summary.reviewId);
+  assert.equal(finalSummary.drafts, 75);
+  const finalReview = await loadReview(shop, finalSummary.reviewId);
+  assert.equal(finalReview?.proposals.length, 75);
+  assert.deepEqual(cursors, [null, "10", "20", "30", "40", "50", "60", "70"]);
+
+  const earlyJob = await queueRun(shop, CATALOG_REVIEW_TRIGGER, undefined, {
+    mode: "first_50",
+  });
+  assert.deepEqual(await pauseCatalogReview(shop, earlyJob.id), { paused: true });
+  const earlyPaused = await db.qARun.findUniqueOrThrow({ where: { id: earlyJob.id } });
+  assert.equal(earlyPaused.status, "paused");
+  assert.ok(earlyPaused.discoveryJson);
+  await queueRun(shop, CATALOG_REVIEW_TRIGGER, earlyJob.id);
+  await executeCatalogReview(earlyJob.id, shop, adminFor);
+  const earlyDone = await db.qARun.findUniqueOrThrow({ where: { id: earlyJob.id } });
+  assert.equal(earlyDone.status, "complete");
+});
+
+test("estimateCatalogReviewAiUsage returns bounded estimates for first 50 and all products", async () => {
+  const { estimateCatalogReviewAiUsage } =
+    await import("../app/services/catalog-review/contract");
+  assert.deepEqual(estimateCatalogReviewAiUsage("first_50", 10000, true), {
+    estimatedBatches: 1,
+    maxAiProducts: 10,
+    maxEstimatedCostUsd: 0.2,
+  });
+  assert.deepEqual(estimateCatalogReviewAiUsage("all", 115, true), {
+    estimatedBatches: 3,
+    maxAiProducts: 30,
+    maxEstimatedCostUsd: 0.6,
+  });
+  assert.deepEqual(estimateCatalogReviewAiUsage("all", null, true), {
+    estimatedBatches: null,
+    maxAiProducts: null,
+    maxEstimatedCostUsd: null,
+  });
+  assert.deepEqual(estimateCatalogReviewAiUsage("all", 115, false), {
+    estimatedBatches: 3,
+    maxAiProducts: 0,
+    maxEstimatedCostUsd: 0,
+  });
+});

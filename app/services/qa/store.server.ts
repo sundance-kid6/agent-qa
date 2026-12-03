@@ -97,13 +97,14 @@ export async function queueRun(
           id,
           shop,
           trigger,
-          status: "error",
+          status: { in: ["error", "paused"] },
           discoveryJson: { not: null },
         },
         data: {
           status: "queued",
           error: null,
           finishedAt: null,
+          notBefore: null,
           ...(trigger === CATALOG_COVERAGE_TRIGGER ? { retryCount: 0 } : {}),
         },
       });
