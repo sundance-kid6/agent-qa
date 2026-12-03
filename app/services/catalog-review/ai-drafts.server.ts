@@ -1,3 +1,4 @@
+import { shopAllowedForAi } from "../beta-access";
 import {
   GeminiFlashProvider,
   GEMINI_31_FLASH_LITE,
@@ -20,7 +21,7 @@ import {
 const fields = Object.keys(engineReviewFields) as EngineReviewField[];
 
 export function catalogAiEnabled(shop: string) {
-  if (process.env.CATALOG_AI_SHOP !== shop) return false;
+  if (!shopAllowedForAi(shop, process.env.CATALOG_AI_SHOP)) return false;
   if (process.env.CATALOG_AI_PROVIDER === "openai")
     return Boolean(process.env.OPENAI_API_KEY?.trim());
   if (process.env.CATALOG_AI_PROVIDER && process.env.CATALOG_AI_PROVIDER !== "gemini")

@@ -19,6 +19,33 @@ export async function settingsFor(shop: string) {
     update: {},
   });
 }
+export const PRODUCT_CHANGE_TOPICS = [
+  "PRODUCTS_CREATE",
+  "PRODUCTS_UPDATE",
+  "PRODUCTS_DELETE",
+] as const;
+export async function recordQaChangeWebhook(
+  shop: string,
+  topic: string,
+  now = new Date(),
+) {
+  if (
+    PRODUCT_CHANGE_TOPICS.includes(
+      topic as (typeof PRODUCT_CHANGE_TOPICS)[number],
+    )
+  ) {
+    await db.qASettings.updateMany({
+      where: { shop, installed: true },
+      data: { catalogChangedAt: now },
+    });
+  }
+  // Only an opted-in installed shop gets a debounced future run. No webhook
+  // payload is persisted, and the webhook never performs a long network test.
+  await db.qASettings.updateMany({
+    where: { shop, installed: true, scheduleEnabled: true },
+    data: { nextRunAt: new Date(+now + 5 * 60000) },
+  });
+}
 export async function queueRun(
   shop: string,
   trigger = "manual",

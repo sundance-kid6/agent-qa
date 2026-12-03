@@ -1,4 +1,4 @@
-import { approvedBetaShop } from "../beta-access";
+import { shopAllowedForAi } from "../beta-access";
 import { ASSESSMENT_INSTRUCTIONS } from "./assessment-prompt";
 import { openAiAssessmentProvider } from "./openai-assessment.server";
 import { deliveryAssessmentBlock } from "./delivery-settings";
@@ -30,7 +30,10 @@ export const newAiBudget = (): RunAiBudget => ({
   inputCharacters: 0,
 });
 export function qaAiEnabled(shop: string): boolean {
-  if (process.env.QA_AI_ENABLED !== "1" || !approvedBetaShop(shop, process.env.QA_AI_SHOP))
+  if (
+    process.env.QA_AI_ENABLED !== "1" ||
+    !shopAllowedForAi(shop, process.env.QA_AI_SHOP)
+  )
     return false;
   const provider = process.env.QA_AI_PROVIDER ?? "gemini";
   if (provider === "openai") return Boolean(process.env.OPENAI_API_KEY?.trim());
