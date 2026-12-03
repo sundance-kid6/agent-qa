@@ -1,6 +1,6 @@
 import {
   purgeDocuments,
-  kickDocumentWorker,
+  kickQueuedDocumentWorkers,
 } from "../services/documents/store.server";
 import { workerAuthorized } from "../services/qa/worker-auth";
 import type { ActionFunctionArgs } from "react-router";
@@ -18,8 +18,7 @@ export async function action({ request }: ActionFunctionArgs) {
   )
     return new Response("Unauthorized", { status: 401 });
   await purgeDocuments();
-  if (process.env.QA_DOCUMENT_AI_SHOP)
-    kickDocumentWorker(process.env.QA_DOCUMENT_AI_SHOP);
+  await kickQueuedDocumentWorkers();
   await queueDue();
   kickWorker();
   return Response.json(

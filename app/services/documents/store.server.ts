@@ -551,3 +551,29 @@ export function kickDocumentWorker(shop: string) {
     }
   })().catch(() => {});
 }
+
+export async function kickQueuedDocumentWorkers() {
+  const [docs, questions, libraryQuestions] = await Promise.all([
+    db.qADocument.findMany({
+      where: { status: "queued" },
+      select: { shop: true },
+      take: 25,
+    }),
+    db.qADocumentQuestion.findMany({
+      where: { status: "queued" },
+      select: { shop: true },
+      take: 25,
+    }),
+    db.qALibraryQuestion.findMany({
+      where: { status: "queued" },
+      select: { shop: true },
+      take: 25,
+    }),
+  ]);
+  const shops = new Set([
+    ...docs.map((row) => row.shop),
+    ...questions.map((row) => row.shop),
+    ...libraryQuestions.map((row) => row.shop),
+  ]);
+  for (const shop of shops) kickDocumentWorker(shop);
+}
