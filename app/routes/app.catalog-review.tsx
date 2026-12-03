@@ -38,6 +38,7 @@ import {
   CATALOG_BATCH_LIMIT,
   CATALOG_AI_PRODUCT_LIMIT,
   CATALOG_REVIEW_TRIGGER,
+  catalogPauseRequested,
   estimateCatalogReviewAiUsage,
   engineReviewFields,
   type EngineReviewField,
@@ -79,6 +80,7 @@ const coverageSummarySchema = z.object({
 const fieldSchema = z.enum(["voltage", "phase", "btu"]);
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await authenticate.admin(request);
+  const params = new URL(request.url).searchParams;
   try {
     await recoverInterrupted(new Date(), session.shop);
     const [job, coverageRun, run] = await Promise.all([
@@ -104,7 +106,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         orderBy: { createdAt: "desc" },
         select: { summaryJson: true },
       }),
-      loadReview(session.shop),
+      loadReview(session.shop, params.get("review") ?? undefined, { after: params.get("after") ?? undefined }),
     ]);
     if (
       job?.status === "queued" &&
@@ -125,6 +127,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
             status: job.status,
             error: job.error,
             mode: progress?.mode ?? parseCatalogReviewMode(job.requestJson),
+            pauseRequested: catalogPauseRequested(job.requestJson),
             productsScanned: progress?.productsScanned ?? 0,
             batchesCompleted: progress?.batchesCompleted ?? 0,
             drafts: progress?.drafts ?? 0,
@@ -225,7 +228,7 @@ export async function action({ request }: ActionFunctionArgs) {
       const paused = await pauseCatalogReview(session.shop, id);
       return {
         message: paused.paused
-          ? "Catalog scan paused. Completed batches are saved; resume anytime from saved progress."
+          ? "Pause requested. Any current batch finishes and saves its results and AI usage before stopping."
           : "No active scan was paused.",
         error: null,
       };
@@ -276,6 +279,7 @@ export async function action({ request }: ActionFunctionArgs) {
         session.shop,
         z.string().min(1).max(100).parse(form.get("runId")),
         admin,
+        z.array(z.string().uuid()).min(1).max(50).parse(form.getAll("bulkProposalId")),
       );
       return {
         message: `${result.approved} source-supported proposals approved for review; ${result.stale} marked stale. Nothing was applied to Shopify.`,
@@ -390,9 +394,9 @@ export default function CatalogReview() {
   return (
     <s-page heading="Agent QA"><MerchantWorkspace active="review" title="Turn findings into better information." description="Review proposed changes, compare the source and decide what belongs in your store.">
       <div className="workspace-stats" aria-label="Saved review summary">
-        <div><strong>{ranked.length}</strong><span>Saved proposals</span></div>
+        <div><strong>{run?.proposalCounts.total ?? 0}</strong><span>Saved proposals</span></div>
         <div><strong>{unresolved.length}</strong><span>Source gaps</span></div>
-        <div><strong>{proposals.filter(p => p.status === "approved").length + ranked.filter(p => p.row.status === "review_approved").length}</strong><span>Approved for review</span></div>
+        <div><strong>{run?.proposalCounts.approved ?? 0}</strong><span>Approved for review</span></div>
       </div>
       <WorkspaceNotice heading="Review first. Apply separately.">
         Approval saves a decision only. Applying is a separate action for an
@@ -442,7 +446,8 @@ export default function CatalogReview() {
             <strong>Scan all products</strong> automatically continues in{" "}
             {CATALOG_BATCH_LIMIT}-product batches across your catalog and
             includes amperage and wattage for individual review. You can pause
-            and resume anytime.
+            and resume between batches. Pause lets the current batch finish so
+            paid requests are saved and are not repeated on resume.
           </p>
           <p>
             {aiEnabled ? (
@@ -523,8 +528,8 @@ export default function CatalogReview() {
           <Form method="post">
             <input type="hidden" name="runId" value={job.id} />
             {scanRunning ? (
-              <button name="intent" value="pause_engine" disabled={busy}>
-                Pause scan
+              <button name="intent" value="pause_engine" disabled={busy || job.pauseRequested}>
+                {job.pauseRequested ? "Pausing after current batch…" : "Pause scan"}
               </button>
             ) : (
               <button name="intent" value="resume_engine" disabled={busy}>
@@ -543,11 +548,8 @@ export default function CatalogReview() {
               {job && job.reviewId === run.id && job.productsScanned > sources.length
                 ? `${job.productsScanned.toLocaleString()} products scanned across ${job.batchesCompleted} batches`
                 : `${sources.length} products sampled`}
-              . {ranked.length} proposals.{" "}
-              {proposals.filter((p) => p.status === "approved").length} approved
-              for technical review.{" "}
-              {ranked.filter((p) => p.row.status === "review_approved").length}{" "}
-              engine drafts individually approved for review.{" "}
+              . {run.proposalCounts.total} proposals.{" "}
+              {run.proposalCounts.approved} approved for review.{" "}
               {unresolved.length} source gaps. Saved{" "}
               {new Date(run.createdAt).toLocaleString()}.
             </p>
@@ -570,18 +572,29 @@ export default function CatalogReview() {
             <Form method="post">
               <input type="hidden" name="intent" value="bulk" />
               <input type="hidden" name="runId" value={run.id} />
+              {proposals.filter(p => p.status === "pending" && p.detail.eligible && p.detail.evidence.source !== "merchant").map(p => (
+                <input key={p.id} type="hidden" name="bulkProposalId" value={p.id} />
+              ))}
               <button disabled={busy || eligible === 0}>
-                Approve {eligible} source-supported proposals for review
+                Approve {eligible} source-supported proposals on this page
               </button>
             </Form>
           </WorkspacePanel>
           <WorkspacePanel heading="Suggested changes">
             <p>
-              Showing {visible.length} of {filtered.length} matching proposals.
-              Reported impact first, then engine confidence. Older proposals
+              Showing {visible.length} of {filtered.length} matching proposals on this page
+              ({run.proposalCounts.total} saved in total). Each page loads at most 50 proposals.
+              Reported impact first, then engine confidence within this page. Older proposals
               have no impact or confidence estimate.
             </p>
-            <label htmlFor="confidence-filter">Display filter </label>
+            <nav aria-label="Review proposal pages">
+              {run.proposalPage.after && <Link to={`?review=${encodeURIComponent(run.id)}`}>First page</Link>}{" "}
+              {run.proposalPage.hasNextPage && run.proposalPage.nextCursor && (
+                <Link to={`?review=${encodeURIComponent(run.id)}&after=${encodeURIComponent(run.proposalPage.nextCursor)}`}>Next 50 proposals →</Link>
+              )}
+            </nav>
+            {scanRunning && <p>New proposals may appear while the scan runs. Return to the first page after completion for the final review.</p>}
+            <label htmlFor="confidence-filter">Filter this page </label>
             <select
               id="confidence-filter"
               value={confidenceFilter}

@@ -40,6 +40,14 @@ export function parseCatalogReviewMode(
   }
 }
 
+export function catalogPauseRequested(requestJson: string | null | undefined) {
+  try {
+    return JSON.parse(requestJson ?? "null")?.pauseRequested === true;
+  } catch {
+    return false;
+  }
+}
+
 export function estimateCatalogReviewAiUsage(
   mode: CatalogReviewMode,
   catalogProductCount: number | null,

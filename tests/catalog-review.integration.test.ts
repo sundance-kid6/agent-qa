@@ -98,6 +98,17 @@ test("suggestions persist and tenant isolation applies to every review operation
   );
   assert.equal(mutations, 0);
 });
+test("bulk approval only changes the selected page IDs and keeps global counts accurate", async () => {
+  const run = await createReview(shop, admin);
+  const before = (await loadReview(shop, run.id))!;
+  const selected = before.proposals[0];
+  assert.deepEqual(await bulkApprove(shop, run.id, admin, [selected.id]), { approved: 1, stale: 0 });
+  const after = (await loadReview(shop, run.id))!;
+  assert.equal(after.proposalCounts.approved, 1);
+  assert.equal(after.proposals.filter(p => p.status === "pending").length, before.proposals.length - 1);
+  await assert.rejects(() => bulkApprove(shop, run.id, admin, []), /between 1 and 50/);
+  await assert.rejects(() => bulkApprove(shop, run.id, admin, Array(51).fill(selected.id)), /between 1 and 50/);
+});
 test("stale form revisions cannot overwrite a later decision", async () => {
   const run = await createReview(shop, admin);
   const p = (await loadReview(shop, run.id))!.proposals[0];
@@ -673,7 +684,7 @@ test("scan all products auto-continues across batches into one review run", asyn
   const { drainQueue } = await import("../app/services/qa/runner.server");
   const { CATALOG_REVIEW_TRIGGER, CATALOG_REVIEW_MAX_SAVED_SOURCES } =
     await import("../app/services/catalog-review/contract");
-  const totalProducts = 115;
+  const totalProducts = 1050;
   const seenCursors: unknown[] = [];
   const job = await queueRun(shop, CATALOG_REVIEW_TRIGGER, undefined, {
     mode: "all",
@@ -732,20 +743,35 @@ test("scan all products auto-continues across batches into one review run", asyn
   assert.equal(complete.discoveryJson, null);
   const summary = JSON.parse(complete.summaryJson!);
   assert.equal(summary.mode, "all");
-  assert.equal(summary.productsScanned, 115);
-  assert.equal(summary.batchesCompleted, 3);
+  assert.equal(summary.productsScanned, 1050);
+  assert.equal(summary.batchesCompleted, 21);
   assert.equal(summary.moreProducts, false);
-  assert.equal(summary.drafts, 115);
+  assert.equal(summary.drafts, 1050);
   const review = await loadReview(shop, summary.reviewId);
   assert.ok(review);
-  assert.equal(review.proposals.length, 115);
+  assert.equal(review.proposals.length, 50);
+  assert.equal(review.proposalCounts.total, 1050);
+  const proposalIds = new Set<string>();
+  let page = review;
+  for (;;) {
+    assert.ok(page.proposals.length <= 50);
+    for (const row of page.proposals) {
+      assert.ok(!proposalIds.has(row.id), "proposal pages must not overlap");
+      proposalIds.add(row.id);
+    }
+    if (!page.proposalPage.hasNextPage) break;
+    page = (await loadReview(shop, summary.reviewId, {after: page.proposalPage.nextCursor!}))!;
+  }
+  assert.equal(proposalIds.size, 1050);
+  assert.equal(await loadReview("other.myshopify.com", summary.reviewId), null);
+  await assert.rejects(() => loadReview(shop, summary.reviewId, {after: "foreign-cursor"}), /cursor/);
   assert.equal(review.moreProducts, false);
   assert.equal(
     JSON.parse(review.sourcesJson).length,
     CATALOG_REVIEW_MAX_SAVED_SOURCES,
   );
   assert.equal(seenCursors[0], null);
-  assert.equal(seenCursors.at(-1), "110");
+  assert.equal(seenCursors.at(-1), "1040");
   const settings = await db.qASettings.findUniqueOrThrow({ where: { shop } });
   assert.equal(settings.activeRunId, null);
 });
@@ -950,7 +976,8 @@ test("pause and resume controls preserve progress, enforce tenant isolation, and
   assert.equal(finalSummary.reviewId, b1Summary.reviewId);
   assert.equal(finalSummary.drafts, 75);
   const finalReview = await loadReview(shop, finalSummary.reviewId);
-  assert.equal(finalReview?.proposals.length, 75);
+  assert.equal(finalReview?.proposals.length, 50);
+  assert.equal(finalReview?.proposalCounts.total, 75);
   assert.deepEqual(cursors, [null, "10", "20", "30", "40", "50", "60", "70"]);
 
   const earlyJob = await queueRun(shop, CATALOG_REVIEW_TRIGGER, undefined, {
@@ -989,4 +1016,101 @@ test("estimateCatalogReviewAiUsage returns bounded estimates for first 50 and al
     maxAiProducts: 0,
     maxEstimatedCostUsd: 0,
   });
+});
+
+function reviewProbeReader(probeShop: string, total: number) {
+  return {
+    graphql: async (_query: string, options?: {variables: Record<string,unknown>}) => {
+      const after = Number(options?.variables.after ?? 0);
+      const count = Math.min(Number(options?.variables.first ?? 10), total-after);
+      const end = after + count;
+      return {ok:true,json:async()=>({data:{shop:{myshopifyDomain:probeShop},products:{nodes:Array.from({length:count},(_,i)=>({
+        ...node(),id:`gid://shopify/Product/${after+i+1}`,title:`Probe ${after+i+1}`,description:'Electrical: 208V.',amperage:null,wattage:null,
+        variants:{nodes:[{...node().variants.nodes[0],id:`gid://shopify/ProductVariant/${after+i+1}`,amperage:null,wattage:null}],pageInfo:{hasNextPage:false}}
+      })),pageInfo:{hasNextPage:end<total,endCursor:String(end)}}}})};
+    }
+  };
+}
+
+test('pause during an AI request finishes and accounts for the current batch without replay', async () => {
+  const {queueRun}=await import('../app/services/qa/store.server');
+  const {executeCatalogReview,pauseCatalogReview}=await import('../app/services/catalog-review/worker.server');
+  const {CATALOG_REVIEW_TRIGGER,catalogPauseRequested}=await import('../app/services/catalog-review/contract');
+  const {MockExtractionProvider}=await import('../engine/ai/adapter');
+  const probeShop='pause-inflight-fixed.myshopify.com';
+  const reader=reviewProbeReader(probeShop,60);
+  const base=new MockExtractionProvider({verticalMetafields:{voltage:{value:'208',quote:'Electrical: 208V',confidence:1}}});
+  const job=await queueRun(probeShop,CATALOG_REVIEW_TRIGGER,undefined,{mode:'all'});
+  const calledIds:string[]=[];
+  let spent=0;
+  const provider={name:base.name,generateFixes:async (...args:Parameters<typeof base.generateFixes>)=>{
+    calledIds.push(args[0].id);
+    if(calledIds.length===1) await pauseCatalogReview(probeShop,job.id);
+    const result=await base.generateFixes(...args);
+    spent+=result.tokenUsage.estimatedCostUsd;
+    return result;
+  }};
+  await executeCatalogReview(job.id,probeShop,async()=>reader,provider);
+  const paused=await db.qARun.findUniqueOrThrow({where:{id:job.id}});
+  assert.equal(paused.status,'paused');
+  assert.equal(JSON.parse(paused.summaryJson!).productsScanned,50);
+  assert.equal(JSON.parse(paused.summaryJson!).ai.completed,10);
+  assert.equal(calledIds.length,10);
+  assert.equal((await db.qASettings.findUniqueOrThrow({where:{shop:probeShop}})).activeRunId,null);
+  const resumed=await queueRun(probeShop,CATALOG_REVIEW_TRIGGER,job.id);
+  assert.equal(catalogPauseRequested(resumed.requestJson),false);
+  await executeCatalogReview(job.id,probeShop,async()=>reader,provider);
+  const done=await db.qARun.findUniqueOrThrow({where:{id:job.id}});
+  const summary=JSON.parse(done.summaryJson!);
+  assert.equal(done.status,'complete');
+  assert.equal(summary.productsScanned,60);
+  assert.equal(calledIds.length,20);
+  assert.equal(summary.ai.attempted,calledIds.length);
+  assert.equal(summary.ai.completed,calledIds.length);
+  assert.equal(summary.ai.estimatedCostUsd,Number(spent.toFixed(6)));
+  assert.equal(new Set(calledIds).size,calledIds.length);
+});
+
+test('throttled catalog batch wakes up without browser polling or policy scheduler', async()=>{
+  const {queueRun}=await import('../app/services/qa/store.server');
+  const {drainQueue}=await import('../app/services/qa/runner.server');
+  const {CATALOG_REVIEW_TRIGGER}=await import('../app/services/catalog-review/contract');
+  const probeShop='background-wakeup-fixed.myshopify.com';
+  const reader=reviewProbeReader(probeShop,60);
+  let responses=0;
+  const throttledReader={graphql:async (...args:Parameters<typeof reader.graphql>)=>{
+    const response=await reader.graphql(...args);
+    return {...response,json:async()=>{
+      const body=await response.json();
+      responses++;
+      return {...body,...(responses===5?{extensions:{cost:{throttleStatus:{currentlyAvailable:499,restoreRate:1000}}}}:{})};
+    }};
+  }};
+  const job=await queueRun(probeShop,CATALOG_REVIEW_TRIGGER,undefined,{mode:'all'});
+  await drainQueue({adminFor:async()=>throttledReader});
+  const queued=await db.qARun.findUniqueOrThrow({where:{id:job.id}});
+  assert.equal(queued.status,'queued');
+  assert.ok(queued.notBefore);
+  const deadline=Date.now()+5000;
+  let result=queued;
+  while(result.status!=='complete' && Date.now()<deadline){
+    await new Promise(resolve=>setTimeout(resolve,25));
+    result=await db.qARun.findUniqueOrThrow({where:{id:job.id}});
+  }
+  assert.equal(result.status,'complete');
+  assert.equal(JSON.parse(result.summaryJson!).productsScanned,60);
+});
+
+test('full-catalog batches yield to another store instead of monopolizing the queue',async()=>{
+  const {queueRun}=await import('../app/services/qa/store.server');
+  const {drainQueue}=await import('../app/services/qa/runner.server');
+  const {CATALOG_REVIEW_TRIGGER}=await import('../app/services/catalog-review/contract');
+  const a='fair-a.myshopify.com',b='fair-b.myshopify.com';
+  const first=await queueRun(a,CATALOG_REVIEW_TRIGGER,undefined,{mode:'all'});
+  const second=await queueRun(b,CATALOG_REVIEW_TRIGGER,undefined,{mode:'all'});
+  const order:string[]=[];
+  await drainQueue({adminFor:async shop=>{order.push(shop);return reviewProbeReader(shop,shop===a?100:1);}});
+  assert.deepEqual(order,[a,b,a]);
+  assert.equal((await db.qARun.findUniqueOrThrow({where:{id:first.id}})).status,'complete');
+  assert.equal((await db.qARun.findUniqueOrThrow({where:{id:second.id}})).status,'complete');
 });
