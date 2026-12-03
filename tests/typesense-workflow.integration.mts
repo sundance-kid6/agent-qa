@@ -34,6 +34,7 @@ const { indexName, typesenseRequest } =
 const { CATALOG_COVERAGE_TRIGGER } =
   await import("../app/services/catalog-coverage/contract.ts");
 const shop = `workflow-${randomUUID()}.myshopify.com`;
+const extraShops: string[] = [];
 let livePrice = "1299.00",
   deleted = false,
   hydrations = 0,
@@ -137,8 +138,84 @@ const admin = {
 };
 after(async () => {
   await disableShop(shop, true);
+  for (const domain of extraShops) await disableShop(domain, true);
   await db.$disconnect();
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("two store lifecycles keep overlapping IDs isolated through updates, outages, rebuilds and uninstall", async () => {
+  const a = `sync-a-${randomUUID()}.myshopify.com`;
+  const b = `sync-b-${randomUUID()}.myshopify.com`;
+  extraShops.push(a, b);
+  let aTitle = "Alpine refrigerator original", aPrice = "10.00";
+  const fixture = (domain: string) => ({
+    ...product(80), title: domain === a ? aTitle : "Beacon refrigerator private",
+    vendor: domain === a ? "Alpine" : "Beacon",
+    variants: { nodes: [{ id: "same-variant-id", title: "Standard", sku: "SHARED-EXACT", barcode: "test", price: domain === a ? aPrice : "20.00" }], pageInfo: { hasNextPage: false, endCursor: "same-variant-id" } },
+  });
+  const reader = (domain: string) => ({ graphql: async (query: string) => ({
+    ok: true, json: async () => ({ data: {
+      shop: { myshopifyDomain: domain, currencyCode: "USD" },
+      ...(query.includes("TypesenseProductDetails") ? { nodes: [fixture(domain)] } : {
+        products: { nodes: [fixture(domain)], pageInfo: { hasNextPage: false, endCursor: "80" } },
+      }),
+    } }),
+  }) });
+  const publish = async (domain: string) => {
+    const run = await queueRun(domain, CATALOG_COVERAGE_TRIGGER);
+    await executeCatalogCoverage(run.id, domain, async () => reader(domain));
+    assert.equal((await db.qARun.findUniqueOrThrow({ where: { id: run.id } })).status, "complete");
+    return run;
+  };
+  const firstA = await publish(a), firstB = await publish(b);
+  const search = (domain: string, params = new URLSearchParams({ q: "SHARED-EXACT" })) => readSearchableCatalog(reader(domain), domain, params);
+  const initialA = await search(a), initialB = await search(b);
+  assert.equal(initialA.searchProvider, "typesense");
+  assert.equal(initialB.searchProvider, "typesense");
+  assert.equal(initialA.nodes[0].title, aTitle);
+  assert.equal(initialB.nodes[0].title, "Beacon refrigerator private");
+  assert.equal((await readSearchSuggestions(reader(a), a, new URLSearchParams({ q: "Beacon" }))).length, 0);
+  const foreignCursor = await search(b, new URLSearchParams({ q: "SHARED-EXACT", after: `ts:${firstA.id}:2` }));
+  assert.equal(foreignCursor.searchProvider, "shopify");
+  assert.equal(foreignCursor.nodes[0].vendor, "Beacon");
+
+  aTitle = "Alpine refrigerator renamed";
+  aPrice = "15.00";
+  // The separate authenticated webhook test verifies how this marker is set.
+  await db.qASettings.update({ where: { shop: a }, data: { catalogChangedAt: new Date() } });
+  const changed = await search(a);
+  assert.equal(changed.searchProvider, "shopify");
+  assert.match(changed.searchNotice, /Catalog changed/);
+  assert.equal(changed.nodes[0].title, aTitle);
+  assert.equal(changed.nodes[0].variants.nodes[0].price, "15.00");
+  assert.equal((await search(b)).searchProvider, "typesense");
+  assert.equal((await readSearchSuggestions(reader(a), a, new URLSearchParams({ q: "renamed" })))[0].title, aTitle);
+  const rebuilt = await publish(a);
+  assert.equal((await search(a)).searchProvider, "typesense");
+  assert.equal((await search(a)).nodes[0].title, aTitle);
+  // Pruning A's superseded generation must not delete B's generation.
+  await assert.rejects(typesenseRequest(`/collections/${indexName(a, firstA.id)}`));
+  await typesenseRequest(`/collections/${indexName(b, firstB.id)}`);
+
+  const url = process.env.TYPESENSE_URL;
+  process.env.TYPESENSE_URL = "http://127.0.0.1:1";
+  try {
+    for (const domain of [a, b]) {
+      const fallback = await search(domain);
+      assert.equal(fallback.searchProvider, "shopify");
+      assert.match(fallback.searchNotice, /temporarily unavailable/);
+      assert.equal(fallback.nodes[0].vendor, domain === a ? "Alpine" : "Beacon");
+      const suggestions = await readSearchSuggestions(reader(domain), domain, new URLSearchParams({ q: "SHARED-EXACT" }));
+      assert.equal(suggestions[0].vendor, domain === a ? "Alpine" : "Beacon");
+    }
+  } finally { process.env.TYPESENSE_URL = url; }
+  assert.equal((await search(a)).searchProvider, "typesense");
+  assert.equal((await search(b)).searchProvider, "typesense");
+
+  await disableShop(a);
+  await assert.rejects(typesenseRequest(`/collections/${indexName(a, rebuilt.id)}`));
+  await assert.rejects(search(a), /installed/);
+  assert.equal((await search(b)).nodes[0].title, "Beacon refrigerator private");
 });
 test("scan publishes only completed search generations, indexes later variant SKUs, hydrates live prices and handles changes/outages", async () => {
   const run = await queueRun(shop, CATALOG_COVERAGE_TRIGGER);
