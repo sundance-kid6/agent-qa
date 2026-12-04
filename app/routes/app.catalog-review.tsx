@@ -392,7 +392,7 @@ export default function CatalogReview() {
       p.detail.evidence.source !== "merchant",
   ).length;
   return (
-    <s-page heading="Agent QA"><MerchantWorkspace active="review" title="Turn findings into better information." description="Review proposed changes, compare the source and decide what belongs in your store.">
+    <s-page heading="AgentProof"><MerchantWorkspace active="review" title="Turn findings into better information." description="Review proposed changes, compare the source and decide what belongs in your store.">
       <div className="workspace-stats" aria-label="Saved review summary">
         <div><strong>{run?.proposalCounts.total ?? 0}</strong><span>Saved proposals</span></div>
         <div><strong>{unresolved.length}</strong><span>Source gaps</span></div>

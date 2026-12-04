@@ -81,7 +81,7 @@ export default function LibraryTests() {
   }, [pending, revalidator]);
   const busy = navigation.state !== "idle";
   return (
-    <s-page heading="Agent QA">
+    <s-page heading="AgentProof">
       <MerchantWorkspace
         active="documents"
         title="Ask across your source library."

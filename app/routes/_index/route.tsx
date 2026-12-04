@@ -42,7 +42,7 @@ export default function App() {
   return (
     <div className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>Agent QA</h1>
+        <h1 className={styles.heading}>AgentProof</h1>
         <p className={styles.text}>
           Connect a development store to compare buyer answers with its
           settings.

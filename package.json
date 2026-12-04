@@ -1,7 +1,7 @@
 {
   "name": "shopify-qa-ai",
   "version": "0.1.0",
-  "description": "Shopify Agent QA \u2014 Synthetic Buyer QA & Policy Truth Engine for Agentic Commerce",
+  "description": "AgentProof \u2014 Synthetic Buyer QA & Policy Truth Engine for Agentic Commerce",
   "type": "module",
   "scripts": {
     "audit": "tsx archive/engine/cli/audit.ts",

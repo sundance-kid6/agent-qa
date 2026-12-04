@@ -145,7 +145,7 @@ export default function CatalogScan() {
   const query = (cursor?: string) =>
     `?${new URLSearchParams({ run: run!.id, ...(cursor ? { after: cursor } : {}) })}`;
   return (
-    <s-page heading="Agent QA">
+    <s-page heading="AgentProof">
       <MerchantWorkspace
         active="catalog"
         title="A check that grows with your catalog."
