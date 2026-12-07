@@ -563,11 +563,11 @@ export default function QADashboard() {
     );
   }
   return (
-    <s-page heading="AgentProof">
+    <s-page heading="AgentGEO">
       <div className="qa-shell" aria-busy={!clientReady}>
         <header className="qa-header">
           <div>
-            <p className="qa-eyebrow">AGENTPROOF</p>
+            <p className="qa-eyebrow">AGENTGEO</p>
             <h2>
               {tab === "ask"
                 ? "Testing Chat"
@@ -582,7 +582,7 @@ export default function QADashboard() {
           {tab === "dashboard" && <RunButton />}
         </header>
         <WorkspaceNav active="qa" />
-        <nav className="qa-tabs" aria-label="AgentProof views">
+        <nav className="qa-tabs" aria-label="AgentGEO views">
           {["dashboard", "ask", "history", "settings"].map((t) => (
             <button
               key={t}

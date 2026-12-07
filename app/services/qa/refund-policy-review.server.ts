@@ -62,7 +62,7 @@ export async function saveRefundPolicyDecision(
     });
     if (!installation.count)
       throw new Error(
-        "Open the AgentProof dashboard to verify installation first.",
+        "Open the AgentGEO dashboard to verify installation first.",
       );
 
     const draft = await tx.refundPolicyDraft.findUnique({ where: { shop } });

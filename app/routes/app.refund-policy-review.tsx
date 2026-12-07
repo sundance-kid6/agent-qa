@@ -65,7 +65,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const message = error instanceof Error ? error.message : "";
     return {
       error:
-        /^(Current refund policy|Open the AgentProof|This draft changed|The Shopify policy changed)/.test(
+        /^(Current refund policy|Open the AgentGEO|This draft changed|The Shopify policy changed)/.test(
           message,
         )
           ? message
@@ -80,13 +80,13 @@ export default function RefundPolicyReview() {
   const busy = useNavigation().state !== "idle";
   const stale = Boolean(draft && source && draft.sourceHash !== source.hash);
   return (
-    <s-page heading="AgentProof"><MerchantWorkspace active="review" title="A clearer policy starts here." description="Compare your current policy with a saved draft before making changes in Shopify.">
+    <s-page heading="AgentGEO"><MerchantWorkspace active="review" title="A clearer policy starts here." description="Compare your current policy with a saved draft before making changes in Shopify.">
       <WorkspacePanel heading="Current Shopify policy">
         <p>
-          <Link to="/app/agent-qa">Back to AgentProof</Link>
+          <Link to="/app/agent-qa">Back to AgentGEO</Link>
         </p>
         <p>
-          Drafts and approvals are saved in AgentProof. Publishing remains in
+          Drafts and approvals are saved in AgentGEO. Publishing remains in
           Shopify Admin.
         </p>
         {source ? (

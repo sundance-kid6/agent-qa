@@ -109,7 +109,7 @@ export default function DocumentTests() {
   }, [pending, revalidator]);
   const busy = nav.state !== "idle";
   return (
-    <s-page heading="AgentProof"><MerchantWorkspace active="documents" title="Answers with a source." description="Upload a document, review its evidence and test the questions your buyers ask.">
+    <s-page heading="AgentGEO"><MerchantWorkspace active="documents" title="Answers with a source." description="Upload a document, review its evidence and test the questions your buyers ask.">
         <p><Link to="/app/library-tests">Ask across reviewed documents →</Link></p>
         {!enabled && (
           <p role="status">

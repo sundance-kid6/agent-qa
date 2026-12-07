@@ -1,6 +1,6 @@
 # Link the company development app before using Shopify CLI. No app is registered by this file.
 client_id = "75fb101e9d0ba3c40950f58a00ef4a2e"
-name = "AgentProof"
+name = "AgentGEO"
 application_url = "https://neuroheart-agent-qa.onrender.com"
 embedded = true
 

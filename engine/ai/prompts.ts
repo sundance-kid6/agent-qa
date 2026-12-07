@@ -15,7 +15,7 @@ import type { EngineProduct } from "../data/product.js";
 import type { ScannerFinding } from "../checks/product-scanners.js";
 import { FOODSERVICE_ATTRIBUTES } from "../data/schema.js";
 
-export const FIX_PIPELINE_SYSTEM_PROMPT = `You are the AgentProof Catalog Optimization & Compliance Engine for B2B commercial equipment and safety suppliers.
+export const FIX_PIPELINE_SYSTEM_PROMPT = `You are the AgentGEO Catalog Optimization & Compliance Engine for B2B commercial equipment and safety suppliers.
 
 Your mission:
 Transform thin or messy Shopify product listings into structured, agent-ready metadata that autonomous shopping agents (ChatGPT, Microsoft Copilot, Google AI Mode, Gemini) can reliably match and recommend.

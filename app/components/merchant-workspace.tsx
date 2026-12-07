@@ -18,7 +18,7 @@ export function MerchantWorkspace({ active, title, description, children }: {
   active: WorkspaceView; title: string; description: string; children: ReactNode;
 }) {
   return <main className={`merchant-workspace workspace-${active}`}>
-    <header className="workspace-header"><div><p className="workspace-eyebrow">AGENTPROOF / STORE WORKSPACE</p>
+    <header className="workspace-header"><div><p className="workspace-eyebrow">AGENTGEO / STORE WORKSPACE</p>
       <h1>{title}</h1><p>{description}</p></div>
       <Link className="workspace-help" to="/app/agent-qa">Back to overview ↗</Link>
     </header>
