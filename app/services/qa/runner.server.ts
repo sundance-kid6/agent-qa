@@ -521,7 +521,7 @@ declare global {
 }
 async function scheduleCatalogWakeup(deps: RunDeps) {
   const next = await db.qARun.findFirst({
-    where: { status: "queued", trigger: { in: [CATALOG_REVIEW_TRIGGER, CATALOG_COVERAGE_TRIGGER] } },
+    where: { status: "queued" },
     orderBy: [{ notBefore: "asc" }, { createdAt: "asc" }],
     select: { notBefore: true },
   });

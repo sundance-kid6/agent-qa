@@ -507,12 +507,22 @@ export default function QADashboard() {
   }
   function RunButton() {
     return (
-      <Form method="post">
-        <input type="hidden" name="intent" value="run" />
-        <button className="qa-primary" disabled={disabled}>
-          {running ? "Test in progress…" : "Run all 15 automatic tests"}
-        </button>
-      </Form>
+      <div className="qa-actions">
+        <Form method="post">
+          <input type="hidden" name="intent" value="run" />
+          <button className="qa-primary" disabled={disabled}>
+            {running ? "Test in progress…" : "Run all 15 automatic tests"}
+          </button>
+        </Form>
+        {running && (
+          <Form method="post">
+            <input type="hidden" name="intent" value="cancel" />
+            <button disabled={!clientReady || navigation.state !== "idle"}>
+              Stop test
+            </button>
+          </Form>
+        )}
+      </div>
     );
   }
   function QuestionForm() {

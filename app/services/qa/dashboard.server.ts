@@ -151,6 +151,37 @@ export async function dashboardAction(request: Request) {
         runId: run.id,
       };
     }
+    if (intent === "cancel") {
+      const now = new Date();
+      await db.$transaction(async (tx) => {
+        const active = await tx.qARun.findMany({
+          where: { shop, status: { in: ["queued", "running"] } },
+          select: { id: true },
+        });
+        if (!active.length) return;
+        const ids = active.map((r) => r.id);
+        await tx.qARun.updateMany({
+          where: { shop, id: { in: ids }, status: { in: ["queued", "running"] } },
+          data: {
+            status: "error",
+            error: "Stopped by merchant. Saved answers are retained.",
+            finishedAt: now,
+            notBefore: null,
+            leaseToken: null,
+            leaseUntil: null,
+          },
+        });
+        await tx.qASettings.updateMany({
+          where: { shop, activeRunId: { in: ids } },
+          data: { activeRunId: null },
+        });
+      });
+      return {
+        error: null,
+        message:
+          "Active test stopped. Saved answers were kept; you can start a new test now.",
+      };
+    }
     if (intent === "run") {
       const billing = await billingState(admin);
       if (!billing.allowed) return { error: billing.reason, message: null };
