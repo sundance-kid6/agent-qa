@@ -218,6 +218,26 @@ export async function queueRetest(shop: string, parentRunId: string) {
   );
 }
 const PRODUCT_TRIGGER_NAME = "product_demo";
+/** A stale Stop form must never cancel a newer test or a catalog job. */
+export async function stopQaRun(shop: string, runId: string, now = new Date()) {
+  if (!runId) throw new Error("Refresh the dashboard and choose the test to stop.");
+  return db.$transaction(async (tx) => {
+    const changed = await tx.qARun.updateMany({
+      where: {
+        id: runId, shop, status: { in: ["queued", "running"] },
+        trigger: { notIn: [CATALOG_REVIEW_TRIGGER, CATALOG_COVERAGE_TRIGGER] },
+      },
+      data: {
+        status: "error", error: "Stopped by merchant. Saved answers are retained.",
+        finishedAt: now, notBefore: null, leaseToken: null, leaseUntil: null,
+      },
+    });
+    if (changed.count) await tx.qASettings.updateMany({
+      where: { shop, activeRunId: runId }, data: { activeRunId: null },
+    });
+    return changed.count > 0;
+  });
+}
 export async function recoverInterrupted(now = new Date(), shop?: string) {
   const stale = await db.qARun.findMany({
     where: {

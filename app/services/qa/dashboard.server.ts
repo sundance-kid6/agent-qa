@@ -14,6 +14,7 @@ import {
   queueRun,
   queueRetest,
   recoverInterrupted,
+  stopQaRun,
 } from "./store.server";
 import { drainQueue } from "./runner.server";
 import { billingState, proposedPlans } from "./billing.server";
@@ -152,34 +153,12 @@ export async function dashboardAction(request: Request) {
       };
     }
     if (intent === "cancel") {
-      const now = new Date();
-      await db.$transaction(async (tx) => {
-        const active = await tx.qARun.findMany({
-          where: { shop, status: { in: ["queued", "running"] } },
-          select: { id: true },
-        });
-        if (!active.length) return;
-        const ids = active.map((r) => r.id);
-        await tx.qARun.updateMany({
-          where: { shop, id: { in: ids }, status: { in: ["queued", "running"] } },
-          data: {
-            status: "error",
-            error: "Stopped by merchant. Saved answers are retained.",
-            finishedAt: now,
-            notBefore: null,
-            leaseToken: null,
-            leaseUntil: null,
-          },
-        });
-        await tx.qASettings.updateMany({
-          where: { shop, activeRunId: { in: ids } },
-          data: { activeRunId: null },
-        });
-      });
+      const stopped = await stopQaRun(shop, String(form.get("runId") ?? ""));
       return {
         error: null,
-        message:
-          "Active test stopped. Saved answers were kept; you can start a new test now.",
+        message: stopped
+          ? "Test stopped. Saved answers were kept; you can start a new test now."
+          : "That test has already finished or stopped. Refresh to see the current test.",
       };
     }
     if (intent === "run") {

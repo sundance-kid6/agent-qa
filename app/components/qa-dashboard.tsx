@@ -13,6 +13,7 @@ import type { action } from "../routes/app.agent-qa";
 import type { DeliverySettings } from "../services/qa/delivery-settings";
 import type { ReturnTypeSummary } from "../services/qa/ui-types";
 import { compareQuestionRuns } from "../services/qa/phase-one";
+import { qaRunProgress } from "../services/qa/run-progress";
 import {
   effectiveVerdict,
   policyInformationNotice,
@@ -406,9 +407,9 @@ export default function QADashboard() {
   const problemsRef = useRef<HTMLElement>(null);
   const messageHistoryRef = useRef<HTMLDivElement>(null);
   useEffect(() => setClientReady(true), []);
-  const running = data.runs.some((r) =>
-    ["queued", "running"].includes(r.status),
-  );
+  const activeRun = data.runs.find((r) => ["queued", "running"].includes(r.status));
+  const running = Boolean(activeRun);
+  const progress = activeRun ? qaRunProgress(activeRun) : null;
   const disabled =
     !clientReady ||
     running ||
@@ -511,12 +512,13 @@ export default function QADashboard() {
         <Form method="post">
           <input type="hidden" name="intent" value="run" />
           <button className="qa-primary" disabled={disabled}>
-            {running ? "Test in progress…" : "Run all 15 automatic tests"}
+            {progress ? `Testing ${progress.completed} of ${progress.total}…` : running ? "Test in progress…" : "Run all 15 automatic tests"}
           </button>
         </Form>
-        {running && (
+        {activeRun && (
           <Form method="post">
             <input type="hidden" name="intent" value="cancel" />
+            <input type="hidden" name="runId" value={activeRun.id} />
             <button disabled={!clientReady || navigation.state !== "idle"}>
               Stop test
             </button>
@@ -617,6 +619,25 @@ export default function QADashboard() {
           <p role="status" className="qa-notice">
             {result.message}
           </p>
+        )}
+        {activeRun && progress && (
+          <section className="qa-run-progress" aria-label="Current policy test progress">
+            <div role="status" aria-live="polite" aria-atomic="true">
+              <strong>{progress.completed} of {progress.total} checks saved</strong>
+              <p>{progress.message}</p>
+            </div>
+            <progress max={progress.total} value={progress.completed}
+              aria-label="Policy test checks saved" />
+            {activeRun.notBefore && <p>Retry scheduled after {friendlyDate(activeRun.notBefore)}.</p>}
+            <p>You can leave this page and return. Use Stop test to keep saved answers and start again.</p>
+            {tab !== "dashboard" && (
+              <Form method="post">
+                <input type="hidden" name="intent" value="cancel" />
+                <input type="hidden" name="runId" value={activeRun.id} />
+                <button disabled={!clientReady || navigation.state !== "idle"}>Stop test</button>
+              </Form>
+            )}
+          </section>
         )}
         {!data.aiAssessmentEnabled && (
           <p className="qa-subtle-note">

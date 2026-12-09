@@ -13,6 +13,34 @@ const { default: db } = await import("../app/db.server.ts");
 const documents = await import("../app/services/documents/store.server.ts");
 const qa = await import("../app/services/qa/store.server.ts");
 const shop = `mongo-${randomUUID()}.myshopify.com`;
+test("MongoDB stops only the selected QA run and preserves other jobs and stores", async () => {
+  const own = `stop-${randomUUID()}.myshopify.com`;
+  const other = `stop-other-${randomUUID()}.myshopify.com`;
+  try {
+    const first = await qa.queueRun(own);
+    const token = await qa.claimRun(first.id);
+    const foreign = await qa.queueRun(other);
+    assert.equal(await qa.stopQaRun(own, foreign.id), false);
+    await db.qAResult.create({ data: {
+      runId: first.id, questionId: "saved", question: "Saved question?",
+      transport: "answered_unverified", verdict: "needs_review",
+      explanation: "Saved", evidenceJson: "[]", rawJson: "{}", elapsedMs: 1,
+    } });
+    assert.equal(await qa.stopQaRun(own, first.id), true);
+    assert.equal(await qa.ownsRun(first.id, own, token!), false);
+    assert.equal(await db.qAResult.count({ where: { runId: first.id } }), 1);
+    const next = await qa.queueRun(own);
+    assert.equal(await qa.stopQaRun(own, first.id), false);
+    assert.equal((await db.qASettings.findUniqueOrThrow({ where: { shop: own } })).activeRunId, next.id);
+    await qa.stopQaRun(own, next.id);
+    const catalog = await qa.queueRun(own, "catalog_coverage");
+    assert.equal(await qa.stopQaRun(own, catalog.id), false);
+    assert.equal((await db.qARun.findUniqueOrThrow({ where: { id: foreign.id } })).status, "queued");
+  } finally {
+    await qa.disableShop(own, true);
+    await qa.disableShop(other, true);
+  }
+});
 after(async () => {
   await qa.disableShop(shop, true);
   await db.$disconnect();
