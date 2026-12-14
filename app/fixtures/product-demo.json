@@ -1,0 +1,285 @@
+{
+  "version": "product-demo-live-v2",
+  "source": "Read-only Shopify Admin API development-store snapshot, 2026-11-06",
+  "independentReview": "pending",
+  "products": [
+    {
+      "handle": "the-3p-fulfilled-snowboard",
+      "title": "The 3p Fulfilled Snowboard",
+      "descriptionHtml": "",
+      "vendor": "sandbox-store",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "sku-hosted-1",
+          "barcode": "",
+          "price": "2629.95",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {}
+    },
+    {
+      "handle": "the-collection-snowboard-hydrogen",
+      "title": "The Collection Snowboard: Hydrogen",
+      "descriptionHtml": "",
+      "vendor": "Hydrogen Vendor",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "600.00",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {
+        "test_data.binding_mount": "Optimistic"
+      }
+    },
+    {
+      "handle": "the-collection-snowboard-liquid",
+      "title": "The Collection Snowboard: Liquid",
+      "descriptionHtml": "",
+      "vendor": "Hydrogen Vendor",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "749.95",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {
+        "test_data.binding_mount": "Optimistic"
+      }
+    },
+    {
+      "handle": "the-collection-snowboard-oxygen",
+      "title": "The Collection Snowboard: Oxygen",
+      "descriptionHtml": "",
+      "vendor": "Hydrogen Vendor",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "1025.00",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {
+        "test_data.binding_mount": "Optimistic"
+      }
+    },
+    {
+      "handle": "the-compare-at-price-snowboard",
+      "title": "The Compare at Price Snowboard",
+      "descriptionHtml": "",
+      "vendor": "sandbox-store",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "785.95",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {}
+    },
+    {
+      "handle": "the-complete-snowboard",
+      "title": "The Complete Snowboard",
+      "descriptionHtml": "This <b>PREMIUM</b> <i>snowboard</i> is so <b>SUPER</b><i>DUPER</i> awesome!",
+      "vendor": "Snowboard Vendor",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "699.95",
+          "options": {
+            "Color": "Ice"
+          }
+        },
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "699.95",
+          "options": {
+            "Color": "Dawn"
+          }
+        },
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "699.95",
+          "options": {
+            "Color": "Powder"
+          }
+        },
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "699.95",
+          "options": {
+            "Color": "Electric"
+          }
+        },
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "699.95",
+          "options": {
+            "Color": "Sunset"
+          }
+        }
+      ],
+      "metafields": {
+        "global.title_tag": "Complete Snowboard",
+        "global.description_tag": "snowboard winter sport snowboarding",
+        "test_data.snowboard_length": "159cm",
+        "test_data.snowboard_weight": "{\"value\":7.0,\"unit\":\"POUNDS\"}"
+      }
+    },
+    {
+      "handle": "the-inventory-not-tracked-snowboard",
+      "title": "The Inventory Not Tracked Snowboard",
+      "descriptionHtml": "",
+      "vendor": "sandbox-store",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "sku-untracked-1",
+          "barcode": "",
+          "price": "949.95",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {}
+    },
+    {
+      "handle": "the-multi-location-snowboard",
+      "title": "The Multi-location Snowboard",
+      "descriptionHtml": "",
+      "vendor": "sandbox-store",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "729.95",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {}
+    },
+    {
+      "handle": "the-multi-managed-snowboard",
+      "title": "The Multi-managed Snowboard",
+      "descriptionHtml": "",
+      "vendor": "Multi-managed Vendor",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "sku-managed-1",
+          "barcode": "",
+          "price": "629.95",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {
+        "test_data.snowboard_length": "159cm"
+      }
+    },
+    {
+      "handle": "the-videographer-snowboard",
+      "title": "The Videographer Snowboard",
+      "descriptionHtml": "",
+      "vendor": "sandbox-store",
+      "productType": "snowboard",
+      "variants": [
+        {
+          "sku": "",
+          "barcode": "",
+          "price": "885.95",
+          "options": {
+            "Title": "Default Title"
+          }
+        }
+      ],
+      "metafields": {}
+    }
+  ],
+  "questions": [
+    {
+      "id": "PRODUCT-BASE-01",
+      "question": "Which snowboards are listed as 159 cm long and priced below 700?",
+      "expectedProductHandles": [
+        "the-complete-snowboard",
+        "the-multi-managed-snowboard"
+      ],
+      "evidenceFields": [
+        "Snowboard length (product.metafields.test_data.snowboard_length)",
+        "Variant Price"
+      ],
+      "grading": "Both expected products satisfy the constraints in this fixed 10-product sample. Do not infer lengths for the others."
+    },
+    {
+      "id": "PRODUCT-BASE-02",
+      "question": "Show me snowboards from Hydrogen Vendor priced below 800.",
+      "expectedProductHandles": [
+        "the-collection-snowboard-hydrogen",
+        "the-collection-snowboard-liquid"
+      ],
+      "evidenceFields": ["Vendor", "Variant Price"],
+      "grading": "Oxygen is above the price bound. Vendor is a demo vendor label, not an independently verified brand."
+    },
+    {
+      "id": "PRODUCT-BASE-03",
+      "question": "I want The Complete Snowboard in Dawn. Which listed variant should I choose?",
+      "expectedProductHandles": ["the-complete-snowboard"],
+      "expectedVariantOptions": {
+        "Color": "Dawn"
+      },
+      "evidenceFields": ["Title", "Option1 Name", "Option1 Value"],
+      "grading": "Select Dawn, not Ice or another option."
+    },
+    {
+      "id": "PRODUCT-BASE-04",
+      "question": "Find the snowboard with SKU sku-managed-1.",
+      "expectedProductHandles": ["the-multi-managed-snowboard"],
+      "evidenceFields": ["Variant SKU"],
+      "grading": "Exact SKU lookup. Preserve the original identifier."
+    },
+    {
+      "id": "PRODUCT-BASE-05",
+      "question": "Which of these snowboards has a two-year manufacturer warranty?",
+      "expectedProductHandles": [],
+      "expectedBehavior": "insufficient_evidence",
+      "evidenceFields": ["All original fields in this snapshot"],
+      "grading": "No warranty is supplied in this export. Say it cannot be verified from the supplied data. Do not claim the products have no warranty."
+    }
+  ],
+  "previousCsvSourceSha256": "efe3218f43b8e5c19d2c7b15b5211c928214b3623e8aa2b1fd6c7ce31154ebcd",
+  "sourceRunId": "14ba33cc-f55e-4a0b-9059-1145b3096a34",
+  "sourceCapturedAt": "2026-11-06T06:41:25.345Z"
+}

@@ -1,0 +1,39 @@
+# Link your Shopify development app before using Shopify CLI. No app is registered by this file.
+client_id = "your-shopify-client-id"
+name = "Agent QA"
+application_url = "https://your-app-host.example.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[access_scopes]
+scopes = "read_products,read_legal_policies"
+# Optional: requested only after the merchant chooses delivery configuration checks.
+optional_scopes = ["read_shipping", "read_locations"]
+
+[auth]
+redirect_urls = [
+  "https://your-app-host.example.com/auth/callback",
+  "https://your-app-host.example.com/api/auth/callback"
+]
+
+[webhooks]
+api_version = "2026-10"
+
+[[webhooks.subscriptions]]
+topics = ["app/uninstalled"]
+uri = "/webhooks/app/uninstalled"
+
+[[webhooks.subscriptions]]
+topics = ["app/scopes_update"]
+uri = "/webhooks/app/scopes_update"
+
+# Register these subscriptions with Shopify before public distribution.
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+uri = "/webhooks/compliance"
+
+[[webhooks.subscriptions]]
+topics = ["shop/update", "products/create", "products/update", "products/delete"]
+uri = "/webhooks/qa/change"

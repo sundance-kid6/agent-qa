@@ -1,0 +1,11 @@
+import { build } from "esbuild";
+import { execFileSync } from "node:child_process";
+import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
+const output="/tmp/agent-qa-line-sheet-preview";
+await mkdir(output,{recursive:true});
+execFileSync(process.execPath,["--import","tsx","scripts/preview-line-sheet.ts"],{stdio:"inherit"});
+await copyFile(`${output}/index.html`,`${output}/catalog.html`);
+await build({entryPoints:["scripts/preview-workspaces.tsx"],bundle:true,outfile:`${output}/workspace-preview.js`,platform:"browser",format:"esm",jsx:"automatic"});
+const css=(await Promise.all(["qa-dashboard.css","merchant-workspace.css"].map(file=>readFile(`app/components/${file}`,"utf8")))).join("\n");
+const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent QA · Workspace preview</title><style>body{margin:0;background:#fafbf8}.preview-label{padding:8px 16px;background:#214d40;color:white;text-align:center;font:10px/1.5 system-ui;letter-spacing:.7px}${css}</style></head><body><div id="root"></div><script type="module" src="/workspace-preview.js"></script></body></html>`;
+for(const name of ["index","dashboard","documents","review"])await writeFile(`${output}/${name}.html`,html);

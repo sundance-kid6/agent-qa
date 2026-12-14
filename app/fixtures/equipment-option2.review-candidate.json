@@ -1,0 +1,929 @@
+{
+  "version": "equipment-option2-reviewed-v1",
+  "products": [
+    {
+      "sku": "SKU-001",
+      "title": "True T-49-HC Reach-in Refrigerator",
+      "sourceText": "Category: Reach-in Refrigerator Voltage: 115V / 60Hz / 1ph Amps: 5.4 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 54.125\" W × 29.5\" D × 78.375\" H Refrigerant: R-290 Certifications: cULus, UL EPH Classified Doors: 2 Solid Doors",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Reach-in Refrigerator",
+          "quote": "Reach-in Refrigerator",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.door_count",
+          "value": 2,
+          "quote": "2 Solid Doors",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.voltage",
+          "value": 115,
+          "quote": "115V",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.phase",
+          "value": 1,
+          "quote": "1ph",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.amperage",
+          "value": 5.4,
+          "quote": "5.4 A",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.nema_plug",
+          "value": "5-15P",
+          "quote": "5-15P",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 54.125,
+          "quote": "54.125\" W",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 29.5,
+          "quote": "29.5\" D",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 78.375,
+          "quote": "78.375\" H",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.refrigerant",
+          "value": "R-290",
+          "quote": "R-290",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "cULus",
+            "UL EPH"
+          ],
+          "quote": "cULus, UL EPH Classified",
+          "sourceUrl": "https://www.truemfg.com/product/t-49-hc/"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-002",
+      "title": "Turbo Air M3F48-2-N Reach-in Freezer",
+      "sourceText": "Category: Reach-in Freezer Voltage: 115V / 60Hz / 1ph Amps: 6.3 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 49.625\" W × 30.75\" D × 78\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation Doors: 2 Solid Doors",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Reach-in Freezer",
+          "quote": "Reach-in Freezer",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.door_count",
+          "value": 2,
+          "quote": "2 Solid Doors",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.voltage",
+          "value": 115,
+          "quote": "115V",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.phase",
+          "value": 1,
+          "quote": "1ph",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.amperage",
+          "value": 6.3,
+          "quote": "6.3 A",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.nema_plug",
+          "value": "5-15P",
+          "quote": "5-15P",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 49.625,
+          "quote": "49.625\" W",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 30.75,
+          "quote": "30.75\" D",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 78.0,
+          "quote": "78\" H",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.refrigerant",
+          "value": "R-290",
+          "quote": "R-290",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "cETLus",
+            "ETL-Sanitation"
+          ],
+          "quote": "cETLus, ETL-Sanitation",
+          "sourceUrl": "https://www.turboairinc.com/products/m3f47-2-n/"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-003",
+      "title": "Atosa MBF8005GR Single Door Reach-in Refrigerator",
+      "sourceText": "Category: Reach-in Refrigerator Voltage: 115V / 60Hz / 1ph Amps: 2.1 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 28.7\" W × 31.7\" D × 81.3\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation Doors: 1 Solid Door",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Reach-in Refrigerator",
+          "quote": "Reach-in Refrigerator",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.door_count",
+          "value": 1,
+          "quote": "1 Solid Door",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.voltage",
+          "value": 115,
+          "quote": "115V",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.phase",
+          "value": 1,
+          "quote": "1ph",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.amperage",
+          "value": 2.1,
+          "quote": "2.1 A",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.nema_plug",
+          "value": "5-15P",
+          "quote": "5-15P",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 28.7,
+          "quote": "28.7\" W",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 31.7,
+          "quote": "31.7\" D",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 81.3,
+          "quote": "81.3\" H",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.refrigerant",
+          "value": "R-290",
+          "quote": "R-290",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "cETLus",
+            "ETL-Sanitation"
+          ],
+          "quote": "cETLus, ETL-Sanitation",
+          "sourceUrl": "https://atosausa.com/product/mbf8005gr-top-mount-two-2-door-reach-in-refrigerator/"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-004",
+      "title": "Vulcan 36S-6B Commercial 6-Burner Gas Range",
+      "sourceText": "Category: Commercial Range Voltage: N/A Amps: N/A NEMA: N/A Fuel/BTU: Natural Gas / 215,000 BTU/hr Dimensions: 36.0\" W × 34.0\" D × 58.0\" H Refrigerant: N/A Certifications: CSA Flame, CSA Star, NSF Burners: 6 Burners",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Commercial Range",
+          "quote": "Commercial Range",
+          "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven"
+        },
+        {
+          "field": "specs.fuel_type",
+          "value": "Natural Gas",
+          "quote": "Natural Gas",
+          "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven"
+        },
+        {
+          "field": "specs.total_btu",
+          "value": 215000,
+          "quote": "215,000 BTU/hr",
+          "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven"
+        },
+        {
+          "field": "specs.burner_count",
+          "value": 6,
+          "quote": "6 Burners",
+          "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 36.0,
+          "quote": "36.0\" W",
+          "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 34.0,
+          "quote": "34.0\" D",
+          "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 58.0,
+          "quote": "58.0\" H",
+          "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "CSA Flame",
+            "CSA Star",
+            "NSF"
+          ],
+          "quote": "CSA Flame, CSA Star, NSF",
+          "sourceUrl": "https://www.vulcanequipment.com/ranges/endurance-series-stainless-steel-36-gas-range-6-30000-btu-burners-standard-oven"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-005",
+      "title": "Southbend 4361D Commercial 4-Burner LP Range w/ Griddle",
+      "sourceText": "Category: Commercial Range Voltage: N/A Amps: N/A NEMA: N/A Fuel/BTU: Liquid Propane / 173,000 BTU/hr Dimensions: 36.5\" W × 34.0\" D × 59.5\" H Refrigerant: N/A Certifications: CSA, NSF Burners: 4 Burners Griddle: 12\" Griddle",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Commercial Range",
+          "quote": "Commercial Range",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        },
+        {
+          "field": "specs.fuel_type",
+          "value": "Liquid Propane",
+          "quote": "Liquid Propane",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        },
+        {
+          "field": "specs.total_btu",
+          "value": 173000,
+          "quote": "173,000 BTU/hr",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        },
+        {
+          "field": "specs.burner_count",
+          "value": 4,
+          "quote": "4 Burners",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        },
+        {
+          "field": "specs.griddle_width_in",
+          "value": 12.0,
+          "quote": "12\" Griddle",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 36.5,
+          "quote": "36.5\" W",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 34.0,
+          "quote": "34.0\" D",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 59.5,
+          "quote": "59.5\" H",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "CSA",
+            "NSF"
+          ],
+          "quote": "CSA, NSF",
+          "sourceUrl": "https://southbendnc.com/wp-content/uploads/2020/08/436.pdf"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-006",
+      "title": "True TSSU-48-12-HC Sandwich Prep Table",
+      "sourceText": "Category: Prep Table Voltage: 115V / 60Hz / 1ph Amps: 4.3 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 48.375\" W × 30.125\" D × 36.75\" H Refrigerant: R-290 Certifications: UL, NSF-7 Pan Capacity: 12 Pans",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Prep Table",
+          "quote": "Prep Table",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.voltage",
+          "value": 115,
+          "quote": "115V",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.phase",
+          "value": 1,
+          "quote": "1ph",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.amperage",
+          "value": 4.3,
+          "quote": "4.3 A",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.nema_plug",
+          "value": "5-15P",
+          "quote": "5-15P",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.pan_capacity_1_6",
+          "value": 12,
+          "quote": "12 Pans",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 48.375,
+          "quote": "48.375\" W",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 30.125,
+          "quote": "30.125\" D",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 36.75,
+          "quote": "36.75\" H",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.refrigerant",
+          "value": "R-290",
+          "quote": "R-290",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "UL",
+            "NSF-7"
+          ],
+          "quote": "UL, NSF-7",
+          "sourceUrl": "https://www.truemfg.com/product/tssu-48-12-hc/"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-007",
+      "title": "Atosa MSF8307GR Mega-Top Salad Prep Table",
+      "sourceText": "Category: Prep Table Type: Mega-Top Voltage: 115V / 60Hz / 1ph Amps: 2.8 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 48.2\" W × 34.0\" D × 44.3\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation Pan Capacity: 18 Pans",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Prep Table",
+          "quote": "Prep Table",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.prep_table_type",
+          "value": "Mega-Top",
+          "quote": "Mega-Top",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.voltage",
+          "value": 115,
+          "quote": "115V",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.phase",
+          "value": 1,
+          "quote": "1ph",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.amperage",
+          "value": 2.8,
+          "quote": "2.8 A",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.nema_plug",
+          "value": "5-15P",
+          "quote": "5-15P",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.pan_capacity_1_6",
+          "value": 18,
+          "quote": "18 Pans",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 48.2,
+          "quote": "48.2\" W",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 34.0,
+          "quote": "34.0\" D",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 44.3,
+          "quote": "44.3\" H",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.refrigerant",
+          "value": "R-290",
+          "quote": "R-290",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "cETLus",
+            "ETL-Sanitation"
+          ],
+          "quote": "cETLus, ETL-Sanitation",
+          "sourceUrl": "https://www.atosausa.com/wp-content/uploads/2023/10/MiniCatalog.pdf"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-008",
+      "title": "Hobart Centerline EDGE13-11 Manual Meat Slicer",
+      "sourceText": "Category: Meat Slicer Operation: Manual Blade: 13\" Blade Horsepower: 0.5 HP Voltage: 120V / 60Hz / 1ph Amps: 4.0 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 26.25\" W × 22.0\" D × 22.25\" H Refrigerant: N/A Certifications: cULus, NSF",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Meat Slicer",
+          "quote": "Meat Slicer",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.blade_diameter_in",
+          "value": 13.0,
+          "quote": "13\" Blade",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.operation",
+          "value": "Manual",
+          "quote": "Manual",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.horsepower",
+          "value": 0.5,
+          "quote": "0.5 HP",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.voltage",
+          "value": 120,
+          "quote": "120V",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.phase",
+          "value": 1,
+          "quote": "1ph",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.amperage",
+          "value": 4.0,
+          "quote": "4.0 A",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.nema_plug",
+          "value": "5-15P",
+          "quote": "5-15P",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 26.25,
+          "quote": "26.25\" W",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 22.0,
+          "quote": "22.0\" D",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 22.25,
+          "quote": "22.25\" H",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "cULus",
+            "NSF"
+          ],
+          "quote": "cULus, NSF",
+          "sourceUrl": "https://www.centerlinefoodequipment.com/sites/default/files/webdam-assets/EDGE13%20Slicer%20Spec%20Sheet%20F40468%20(11-22).pdf"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-009",
+      "title": "Turbo Air TUC-28F-N Undercounter Freezer",
+      "sourceText": "Category: Undercounter Freezer Voltage: 115V / 60Hz / 1ph Amps: 2.6 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 27.5\" W × 30.0\" D × 30.625\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Undercounter Freezer",
+          "quote": "Undercounter Freezer",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.voltage",
+          "value": 115,
+          "quote": "115V",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.phase",
+          "value": 1,
+          "quote": "1ph",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.amperage",
+          "value": 2.6,
+          "quote": "2.6 A",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.nema_plug",
+          "value": "5-15P",
+          "quote": "5-15P",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 27.5,
+          "quote": "27.5\" W",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 30.0,
+          "quote": "30.0\" D",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 30.625,
+          "quote": "30.625\" H",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.refrigerant",
+          "value": "R-290",
+          "quote": "R-290",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "cETLus",
+            "ETL-Sanitation"
+          ],
+          "quote": "cETLus, ETL-Sanitation",
+          "sourceUrl": "https://www.turboairinc.com/product-category/product-category/undercounters/freezers-undercounters/?results=20"
+        }
+      ]
+    },
+    {
+      "sku": "SKU-010",
+      "title": "True GDM-49-HC-LD Glass Door Merchandiser",
+      "sourceText": "Category: Glass Door Merchandiser Voltage: 115V / 60Hz / 1ph Amps: 8.5 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 54.125\" W × 29.875\" D × 78.625\" H Refrigerant: R-290 Certifications: cULus, UL EPH, NSF-7 Doors: 2 Glass Swing Doors",
+      "variants": [],
+      "facts": [
+        {
+          "field": "specs.category",
+          "value": "Glass Door Merchandiser",
+          "quote": "Glass Door Merchandiser",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.door_type",
+          "value": "Glass Swing",
+          "quote": "Glass Swing",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.door_count",
+          "value": 2,
+          "quote": "2 Glass Swing Doors",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.voltage",
+          "value": 115,
+          "quote": "115V",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.phase",
+          "value": 1,
+          "quote": "1ph",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.amperage",
+          "value": 8.5,
+          "quote": "8.5 A",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.nema_plug",
+          "value": "5-15P",
+          "quote": "5-15P",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.width_in",
+          "value": 54.125,
+          "quote": "54.125\" W",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.depth_in",
+          "value": 29.875,
+          "quote": "29.875\" D",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.height_in",
+          "value": 78.625,
+          "quote": "78.625\" H",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.refrigerant",
+          "value": "R-290",
+          "quote": "R-290",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        },
+        {
+          "field": "specs.certifications",
+          "value": [
+            "cULus",
+            "UL EPH",
+            "NSF-7"
+          ],
+          "quote": "cULus, UL EPH, NSF-7",
+          "sourceUrl": "https://www.truemfg.com/wp-content/uploads/true-media/spec-sheets/GDM-49-HC-LD.pdf"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q01",
+      "query": "Commercial reach-in refrigerator standard 115V with NEMA 5-15P plug",
+      "expectedSkus": [
+        "SKU-001",
+        "SKU-003"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q02",
+      "query": "2 door commercial freezer under 7 amps 115v",
+      "expectedSkus": [
+        "SKU-002"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q03",
+      "query": "Lowest amp single door reach in refrigerator",
+      "expectedSkus": [
+        "SKU-003"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q04",
+      "query": "120V manual meat slicer NEMA 5-15P",
+      "expectedSkus": [
+        "SKU-008"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q05",
+      "query": "Undercounter freezer low draw NEMA 5-15P",
+      "expectedSkus": [
+        "SKU-009"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q06",
+      "query": "Double glass door display refrigerator 115V NEMA 5-15P under 10 amps",
+      "expectedSkus": [
+        "SKU-010"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q07",
+      "query": "6 burner commercial gas range natural gas over 200000 BTU",
+      "expectedSkus": [
+        "SKU-004"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q08",
+      "query": "36 inch liquid propane range with griddle",
+      "expectedSkus": [
+        "SKU-005"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q09",
+      "query": "Commercial range high output natural gas",
+      "expectedSkus": [
+        "SKU-004"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q10",
+      "query": "4 burner LP gas range under 180000 BTU",
+      "expectedSkus": [
+        "SKU-005"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q11",
+      "query": "Commercial range with integrated griddle liquid propane",
+      "expectedSkus": [
+        "SKU-005"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q12",
+      "query": "2 door reach in refrigerator under 55 inches wide",
+      "expectedSkus": [
+        "SKU-001"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q13",
+      "query": "Reach in freezer under 50 inches overall width",
+      "expectedSkus": [
+        "SKU-002"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q14",
+      "query": "Compact single door refrigerator under 30 inches wide",
+      "expectedSkus": [
+        "SKU-003"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q15",
+      "query": "48 inch sandwich prep table depth under 31 inches",
+      "expectedSkus": [
+        "SKU-006"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q16",
+      "query": "Low height undercounter freezer under 32 inches tall",
+      "expectedSkus": [
+        "SKU-009"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q17",
+      "query": "R290 sandwich prep table 12 pan capacity NSF-7",
+      "expectedSkus": [
+        "SKU-006"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q18",
+      "query": "Mega top salad prep table holding at least 18 pans",
+      "expectedSkus": [
+        "SKU-007"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q19",
+      "query": "NSF certified 13 inch blade manual meat slicer",
+      "expectedSkus": [
+        "SKU-008"
+      ],
+      "allowNoMatches": false
+    },
+    {
+      "id": "Q20",
+      "query": "UL EPH commercial glass door merchandiser R290",
+      "expectedSkus": [
+        "SKU-010"
+      ],
+      "allowNoMatches": false
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "reviewer": "Dev 1 (Max Young) & Dev 2",
+    "reviewedAt": "2026-11-09T18:00:00Z",
+    "contentHash": "e477d18485b3eb405d1d46db485466264c0623d3f2e15c9021f4aa50b620d6e4",
+    "openDecisions": []
+  }
+}

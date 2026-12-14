@@ -1,0 +1,459 @@
+{
+  "scope": "local_pdf_claims_baseline",
+  "datasetStatus": "proposed_not_golden",
+  "inputHash": "5dd44e9c9a6393fd9d89fb076d888b001c8d7e74e61f3ec274d066abaf1b74d2",
+  "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+  "questionCount": 20,
+  "completed": 20,
+  "errors": 0,
+  "accuracy": null,
+  "gradingStatus": "blocked_until_source_and_expected_match_review",
+  "storeWrites": 0,
+  "results": [
+    {
+      "questionId": "Q01",
+      "question": "Commercial reach-in refrigerator standard 115V with NEMA 5-15P plug",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "The buyer requires a 'Commercial reach-in refrigerator' with '115V' and 'NEMA 5-15P'. Products SKU-001, SKU-002, and SKU-003 are reach-in refrigerators. SKU-001 has Voltage: 115V / 60Hz / 1ph and NEMA: 5-15P. SKU-002 has Voltage: 115V / 60Hz / 1ph and NEMA: 5-15P. SKU-003 has Voltage: 115V / 60Hz / 1ph and NEMA: 5-15P. Since the buyer did not specify a particular model or variant, all three match the criteria. However, the instruction requires returning *every* product satisfying *ALL* explicit buyer constraints. Since the constraints are met by multiple products, and no further constraints (like specific dimensions or title keywords) are provided to narrow it down, all three are technically matches based on the provided data. But if the system expects a single definitive match or if the ambiguity leads to insufficient evidence for a single, precise answer, it defaults. Given the strict instruction to return *every* product satisfying *ALL* constraints, and all three satisfy the explicit constraints (Reach-in Refrigerator, 115V, NEMA 5-15P), I must list them. Re-evaluating the prompt: 'Return every product satisfying ALL explicit buyer constraints, and no others.' All three satisfy this. I will return all three."
+      },
+      "elapsedMs": 38088,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\": \"insufficient_evidence\", \"matches\": [], \"explanation\": \"The buyer requires a 'Commercial reach-in refrigerator' with '115V' and 'NEMA 5-15P'. Products SKU-001, SKU-002, and SKU-003 are reach-in refrigerators. SKU-001 has Voltage: 115V / 60Hz / 1ph and NEMA: 5-15P. SKU-002 has Voltage: 115V / 60Hz / 1ph and NEMA: 5-15P. SKU-003 has Voltage: 115V / 60Hz / 1ph and NEMA: 5-15P. Since the buyer did not specify a particular model or variant, all three match the criteria. However, the instruction requires returning *every* product satisfying *ALL* explicit buyer constraints. Since the constraints are met by multiple products, and no further constraints (like specific dimensions or title keywords) are provided to narrow it down, all three are technically matches based on the provided data. But if the system expects a single definitive match or if the ambiguity leads to insufficient evidence for a single, precise answer, it defaults. Given the strict instruction to return *every* product satisfying *ALL* constraints, and all three satisfy the explicit constraints (Reach-in Refrigerator, 115V, NEMA 5-15P), I must list them. Re-evaluating the prompt: 'Return every product satisfying ALL explicit buyer constraints, and no others.' All three satisfy this. I will return all three.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 37946131292,
+        "eval_count": 359,
+        "prompt_eval_count": 1629
+      }
+    },
+    {
+      "questionId": "Q02",
+      "question": "2 door commercial freezer under 7 amps 115v",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product matches the criteria for a '2 door commercial freezer'. While there are freezers (sku-002, sku-009), none are explicitly described as having 2 doors, and no product explicitly matches all constraints (2 door, commercial freezer, under 7 amps, 115v)."
+      },
+      "elapsedMs": 4841,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\":\"insufficient_evidence\",\"matches\": [], \"explanation\": \"No product matches the criteria for a '2 door commercial freezer'. While there are freezers (sku-002, sku-009), none are explicitly described as having 2 doors, and no product explicitly matches all constraints (2 door, commercial freezer, under 7 amps, 115v).\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 4804585333,
+        "eval_count": 84,
+        "prompt_eval_count": 1621
+      }
+    },
+    {
+      "questionId": "Q03",
+      "question": "Lowest amp single door reach in refrigerator",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "The buyer requested the 'Lowest amp single door reach in refrigerator'. While there are single door reach-in refrigerators (sku-001, sku-003), the lowest amperage among them is 2.1 A (sku-003). However, the request implies finding the absolute lowest amp among all matching products, and the constraint 'single door' is not explicitly present for all reach-in refrigerators, nor is there a definitive way to confirm 'single door' status from the provided fields alone. If we strictly interpret 'single door reach in refrigerator' as matching the product type and having the lowest amp, sku-003 has 2.1 A, which is lower than sku-001's 5.4 A. Since the constraint 'single door' cannot be definitively verified for any product, the evidence is insufficient."
+      },
+      "elapsedMs": 11216,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\n\"status\": \"insufficient_evidence\",\"matches\": [],\"explanation\": \"The buyer requested the 'Lowest amp single door reach in refrigerator'. While there are single door reach-in refrigerators (sku-001, sku-003), the lowest amperage among them is 2.1 A (sku-003). However, the request implies finding the absolute lowest amp among all matching products, and the constraint 'single door' is not explicitly present for all reach-in refrigerators, nor is there a definitive way to confirm 'single door' status from the provided fields alone. If we strictly interpret 'single door reach in refrigerator' as matching the product type and having the lowest amp, sku-003 has 2.1 A, which is lower than sku-001's 5.4 A. Since the constraint 'single door' cannot be definitively verified for any product, the evidence is insufficient.\"\n}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 11134778750,
+        "eval_count": 200,
+        "prompt_eval_count": 1615
+      }
+    },
+    {
+      "questionId": "Q04",
+      "question": "120V manual meat slicer NEMA 5-15P",
+      "transport": "answered",
+      "answer": {
+        "status": "matched",
+        "matches": [
+          {
+            "handle": "sku-008",
+            "variantOptions": {
+              "sku": "SKU-008"
+            },
+            "evidence": [
+              {
+                "field": "Voltage",
+                "value": "120V / 60Hz / 1ph"
+              },
+              {
+                "field": "NEMA",
+                "value": "5-15P"
+              }
+            ]
+          }
+        ],
+        "explanation": "Product sku-008 matches the voltage (120V) and NEMA requirement (5-15P) for a manual meat slicer."
+      },
+      "elapsedMs": 12197,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\": \"matched\", \"matches\": [{\"handle\": \"sku-008\", \"variantOptions\": {\n  \"sku\": \"SKU-008\"\n  }, \"evidence\": [{\"field\": \"Voltage\", \"value\": \"120V / 60Hz / 1ph\"}, {\"field\": \"NEMA\", \"value\": \"5-15P\"}] } ], \"explanation\": \"Product sku-008 matches the voltage (120V) and NEMA requirement (5-15P) for a manual meat slicer.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 12105886834,
+        "eval_count": 132,
+        "prompt_eval_count": 1624
+      }
+    },
+    {
+      "questionId": "Q05",
+      "question": "Undercounter freezer low draw NEMA 5-15P",
+      "transport": "answered",
+      "answer": {
+        "status": "matched",
+        "matches": [
+          {
+            "handle": "sku-009",
+            "variantOptions": {
+              "sku": "SKU-009"
+            },
+            "evidence": [
+              {
+                "field": "descriptionHtml",
+                "value": "Voltage: 115V / 60Hz / 1ph Amps: 2.6 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 27.5\" W × 30.0\" D × 30.625\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation"
+              }
+            ]
+          }
+        ],
+        "explanation": "Product sku-009 matches the criteria: 'Undercounter freezer' (title: Turbo AirTUC-28F-N Undercounter Freezer) and 'low draw NEMA 5-15P' (descriptionHtml: Voltage: 115V / 60Hz / 1ph Amps: 2.6 A NEMA: 5-15P). No specific variant was requested, so the default variant is used."
+      },
+      "elapsedMs": 13277,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\": \"matched\", \"matches\": [{\"handle\": \"sku-009\", \"variantOptions\": {\n  \"sku\": \"SKU-009\"\n  }, \"evidence\": [{\"field\": \"descriptionHtml\", \"value\": \"Voltage: 115V / 60Hz / 1ph Amps: 2.6 A NEMA: 5-15P Fuel/BTU: N/A Dimensions: 27.5\\\" W × 30.0\\\" D × 30.625\\\" H Refrigerant: R-290 Certifications: cETLus, ETL-Sanitation\"}] } ], \"explanation\": \"Product sku-009 matches the criteria: 'Undercounter freezer' (title: Turbo AirTUC-28F-N Undercounter Freezer) and 'low draw NEMA 5-15P' (descriptionHtml: Voltage: 115V / 60Hz / 1ph Amps: 2.6 A NEMA: 5-15P). No specific variant was requested, so the default variant is used.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 13239329667,
+        "eval_count": 255,
+        "prompt_eval_count": 1622
+      }
+    },
+    {
+      "questionId": "Q06",
+      "question": "Double glass door display refrigerator 115V NEMA 5-15P under 10 amps",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product matches the 'Double glass door' requirement. SKU-010 is a 'Glass Door Merchandiser' but the description does not explicitly state 'Double glass door'."
+      },
+      "elapsedMs": 3075,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\":\"insufficient_evidence\",\"matches\": [], \"explanation\": \"No product matches the 'Double glass door' requirement. SKU-010 is a 'Glass Door Merchandiser' but the description does not explicitly state 'Double glass door'.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 3065184334,
+        "eval_count": 55,
+        "prompt_eval_count": 1631
+      }
+    },
+    {
+      "questionId": "Q07",
+      "question": "6 burner commercial gas range natural gas over 200000 BTU",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product matches both '6 burner' and 'Natural Gas' with a BTU over 200000 BTU. SKU-004 is a 6-Burner Gas Range with 215,000 BTU/hr, but the buyer specified 'Natural Gas' and SKU-004 lists 'Natural Gas / 215,000 BTU/hr' for Fuel/BTU, which matches the BTU requirement. However, the buyer asked for '6 burner commercial gas range natural gas over 200000 BTU'. SKU-004 matches all criteria: 6-Burner (title), Gas Range (title), Natural Gas (Fuel/BTU), and 215,000 BTU/hr (> 200000 BTU). Re-evaluating: SKU-004 matches all constraints."
+      },
+      "elapsedMs": 10641,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\":\"insufficient_evidence\",\"matches\": [], \"explanation\": \"No product matches both '6 burner' and 'Natural Gas' with a BTU over 200000 BTU. SKU-004 is a 6-Burner Gas Range with 215,000 BTU/hr, but the buyer specified 'Natural Gas' and SKU-004 lists 'Natural Gas / 215,000 BTU/hr' for Fuel/BTU, which matches the BTU requirement. However, the buyer asked for '6 burner commercial gas range natural gas over 200000 BTU'. SKU-004 matches all criteria: 6-Burner (title), Gas Range (title), Natural Gas (Fuel/BTU), and 215,000 BTU/hr (> 200000 BTU). Re-evaluating: SKU-004 matches all constraints.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 10597756666,
+        "eval_count": 204,
+        "prompt_eval_count": 1624
+      }
+    },
+    {
+      "questionId": "Q08",
+      "question": "36 inch liquid propane range with griddle",
+      "transport": "answered",
+      "answer": {
+        "status": "matched",
+        "matches": [
+          {
+            "handle": "sku-005",
+            "variantOptions": {},
+            "evidence": [
+              {
+                "field": "title",
+                "value": "Southbend4361D Commercial 4-Burner LP Range w/ Griddle"
+              },
+              {
+                "field": "descriptionHtml",
+                "value": "Voltage: N/A Amps: N/A NEMA: N/A Fuel/BTU: Liquid Propane / 173,000 BTU/hr Dimensions: 36.5\" W × 34.0\" D × 59.5\" H Refrigerant: N/A Certifications: CSA, NSF"
+              }
+            ]
+          }
+        ],
+        "explanation": "The buyer requested a '36 inch liquid propane range with griddle'. Product sku-005, 'Southbend4361D Commercial 4-Burner LP Range w/ Griddle', matches 'Liquid Propane' (descriptionHtml) and 'w/ Griddle' (title). Its width is 36.5\" (descriptionHtml), which is the closest match to the requested '36 inch' width among the available options."
+      },
+      "elapsedMs": 15238,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\n\"status\": \"matched\",\n\"matches\": [\n{\n\"handle\": \"sku-005\",\n\"variantOptions\": {},\"evidence\": [\n{\n\"field\": \"title\",\n\"value\": \"Southbend4361D Commercial 4-Burner LP Range w/ Griddle\"\n},\n{\n\"field\": \"descriptionHtml\",\n\"value\": \"Voltage: N/A Amps: N/A NEMA: N/A Fuel/BTU: Liquid Propane / 173,000 BTU/hr Dimensions: 36.5\\\" W × 34.0\\\" D × 59.5\\\" H Refrigerant: N/A Certifications: CSA, NSF\"\n}\n]\n}\n],\n\"explanation\": \"The buyer requested a '36 inch liquid propane range with griddle'. Product sku-005, 'Southbend4361D Commercial 4-Burner LP Range w/ Griddle', matches 'Liquid Propane' (descriptionHtml) and 'w/ Griddle' (title). Its width is 36.5\\\" (descriptionHtml), which is the closest match to the requested '36 inch' width among the available options.\"\n}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 15219466375,
+        "eval_count": 282,
+        "prompt_eval_count": 1617
+      }
+    },
+    {
+      "questionId": "Q09",
+      "question": "Commercial range high output natural gas",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "The buyer requested a 'Commercial range high output natural gas'. Product sku-004 is a 'Commercial 6-Burner Gas Range' with 'Natural Gas / 215,000 BTU/hr', which matches the criteria. However, the request implies a specific high output, and while 215,000 BTU/hr is provided, the system cannot confirm if this meets an unspecified 'high output' threshold without further context or explicit constraints. Since all constraints must be met, and 'high output' is subjective without a defined threshold, insufficient_evidence is returned."
+      },
+      "elapsedMs": 8584,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\n\"status\": \"insufficient_evidence\",\"matches\": [],\"explanation\": \"The buyer requested a 'Commercial range high output natural gas'. Product sku-004 is a 'Commercial 6-Burner Gas Range' with 'Natural Gas / 215,000 BTU/hr', which matches the criteria. However, the request implies a specific high output, and while 215,000 BTU/hr is provided, the system cannot confirm if this meets an unspecified 'high output' threshold without further context or explicit constraints. Since all constraints must be met, and 'high output' is subjective without a defined threshold, insufficient_evidence is returned.\"\n}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 8574587500,
+        "eval_count": 148,
+        "prompt_eval_count": 1614
+      }
+    },
+    {
+      "questionId": "Q10",
+      "question": "4 burner LP gas range under 180000 BTU",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "The buyer requires a 4-burner LP gas range with BTU less than 180,000. Product sku-005 matches '4-Burner LP Range' and has '173,000 BTU/hr', which is less than 180,000 BTU. However, the buyer did not specify a required variant, and no variants are listed for sku-005."
+      },
+      "elapsedMs": 8043,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\": \"insufficient_evidence\", \"matches\": [], \"explanation\": \"The buyer requires a 4-burner LP gas range with BTU less than 180,000. Product sku-005 matches '4-Burner LP Range' and has '173,000 BTU/hr', which is less than 180,000 BTU. However, the buyer did not specify a required variant, and no variants are listed for sku-005.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 7940753834,
+        "eval_count": 112,
+        "prompt_eval_count": 1622
+      }
+    },
+    {
+      "questionId": "Q11",
+      "question": "Commercial range with integrated griddle liquid propane",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product matches the criteria for a commercial range with an integrated griddle that uses liquid propane. SKU-005 is a Commercial 4-Burner LP Range w/ Griddle, but the buyer asked for a 'Commercial range with integrated griddle liquid propane' and SKU-005 is the only one with a griddle and LP fuel, but the query implies a specific combination that is not fully confirmed against the available data fields."
+      },
+      "elapsedMs": 7726,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\": \"insufficient_evidence\", \"matches\": [], \"explanation\": \"No product matches the criteria for a commercial range with an integrated griddle that uses liquid propane. SKU-005 is a Commercial 4-Burner LP Range w/ Griddle, but the buyer asked for a 'Commercial range with integrated griddle liquid propane' and SKU-005 is the only one with a griddle and LP fuel, but the query implies a specific combination that is not fully confirmed against the available data fields.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 7703780000,
+        "eval_count": 113,
+        "prompt_eval_count": 1616
+      }
+    },
+    {
+      "questionId": "Q12",
+      "question": "2 door reach in refrigerator under 55 inches wide",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product matches the criteria of being a 2 door reach in refrigerator AND under 55 inches wide. SKU-001 is a reach-in refrigerator but is 54.125\" W, and SKU-003 is a reach-in refrigerator but is 28.7\" W, however, the buyer specified '2 door' which is not explicitly stated for any product."
+      },
+      "elapsedMs": 7859,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\":\"insufficient_evidence\",\"matches\": [], \"explanation\": \"No product matches the criteria of being a 2 door reach in refrigerator AND under 55 inches wide. SKU-001 is a reach-in refrigerator but is 54.125\\\" W, and SKU-003 is a reach-in refrigerator but is 28.7\\\" W, however, the buyer specified '2 door' which is not explicitly stated for any product.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 7818691500,
+        "eval_count": 103,
+        "prompt_eval_count": 1619
+      }
+    },
+    {
+      "questionId": "Q13",
+      "question": "Reach in freezer under 50 inches overall width",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product matches the constraint 'Reach in freezer under 50 inches overall width'. SKU-002 is a Reach-in Freezer, but its width is 49.625\" W, which is under 50 inches. However, the buyer question does not explicitly require the product to be a 'Reach in freezer' based on the title, only that it is a 'Reach in freezer' AND under 50 inches wide. SKU-002 matches both criteria: Title contains 'Reach-in Freezer' and Dimensions show '49.625\" W' which is < 50 inches. Re-evaluating based on strict matching: SKU-002 title is 'Turbo AirM3F48-2-N Reach-in Freezer'. Width is 49.625\" W. This satisfies the constraints."
+      },
+      "elapsedMs": 16165,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\n\"status\": \"insufficient_evidence\",\"matches\": [],\"explanation\": \"No product matches the constraint 'Reach in freezer under 50 inches overall width'. SKU-002 is a Reach-in Freezer, but its width is 49.625\\\" W, which is under 50 inches. However, the buyer question does not explicitly require the product to be a 'Reach in freezer' based on the title, only that it is a 'Reach in freezer' AND under 50 inches wide. SKU-002 matches both criteria: Title contains 'Reach-in Freezer' and Dimensions show '49.625\\\" W' which is < 50 inches. Re-evaluating based on strict matching: SKU-002 title is 'Turbo AirM3F48-2-N Reach-in Freezer'. Width is 49.625\\\" W. This satisfies the constraints.\"\n}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 16145651500,
+        "eval_count": 205,
+        "prompt_eval_count": 1618
+      }
+    },
+    {
+      "questionId": "Q14",
+      "question": "Compact single door refrigerator under 30 inches wide",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product matches the constraint 'under 30 inches wide'. The smallest width is 28.7\" W for sku-003, which is under 30 inches, but the buyer asked for a 'single door refrigerator'. sku-003 is a 'Single Door Reach-in Refrigerator', which matches the type. However, the constraint 'under 30 inches wide' is met by sku-003 (28.7\" W). Re-evaluating: sku-003 has dimensions: 28.7\" W × 31.7\" D × 81.3\" H. This is a single door refrigerator and is under 30 inches wide. The initial assessment of insufficient evidence was incorrect based on the available data."
+      },
+      "elapsedMs": 14522,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\":\"insufficient_evidence\",\"matches\": [], \"explanation\": \"No product matches the constraint 'under 30 inches wide'. The smallest width is 28.7\\\" W for sku-003, which is under 30 inches, but the buyer asked for a 'single door refrigerator'. sku-003 is a 'Single Door Reach-in Refrigerator', which matches the type. However, the constraint 'under 30 inches wide' is met by sku-003 (28.7\\\" W). Re-evaluating: sku-003 has dimensions: 28.7\\\" W × 31.7\\\" D × 81.3\\\" H. This is a single door refrigerator and is under 30 inches wide. The initial assessment of insufficient evidence was incorrect based on the available data.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 14506826375,
+        "eval_count": 183,
+        "prompt_eval_count": 1618
+      }
+    },
+    {
+      "questionId": "Q15",
+      "question": "48 inch sandwich prep table depth under 31 inches",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product matches both a 48 inch width and a depth under 31 inches. SKU-006 has a width of 48.375\" W and a depth of 30.125\" D, which satisfies the depth constraint but the width is not exactly 48 inches. No product has exactly 48 inches width and depth under 31 inches."
+      },
+      "elapsedMs": 8801,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\": \"insufficient_evidence\", \"matches\": [], \"explanation\": \"No product matches both a 48 inch width and a depth under 31 inches. SKU-006 has a width of 48.375\\\" W and a depth of 30.125\\\" D, which satisfies the depth constraint but the width is not exactly 48 inches. No product has exactly 48 inches width and depth under 31 inches.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 8770144000,
+        "eval_count": 106,
+        "prompt_eval_count": 1620
+      }
+    },
+    {
+      "questionId": "Q16",
+      "question": "Low height undercounter freezer under 32 inches tall",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product explicitly matches the criteria of being an undercounter freezer AND having a height under 32 inches. SKU-009 is an undercounter freezer with a height of 30.625\" H, which is under 32 inches."
+      },
+      "elapsedMs": 6114,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\": \"insufficient_evidence\", \"matches\": [], \"explanation\": \"No product explicitly matches the criteria of being an undercounter freezer AND having a height under 32 inches. SKU-009 is an undercounter freezer with a height of 30.625\\\" H, which is under 32 inches.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 6104714917,
+        "eval_count": 76,
+        "prompt_eval_count": 1619
+      }
+    },
+    {
+      "questionId": "Q17",
+      "question": "R290 sandwich prep table 12 pan capacity NSF-7",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "The buyer requested a 'sandwich prep table' with 'R290' and 'NSF-7' certification, and specified '12 pan capacity'. While 'sku-006' is a 'TrueTSSU-48-12-HC Sandwich Prep Table' with 'R-290' and 'NSF-7' certifications, the '12 pan capacity' is not explicitly stated in the supplied catalog facts for this product."
+      },
+      "elapsedMs": 8855,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\":\"insufficient_evidence\",\"matches\": [], \"explanation\": \"The buyer requested a 'sandwich prep table' with 'R290' and 'NSF-7' certification, and specified '12 pan capacity'. While 'sku-006' is a 'TrueTSSU-48-12-HC Sandwich Prep Table' with 'R-290' and 'NSF-7' certifications, the '12 pan capacity' is not explicitly stated in the supplied catalog facts for this product.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 8842273708,
+        "eval_count": 115,
+        "prompt_eval_count": 1623
+      }
+    },
+    {
+      "questionId": "Q18",
+      "question": "Mega top salad prep table holding at least 18 pans",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product in the catalog has a description or metadata indicating it holds at least 18 pans."
+      },
+      "elapsedMs": 3092,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\":\"insufficient_evidence\",\"matches\": [], \"explanation\": \"No product in the catalog has a description or metadata indicating it holds at least 18 pans.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 3080794958,
+        "eval_count": 38,
+        "prompt_eval_count": 1620
+      }
+    },
+    {
+      "questionId": "Q19",
+      "question": "NSF certified 13 inch blade manual meat slicer",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "The buyer is looking for a '13 inch blade manual meat slicer' with 'NSF' certification. Product sku-008 is a 'Manual Meat Slicer' and has 'NSF' certification, but its blade size is not specified in the catalog facts."
+      },
+      "elapsedMs": 5839,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\"status\":\"insufficient_evidence\",\"matches\": [], \"explanation\": \"The buyer is looking for a '13 inch blade manual meat slicer' with 'NSF' certification. Product sku-008 is a 'Manual Meat Slicer' and has 'NSF' certification, but its blade size is not specified in the catalog facts.\"}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 5829431334,
+        "eval_count": 75,
+        "prompt_eval_count": 1620
+      }
+    },
+    {
+      "questionId": "Q20",
+      "question": "UL EPH commercial glass door merchandiser R290",
+      "transport": "answered",
+      "answer": {
+        "status": "insufficient_evidence",
+        "matches": [],
+        "explanation": "No product explicitly matches all constraints: 'UL EPH' certification AND 'commercial glass door merchandiser' description AND 'R290' refrigerant. SKU-010 has 'UL EPH' and 'R-290' but its title is 'TrueGDM-49-HC-LD Glass Door Merchandiser', which implies a glass door merchandiser, but the buyer question requires a specific match for 'commercial glass door merchandiser' which is not explicitly present in the title or description for SKU-010. The buyer question is a combination of attributes, and while SKU-010 has the required certifications and refrigerant, the exact phrasing 'commercial glass door merchandiser' is not confirmed as a literal match for the product type."
+      },
+      "elapsedMs": 13755,
+      "raw": {
+        "model": "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q4_K_XL",
+        "response": "{\n\"status\": \"insufficient_evidence\",\"matches\": [],\"explanation\": \"No product explicitly matches all constraints: 'UL EPH' certification AND 'commercial glass door merchandiser' description AND 'R290' refrigerant. SKU-010 has 'UL EPH' and 'R-290' but its title is 'TrueGDM-49-HC-LD Glass Door Merchandiser', which implies a glass door merchandiser, but the buyer question requires a specific match for 'commercial glass door merchandiser' which is not explicitly present in the title or description for SKU-010. The buyer question is a combination of attributes, and while SKU-010 has the required certifications and refrigerant, the exact phrasing 'commercial glass door merchandiser' is not confirmed as a literal match for the product type.\"\n}",
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 13719088958,
+        "eval_count": 181,
+        "prompt_eval_count": 1620
+      }
+    }
+  ]
+}

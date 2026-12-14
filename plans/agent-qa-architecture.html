@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent QA architecture</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6fa;
+    --ink: #1d2133;
+    --muted: #5a6075;
+    --arrow: #6b61d6;
+    --loop: #8a8fa3;
+    --figure: #5a6075;
+    --panel: #ffffff;
+    --panel-line: #dcdfea;
+
+    --purple-fill: #ecebfd; --purple-stroke: #5b51c9; --purple-title: #2c2580; --purple-sub: #4a42a8;
+    --green-fill: #e3f4ec;  --green-stroke: #2f8a63;  --green-title: #134a35;  --green-sub: #2b6b50;
+    --rust-fill: #fbe9e1;   --rust-stroke: #b0532a;   --rust-title: #5e2410;   --rust-sub: #8a3d1c;
+    --amber-fill: #fbf0dc;  --amber-stroke: #a86f12;  --amber-title: #573a07;  --amber-sub: #7d560f;
+    --blue-fill: #e5f0fb;   --blue-stroke: #2f6fae;   --blue-title: #123a63;   --blue-sub: #2c5a88;
+    --ai-stroke: #8a8fa3;   --ai-title: #1d2133;      --ai-sub: #5a6075;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #1f2233; --ink: #e8e9f1; --muted: #b7bacb; --arrow: #9b92ee; --loop: #8d91a6; --figure: #c9ccd9;
+      --panel: #272b3f; --panel-line: #3a3f57;
+      --purple-fill: #3d3590; --purple-stroke: #a59df2; --purple-title: #ffffff; --purple-sub: #d9d5ff;
+      --green-fill: #1e4a3b;  --green-stroke: #72cfa2;  --green-title: #ffffff;  --green-sub: #cdeedd;
+      --rust-fill: #6a2d16;   --rust-stroke: #e8926a;   --rust-title: #ffffff;   --rust-sub: #f6d3c2;
+      --amber-fill: #5a3c0f;  --amber-stroke: #e2aa4a;  --amber-title: #ffffff;  --amber-sub: #f5d69b;
+      --blue-fill: #1c3e62;   --blue-stroke: #74b2ec;   --blue-title: #ffffff;   --blue-sub: #cfe4f8;
+      --ai-stroke: #9ea2b8;   --ai-title: #ffffff;      --ai-sub: #c3c6d6;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1f2233; --ink: #e8e9f1; --muted: #b7bacb; --arrow: #9b92ee; --loop: #8d91a6; --figure: #c9ccd9;
+    --panel: #272b3f; --panel-line: #3a3f57;
+    --purple-fill: #3d3590; --purple-stroke: #a59df2; --purple-title: #ffffff; --purple-sub: #d9d5ff;
+    --green-fill: #1e4a3b;  --green-stroke: #72cfa2;  --green-title: #ffffff;  --green-sub: #cdeedd;
+    --rust-fill: #6a2d16;   --rust-stroke: #e8926a;   --rust-title: #ffffff;   --rust-sub: #f6d3c2;
+    --amber-fill: #5a3c0f;  --amber-stroke: #e2aa4a;  --amber-title: #ffffff;  --amber-sub: #f5d69b;
+    --blue-fill: #1c3e62;   --blue-stroke: #74b2ec;   --blue-title: #ffffff;   --blue-sub: #cfe4f8;
+    --ai-stroke: #9ea2b8;   --ai-title: #ffffff;      --ai-sub: #c3c6d6;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 1.6rem; font-weight: 650; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .intro { color: var(--muted); margin: 0 0 24px; max-width: 70ch; }
+
+  .diagram { overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 900px; height: auto; }
+
+  /* Nodes */
+  .node rect { stroke-width: 2; rx: 12; }
+  .node .th { font-size: 22px; font-weight: 650; text-anchor: middle; }
+  .node .ts { font-size: 17px; text-anchor: middle; }
+  .purple rect { fill: var(--purple-fill); stroke: var(--purple-stroke); }
+  .purple .th { fill: var(--purple-title); } .purple .ts { fill: var(--purple-sub); }
+  .green rect { fill: var(--green-fill); stroke: var(--green-stroke); }
+  .green .th { fill: var(--green-title); } .green .ts { fill: var(--green-sub); }
+  .rust rect { fill: var(--rust-fill); stroke: var(--rust-stroke); }
+  .rust .th { fill: var(--rust-title); } .rust .ts { fill: var(--rust-sub); }
+  .amber rect { fill: var(--amber-fill); stroke: var(--amber-stroke); }
+  .amber .th { fill: var(--amber-title); } .amber .ts { fill: var(--amber-sub); }
+  .blue rect { fill: var(--blue-fill); stroke: var(--blue-stroke); }
+  .blue .th { fill: var(--blue-title); } .blue .ts { fill: var(--blue-sub); }
+  .ai rect { fill: transparent; stroke: var(--ai-stroke); stroke-dasharray: 7 6; }
+  .ai .th { fill: var(--ai-title); } .ai .ts { fill: var(--ai-sub); }
+  .optional rect { stroke-dasharray: 7 6; }
+
+  /* Phases */
+  .phases { margin-top: 28px; }
+  .phases h2 { font-size: 1.25rem; font-weight: 650; margin: 0 0 4px; }
+  .phases .hint { color: var(--muted); margin: 0 0 14px; }
+  .phase {
+    background: var(--panel); border: 1px solid var(--panel-line); border-left: 4px solid var(--accent);
+    border-radius: 12px; margin-bottom: 12px; overflow: hidden;
+  }
+  .phase[data-phase="1"] { --accent: var(--amber-stroke); }
+  .phase[data-phase="2"] { --accent: var(--rust-stroke); }
+  .phase[data-phase="3"] { --accent: var(--purple-stroke); }
+  .phase-toggle {
+    width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+    border: 0; border-radius: 0; padding: 16px 18px; background: transparent;
+  }
+  .phase-toggle:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .phase-num {
+    flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    font-weight: 700; border: 2px solid var(--accent); color: var(--ink);
+  }
+  .phase-name { font-weight: 650; font-size: 1.05rem; display: block; }
+  .phase-sub { color: var(--muted); font-size: 0.92rem; display: block; }
+  .chev { margin-left: auto; flex: none; width: 12px; height: 12px; border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform 0.25s ease; }
+  .phase-toggle[aria-expanded="true"] .chev { transform: rotate(-135deg); }
+  .phase-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease; }
+  .phase-toggle[aria-expanded="true"] + .phase-body { grid-template-rows: 1fr; }
+  .phase-inner { overflow: hidden; }
+  .phase-content { padding: 0 18px 18px 66px; }
+  .phase-content p { margin: 0 0 12px; max-width: 75ch; }
+  .phase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; }
+  .phase-grid h3 { font-size: 0.95rem; font-weight: 650; margin: 0 0 4px; }
+  .phase-grid ul { margin: 0; padding-left: 18px; color: var(--muted); }
+  .phase-grid li { margin-bottom: 4px; }
+  @media (max-width: 600px) { .phase-content { padding-left: 18px; } }
+
+  /* Arrows */
+  .flow { stroke: var(--arrow); stroke-width: 2.5; fill: none; stroke-dasharray: 8 7; animation: flow 1.2s linear infinite; }
+  .loopline { stroke: var(--loop); stroke-width: 2; fill: none; stroke-dasharray: 5 7; animation: flowUp 1.4s linear infinite; }
+  .ah { fill: none; stroke: var(--arrow); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ah-loop { fill: none; stroke: var(--loop); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .lbl { font-size: 17px; fill: var(--muted); }
+  @keyframes flow { to { stroke-dashoffset: -30; } }
+  @keyframes flowUp { to { stroke-dashoffset: -24; } }
+
+  /* Figures and legend */
+  .fig { fill: none; stroke: var(--figure); stroke-width: 2.4; stroke-linecap: round; }
+  .fig-dot { fill: var(--figure); }
+  .figlbl { font-size: 19px; fill: var(--muted); text-anchor: middle; }
+  .leg-text { font-size: 19px; fill: var(--muted); }
+  .note { font-size: 18px; fill: var(--muted); }
+
+  [data-el] { transition: opacity 0.35s ease; }
+
+  /* Stepper */
+  .stepper {
+    margin-top: 20px; background: var(--panel); border: 1px solid var(--panel-line);
+    border-radius: 14px; padding: 18px 20px; display: grid; gap: 14px;
+  }
+  .step-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+  .step-title { font-size: 1.1rem; font-weight: 650; margin: 0; }
+  .step-count { color: var(--muted); font-size: 0.9rem; }
+  .step-desc { margin: 0; color: var(--muted); max-width: 75ch; min-height: 3em; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  button {
+    font: inherit; font-size: 0.95rem; color: var(--ink); background: transparent;
+    border: 1.5px solid var(--arrow); border-radius: 9px; padding: 7px 16px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: color-mix(in srgb, var(--arrow) 14%, transparent); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--arrow); outline-offset: 2px; }
+  .dots { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dots button { width: 13px; height: 13px; padding: 0; border-radius: 50%; border-width: 1.5px; }
+  .dots button[aria-current="step"] { background: var(--arrow); }
+
+  /* Clickable nodes */
+  .node { cursor: pointer; outline: none; }
+  .node rect { transition: stroke-width 0.15s ease; }
+  .node:hover rect { stroke-width: 3.5; }
+  .node:focus-visible rect { stroke-width: 4.5; }
+
+  /* Detail modal */
+  :root { --yes: #3b7d23; --no: #c0392b; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --yes: #8fd16a; --no: #f08a7a; } }
+  :root[data-theme="dark"] { --yes: #8fd16a; --no: #f08a7a; }
+  dialog.detail {
+    width: min(1200px, 94vw); max-height: 90vh; padding: 0; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--panel-line); border-radius: 16px;
+  }
+  dialog.detail[open] { animation: zoomIn 0.25s ease-out; }
+  dialog.detail::backdrop { background: rgba(10, 12, 22, 0.6); }
+  @keyframes zoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+  .detail-head { display: flex; align-items: flex-start; gap: 16px; padding: 20px 22px 6px; }
+  .detail-head h2 { margin: 0; font-size: 1.35rem; font-weight: 650; }
+  .detail-head p { margin: 2px 0 0; color: var(--muted); }
+  .detail-head button { margin-left: auto; flex: none; }
+  .detail-svg { overflow-x: auto; padding: 8px 22px; }
+  .detail-svg svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  .detail-note { margin: 0; padding: 4px 22px 22px; color: var(--muted); max-width: 90ch; }
+  .dnode rect { stroke-width: 2; }
+  .dnode .th { font-size: 20px; font-weight: 650; text-anchor: middle; }
+  .dnode .ts { font-size: 15px; text-anchor: middle; }
+  .yes-line { stroke: var(--yes); stroke-width: 2.5; fill: none; stroke-dasharray: 8 7; animation: flow 1.2s linear infinite; }
+  .no-line { stroke: var(--no); stroke-width: 2.5; fill: none; stroke-dasharray: 8 7; animation: flow 1.2s linear infinite; }
+  .ah-yes { fill: none; stroke: var(--yes); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ah-no { fill: none; stroke: var(--no); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .lbl-yes { font-size: 15px; fill: var(--yes); }
+  .lbl-no { font-size: 15px; fill: var(--no); }
+  .dlbl { font-size: 15px; fill: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flow, .loopline, .yes-line, .no-line { animation: none; }
+    [data-el], .phase-body, .chev, .node rect { transition: none; }
+    dialog.detail[open] { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Agent QA architecture</h1>
+  <p class="intro">From install to verified metafields. Everything runs on the store’s own data, and manufacturer files plug into fact extraction in Phase 2. Click any box to zoom into its inner flow.</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 1500 860" role="img" aria-labelledby="svg-title svg-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="svg-title">Agent QA system flow</title>
+      <desc id="svg-desc">The merchant installs the app, the catalog is synced and stored, facts are extracted and verified, buyer queries are scored by a simulator, the merchant approves values, and approved values are written back as metafields that Shopify Catalog passes to AI shopping agents. The cycle repeats nightly.</desc>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+          <path class="ah" d="M1.5,1.5 L8.5,5 L1.5,8.5"/>
+        </marker>
+        <marker id="ah-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+          <path class="ah-loop" d="M1.5,1.5 L8.5,5 L1.5,8.5"/>
+        </marker>
+      </defs>
+
+      <!-- Merchant figure (top left) -->
+      <g id="f-merchant" data-el>
+        <circle class="fig" cx="165" cy="100" r="38"/>
+        <path class="fig" d="M108 200 Q165 146 222 200"/>
+        <text class="figlbl" x="165" y="236">Merchant installs</text>
+      </g>
+
+      <!-- AI agents figure (bottom left) -->
+      <g id="f-agents" data-el>
+        <line class="fig" x1="165" y1="690" x2="165" y2="676"/>
+        <circle class="fig-dot" cx="165" cy="672" r="5"/>
+        <rect class="fig" x="127" y="690" width="76" height="62" rx="18"/>
+        <circle class="fig-dot" cx="151" cy="718" r="5"/>
+        <circle class="fig-dot" cx="179" cy="718" r="5"/>
+        <path class="fig" d="M108 812 Q165 766 222 812"/>
+        <text class="figlbl" x="165" y="846">AI shopping agents</text>
+      </g>
+
+      <!-- Top row -->
+      <g id="n-admin" class="node purple" data-el>
+        <rect x="380" y="60" width="220" height="80" rx="12"/>
+        <text class="th" x="490" y="95">Shopify Admin</text>
+        <text class="ts" x="490" y="122">Embedded app</text>
+      </g>
+      <g id="n-sync" class="node purple" data-el>
+        <rect x="670" y="60" width="220" height="80" rx="12"/>
+        <text class="th" x="780" y="95">Catalog sync</text>
+        <text class="ts" x="780" y="122">Bulk export, webhooks</text>
+      </g>
+      <g id="n-workers" class="node green" data-el>
+        <rect x="960" y="60" width="220" height="80" rx="12"/>
+        <text class="th" x="1070" y="95">Ingest workers</text>
+        <text class="ts" x="1070" y="122">Normalize, embed</text>
+      </g>
+      <g id="n-db" class="node green" data-el>
+        <rect x="1250" y="60" width="220" height="80" rx="12"/>
+        <text class="th" x="1360" y="95">Catalog store</text>
+        <text class="ts" x="1360" y="122">Postgres, pgvector</text>
+      </g>
+
+      <!-- Right column -->
+      <g id="n-extract" class="node rust" data-el>
+        <rect x="1250" y="270" width="220" height="80" rx="12"/>
+        <text class="th" x="1360" y="305">Extract facts</text>
+        <text class="ts" x="1360" y="332">Tables, patterns</text>
+      </g>
+      <g id="n-llm" class="node ai" data-el>
+        <rect x="1250" y="480" width="220" height="80" rx="12"/>
+        <text class="th" x="1360" y="515">LLM + vision</text>
+        <text class="ts" x="1360" y="542">Quote span only</text>
+      </g>
+      <g id="n-evidence" class="node rust" data-el>
+        <rect x="1250" y="690" width="220" height="80" rx="12"/>
+        <text class="th" x="1360" y="725">Evidence store</text>
+        <text class="ts" x="1360" y="752">Value, status, quote</text>
+      </g>
+
+      <!-- Phase 2: optional manufacturer files -->
+      <g id="n-spec" class="node rust optional" data-el>
+        <rect x="670" y="270" width="220" height="80" rx="12"/>
+        <text class="th" x="780" y="305">Spec files</text>
+        <text class="ts" x="780" y="332">Optional PDF, HTML</text>
+      </g>
+
+      <!-- Scoring column -->
+      <g id="n-query" class="node amber" data-el>
+        <rect x="960" y="480" width="220" height="80" rx="12"/>
+        <text class="th" x="1070" y="515">Buyer queries</text>
+        <text class="ts" x="1070" y="542">Attribute constraints</text>
+      </g>
+
+      <!-- Bottom row -->
+      <g id="n-sim" class="node amber" data-el>
+        <rect x="960" y="690" width="220" height="80" rx="12"/>
+        <text class="th" x="1070" y="725">Simulator</text>
+        <text class="ts" x="1070" y="752">Coverage, retrieval</text>
+      </g>
+      <g id="n-review" class="node blue" data-el>
+        <rect x="670" y="690" width="220" height="80" rx="12"/>
+        <text class="th" x="780" y="725">Review</text>
+        <text class="ts" x="780" y="752">Merchant approves</text>
+      </g>
+      <g id="n-write" class="node purple" data-el>
+        <rect x="380" y="690" width="220" height="80" rx="12"/>
+        <text class="th" x="490" y="725">Write back</text>
+        <text class="ts" x="490" y="752">Snapshot, metafields</text>
+      </g>
+
+      <!-- Arrows -->
+      <g id="a-install" data-el>
+        <line class="flow" x1="262" y1="100" x2="374" y2="100" marker-end="url(#ah)"/>
+        <text class="lbl" x="318" y="84" text-anchor="middle">Install</text>
+      </g>
+      <g id="a-admin-sync" data-el><line class="flow" x1="606" y1="100" x2="664" y2="100" marker-end="url(#ah)"/></g>
+      <g id="a-sync-workers" data-el><line class="flow" x1="896" y1="100" x2="954" y2="100" marker-end="url(#ah)"/></g>
+      <g id="a-workers-db" data-el><line class="flow" x1="1186" y1="100" x2="1244" y2="100" marker-end="url(#ah)"/></g>
+
+      <g id="a-db-extract" data-el>
+        <line class="flow" x1="1360" y1="146" x2="1360" y2="264" marker-end="url(#ah)"/>
+        <text class="lbl" x="1344" y="212" text-anchor="end">products</text>
+      </g>
+      <g id="a-extract-llm" data-el>
+        <line class="flow" x1="1360" y1="356" x2="1360" y2="474" marker-end="url(#ah)"/>
+        <text class="lbl" x="1344" y="422" text-anchor="end">unresolved text</text>
+      </g>
+      <g id="a-llm-evidence" data-el>
+        <line class="flow" x1="1360" y1="566" x2="1360" y2="684" marker-end="url(#ah)"/>
+        <text class="lbl" x="1376" y="632" text-anchor="start">spans out</text>
+      </g>
+      <g id="a-workers-query" data-el>
+        <line class="flow" x1="1070" y1="146" x2="1070" y2="474" marker-end="url(#ah)"/>
+        <text class="lbl" x="1054" y="430" text-anchor="end">categories</text>
+      </g>
+      <g id="a-spec-extract" data-el>
+        <line class="flow" x1="896" y1="310" x2="1244" y2="310" marker-end="url(#ah)"/>
+        <text class="lbl" x="1160" y="294" text-anchor="middle">Phase 2</text>
+      </g>
+      <g id="a-query-sim" data-el>
+        <line class="flow" x1="1070" y1="566" x2="1070" y2="684" marker-end="url(#ah)"/>
+        <text class="lbl" x="1054" y="632" text-anchor="end">constraints</text>
+      </g>
+
+      <g id="a-evidence-sim" data-el><line class="flow" x1="1244" y1="730" x2="1186" y2="730" marker-end="url(#ah)"/></g>
+      <g id="a-sim-review" data-el><line class="flow" x1="954" y1="730" x2="896" y2="730" marker-end="url(#ah)"/></g>
+      <g id="a-review-write" data-el><line class="flow" x1="664" y1="730" x2="606" y2="730" marker-end="url(#ah)"/></g>
+      <g id="a-write-agents" data-el>
+        <line class="flow" x1="374" y1="730" x2="250" y2="730" marker-end="url(#ah)"/>
+        <text class="lbl" x="312" y="694" text-anchor="middle">via Shopify</text>
+        <text class="lbl" x="312" y="714" text-anchor="middle">Catalog</text>
+      </g>
+
+      <g id="a-loop" data-el>
+        <line class="loopline" x1="165" y1="652" x2="165" y2="256" marker-end="url(#ah-loop)"/>
+        <text class="lbl" x="184" y="460" text-anchor="start">nightly re-scan</text>
+      </g>
+
+      <!-- Legend -->
+      <g id="legend">
+        <rect x="390" y="284" width="22" height="22" rx="5" fill="var(--purple-fill)" stroke="var(--purple-stroke)" stroke-width="2"/>
+        <text class="leg-text" x="426" y="302">Shopify platform</text>
+        <rect x="390" y="328" width="22" height="22" rx="5" fill="var(--green-fill)" stroke="var(--green-stroke)" stroke-width="2"/>
+        <text class="leg-text" x="426" y="346">Ingest and storage</text>
+        <rect x="390" y="372" width="22" height="22" rx="5" fill="var(--rust-fill)" stroke="var(--rust-stroke)" stroke-width="2"/>
+        <text class="leg-text" x="426" y="390">Extraction and evidence</text>
+        <rect x="390" y="416" width="22" height="22" rx="5" fill="var(--amber-fill)" stroke="var(--amber-stroke)" stroke-width="2"/>
+        <text class="leg-text" x="426" y="434">Scoring</text>
+        <rect x="390" y="460" width="22" height="22" rx="5" fill="var(--blue-fill)" stroke="var(--blue-stroke)" stroke-width="2"/>
+        <text class="leg-text" x="426" y="478">Merchant review</text>
+        <rect x="390" y="504" width="22" height="22" rx="5" fill="none" stroke="var(--ai-stroke)" stroke-width="2" stroke-dasharray="4 4"/>
+        <text class="leg-text" x="426" y="522">AI inference</text>
+        <text class="note" x="390" y="598">↻ re-scores after every write</text>
+      </g>
+    </svg>
+  </div>
+
+  <section class="stepper" aria-label="Step through the flow">
+    <div class="step-head">
+      <h2 class="step-title" id="step-title"></h2>
+      <span class="step-count" id="step-count"></span>
+    </div>
+    <p class="step-desc" id="step-desc" aria-live="polite"></p>
+    <div class="controls">
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="next">Next</button>
+      <div class="dots" id="dots" role="group" aria-label="Steps"></div>
+    </div>
+  </section>
+
+  <section class="phases" aria-labelledby="phases-title">
+    <h2 id="phases-title">How the phases fit</h2>
+    <p class="hint">Open a phase to see what it includes. Its parts light up in the diagram.</p>
+
+    <div class="phase" data-phase="1">
+      <button type="button" class="phase-toggle" aria-expanded="false" aria-controls="phase-1">
+        <span class="phase-num">1</span>
+        <span><span class="phase-name">Agent QA core, store data only</span>
+        <span class="phase-sub">Score and fixes from the store’s own content</span></span>
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+      <div class="phase-body" id="phase-1"><div class="phase-inner"><div class="phase-content">
+        <p>The simulator and score run on the store’s own content. The deterministic extractor gets pointed at a second source: spec tables inside product description HTML, which equipment stores often paste in. The PDF row reconstruction logic largely transfers to HTML tables, and the evidence becomes “description, table row 4” instead of “PDF page 2.”</p>
+        <div class="phase-grid">
+          <div><h3>Includes</h3><ul>
+            <li>Catalog sync through bulk export and webhooks</li>
+            <li>Extraction from description tables, prose and images</li>
+            <li>Constrained LLM and vision that keep only quoted values</li>
+            <li>Evidence store with supported, conflict and missing</li>
+            <li>Buyer queries, simulator and the store score</li>
+            <li>Review screen showing misses and proposed values</li>
+          </ul></div>
+          <div><h3>Reuses from the prototype</h3><ul>
+            <li>Evidence record and status rules</li>
+            <li>Row reconstruction, adapted to HTML tables</li>
+            <li>Model-heading inheritance for spec sections</li>
+            <li>The 41 automated checks as a baseline</li>
+          </ul></div>
+          <div><h3>Done when</h3><ul>
+            <li>First score in under 10 minutes for 1,000 SKUs</li>
+            <li>Every value traces to a quote or image</li>
+            <li>The five prototype models pass as description-table fixtures</li>
+          </ul></div>
+        </div>
+      </div></div></div>
+    </div>
+
+    <div class="phase" data-phase="2">
+      <button type="button" class="phase-toggle" aria-expanded="false" aria-controls="phase-2">
+        <span class="phase-num">2</span>
+        <span><span class="phase-name">Optional source files</span>
+        <span class="phase-sub">Manufacturer specs for facts that aren’t on the store</span></span>
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+      <div class="phase-body" id="phase-2"><div class="phase-inner"><div class="phase-content">
+        <p>The current prototype becomes an “add manufacturer specs” option for facts that aren’t on the store. Because it’s optional, it never blocks the launch, and it uses the same statuses and the same review screen.</p>
+        <div class="phase-grid">
+          <div><h3>Includes</h3><ul>
+            <li>Upload of text PDF, HTML or TXT files</li>
+            <li>SKU-to-model matches suggested and confirmed in review</li>
+            <li>Evidence shown as file, page and quote</li>
+            <li>Store and manufacturer disagreements kept as conflicts</li>
+          </ul></div>
+          <div><h3>Limits</h3><ul>
+            <li>Scanned PDFs are rejected until OCR exists</li>
+            <li>No value is written without review</li>
+          </ul></div>
+          <div><h3>Done when</h3><ul>
+            <li>The five models reproduce 8 supported, 1 conflict and 6 missing in the app</li>
+            <li>The Turbo Air phase stays unresolved rather than guessed</li>
+          </ul></div>
+        </div>
+      </div></div></div>
+    </div>
+
+    <div class="phase" data-phase="3">
+      <button type="button" class="phase-toggle" aria-expanded="false" aria-controls="phase-3">
+        <span class="phase-num">3</span>
+        <span><span class="phase-name">Writeback and undo</span>
+        <span class="phase-sub">Approved values go live, reversibly</span></span>
+        <span class="chev" aria-hidden="true"></span>
+      </button>
+      <div class="phase-body" id="phase-3"><div class="phase-inner"><div class="phase-content">
+        <p>Approved values go into metafields with versioned rollback. That’s the part neither version has built yet.</p>
+        <div class="phase-grid">
+          <div><h3>Includes</h3><ul>
+            <li>Snapshot of prior values before every write</li>
+            <li>Writes to category and app metafields only</li>
+            <li>Rollback per product, per batch or for the whole store</li>
+            <li>Re-score after each write and a nightly re-scan</li>
+          </ul></div>
+          <div><h3>Never touches</h3><ul>
+            <li>Titles, descriptions or images</li>
+            <li>Any delete operation</li>
+          </ul></div>
+          <div><h3>Done when</h3><ul>
+            <li>Rollback restores the exact prior state in tests</li>
+            <li>Nothing outside metafields changes</li>
+          </ul></div>
+        </div>
+      </div></div></div>
+    </div>
+  </section>
+</main>
+
+<dialog class="detail" id="detail" aria-labelledby="detail-title">
+  <div class="detail-head">
+    <div>
+      <h2 id="detail-title"></h2>
+      <p id="detail-sub">Inner flow</p>
+    </div>
+    <button type="button" id="detail-close">Close</button>
+  </div>
+  <div class="detail-svg" id="detail-svg"></div>
+  <p class="detail-note" id="detail-note"></p>
+</dialog>
+
+<script>
+  var steps = [
+    { label: "Full architecture",
+      desc: "The whole loop at once. Use Next to walk through it one stage at a time.",
+      show: "all" },
+    { label: "Install and sync",
+      desc: "The merchant installs from the App Store. The embedded admin starts a bulk export of the catalog and subscribes to product webhooks.",
+      show: ["f-merchant", "a-install", "n-admin", "a-admin-sync", "n-sync"] },
+    { label: "Ingest",
+      desc: "Workers normalize products, variants, descriptions and images, then store them with embeddings in Postgres and pgvector.",
+      show: ["a-sync-workers", "n-workers", "a-workers-db", "n-db"] },
+    { label: "Deterministic extraction",
+      desc: "Spec tables in description HTML and labelled values in prose are parsed first, reusing the prototype’s row reconstruction.",
+      show: ["a-db-extract", "n-extract"] },
+    { label: "Optional manufacturer files",
+      desc: "In Phase 2, uploaded spec files feed the same extractor for facts that aren’t on the store. They’re optional and never block a scan.",
+      show: ["n-spec", "a-spec-extract"] },
+    { label: "Constrained LLM and vision",
+      desc: "Only what the parser can’t resolve goes to the model. A value is kept only if its quote matches the product’s own text, or it cites an image ID.",
+      show: ["a-extract-llm", "n-llm"] },
+    { label: "Evidence store",
+      desc: "Every value is stored as supported, conflict or missing, with its source and quote. Only supported values can be approved.",
+      show: ["a-llm-evidence", "n-evidence"] },
+    { label: "Buyer queries",
+      desc: "Category attributes become buyer queries with explicit constraints, such as 115 V, single phase and two doors.",
+      show: ["a-workers-query", "n-query"] },
+    { label: "Simulator",
+      desc: "Constraint coverage checks whether each product satisfies every part of a query. Hybrid retrieval ranks it as a secondary proxy.",
+      show: ["a-query-sim", "a-evidence-sim", "n-sim"] },
+    { label: "Merchant review",
+      desc: "The merchant sees the store score, the queries each product misses, and proposed values with evidence, then approves supported ones in bulk.",
+      show: ["a-sim-review", "n-review"] },
+    { label: "Write back",
+      desc: "A snapshot is saved, then approved values are written as metafields. Shopify Catalog passes them on to ChatGPT, Gemini and Copilot.",
+      show: ["a-review-write", "n-write", "a-write-agents", "f-agents"] },
+    { label: "Nightly loop",
+      desc: "The simulator re-scores after every write, and the catalog is re-scanned nightly, so the score and AI-channel orders stay current.",
+      show: ["a-loop"] }
+  ];
+
+  var all = Array.prototype.map.call(document.querySelectorAll("[data-el]"), function (el) { return el.id; });
+  var current = 0;
+  var titleEl = document.getElementById("step-title");
+  var descEl = document.getElementById("step-desc");
+  var countEl = document.getElementById("step-count");
+  var prevBtn = document.getElementById("prev");
+  var nextBtn = document.getElementById("next");
+  var dotsEl = document.getElementById("dots");
+
+  steps.forEach(function (s, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", "Step " + i + ": " + s.label);
+    b.addEventListener("click", function () { current = i; render(); });
+    dotsEl.appendChild(b);
+  });
+
+  var phases = {
+    "1": ["f-merchant", "a-install", "n-admin", "a-admin-sync", "n-sync", "a-sync-workers", "n-workers",
+          "a-workers-db", "n-db", "a-db-extract", "n-extract", "a-extract-llm", "n-llm", "a-llm-evidence",
+          "n-evidence", "a-workers-query", "n-query", "a-query-sim", "a-evidence-sim", "n-sim", "a-sim-review", "n-review"],
+    "2": ["n-spec", "a-spec-extract", "n-extract", "a-extract-llm", "n-llm", "a-llm-evidence", "n-evidence",
+          "a-evidence-sim", "n-sim", "a-sim-review", "n-review"],
+    "3": ["n-review", "a-review-write", "n-write", "a-write-agents", "f-agents", "a-loop", "f-merchant"]
+  };
+  var openPhase = null;
+  var toggles = document.querySelectorAll(".phase-toggle");
+
+  function showPhase(key) {
+    var on = {};
+    phases[key].forEach(function (id) { on[id] = true; });
+    all.forEach(function (id) { document.getElementById(id).style.opacity = on[id] ? 1 : 0.1; });
+  }
+
+  Array.prototype.forEach.call(toggles, function (btn) {
+    btn.addEventListener("click", function () {
+      var key = btn.closest(".phase").getAttribute("data-phase");
+      var opening = btn.getAttribute("aria-expanded") !== "true";
+      Array.prototype.forEach.call(toggles, function (b) { b.setAttribute("aria-expanded", "false"); });
+      if (opening) {
+        btn.setAttribute("aria-expanded", "true");
+        openPhase = key;
+        showPhase(key);
+        document.querySelector(".diagram").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } else {
+        openPhase = null;
+        render();
+      }
+    });
+  });
+
+  function closePhases() {
+    openPhase = null;
+    Array.prototype.forEach.call(toggles, function (b) { b.setAttribute("aria-expanded", "false"); });
+  }
+
+  function render() {
+    if (openPhase) closePhases();
+    var step = steps[current];
+    var earlier = {};
+    var now = {};
+    if (step.show !== "all") {
+      for (var i = 1; i < current; i++) steps[i].show.forEach(function (id) { earlier[id] = true; });
+      step.show.forEach(function (id) { now[id] = true; });
+    }
+    all.forEach(function (id) {
+      var el = document.getElementById(id);
+      var o = step.show === "all" || now[id] ? 1 : earlier[id] ? 0.35 : 0.08;
+      el.style.opacity = o;
+    });
+    titleEl.textContent = step.label;
+    descEl.textContent = step.desc;
+    countEl.textContent = current === 0 ? "Overview" : "Step " + current + " of " + (steps.length - 1);
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === steps.length - 1;
+    Array.prototype.forEach.call(dotsEl.children, function (d, i) {
+      if (i === current) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current");
+    });
+  }
+
+  /* ---------- Inner-flow details per box ---------- */
+  var details = {
+    "n-admin": { sub: "Embedded app", input: "Install", output: "to Catalog sync",
+      steps: [["OAuth install", "Scopes granted", "purple"], ["Session token", "App Bridge auth", "purple"],
+              ["Choose plan", "Billing, 7-day trial", "blue"], ["Start scan", "Queue bulk export", "green"],
+              ["Dashboard", "Score in minutes", "blue"]],
+      note: "Reading products needs read_products. write_products is requested only when Phase 3 writeback ships." },
+    "n-sync": { sub: "Bulk export, webhooks", input: "from Admin", output: "to Ingest workers",
+      steps: [["Bulk query", "Products, variants", "purple"], ["Poll status", "Until complete", "purple"],
+              ["Stream JSONL", "Line by line", "green"], ["Diff changes", "Against stored copy", "green"],
+              ["Enqueue jobs", "Changed products", "green"]],
+      note: "Product webhooks (create, update, delete) feed the same diff step, and a nightly bulk run catches anything missed." },
+    "n-workers": { sub: "Normalize, embed", input: "jobs", output: "to Catalog store",
+      steps: [["Parse product", "Fields, variants", "green"], ["Clean HTML", "Keep spec tables", "green"],
+              ["Normalize units", "115 volts → 115 V", "green"], ["Agent view", "Title, text, attrs", "green"],
+              ["Embed", "One vector each", "ai"]],
+      note: "The agent view holds only what Shopify Catalog can see, so scores reflect what agents actually read." },
+    "n-db": { sub: "Postgres, pgvector", input: "normalized", output: "to Extract facts",
+      steps: [["Upsert product", "Versioned row", "green"], ["Attributes", "Linked to evidence", "rust"],
+              ["Text index", "BM25", "green"], ["Vector index", "pgvector", "green"],
+              ["History", "Scores, snapshots", "amber"]],
+      note: "Every attribute value points to an evidence record, so nothing stored is unexplained." },
+    "n-extract": { sub: "Tables, patterns", input: "products",
+      steps: [["Find tables", "Description HTML", "rust"], ["Rebuild rows", "Prototype logic", "rust"],
+              ["Model headings", "Single model only", "rust"], ["Normalize", "Value and unit", "rust"]],
+      branch: { yes: ["Supported", "To evidence store", "rust"], yesLabel: "found",
+                no: ["Unresolved", "To LLM + vision", "ai"], noLabel: "not found" },
+      note: "Multiple model headings, uncertain alternatives and voltage ranges stay unresolved, as in the prototype." },
+    "n-llm": { sub: "Quote span only", input: "unresolved",
+      steps: [["Unresolved field", "With product text", "rust"], ["Ask model", "Value plus quote", "ai"],
+              ["Vision check", "Visible traits only", "ai"], ["Verify quote", "Exact string match", "blue"]],
+      branch: { yes: ["Supported", "Source and quote", "rust"], yesLabel: "match",
+                no: ["Missing", "Never guessed", "rust"], noLabel: "no match" },
+      note: "Image-based values need an image ID and must clear a confidence threshold. Otherwise they stay missing." },
+    "n-evidence": { sub: "Value, status, quote", input: "values",
+      steps: [["Receive value", "From any extractor", "rust"], ["Attach source", "Location and quote", "rust"],
+              ["Check agreement", "Store vs files", "rust"], ["Version record", "Never overwrite", "green"]],
+      branch: { yes: ["Approvable", "Supported only", "blue"], yesLabel: "supported",
+                no: ["Locked", "Conflict or missing", "rust"], noLabel: "other" },
+      note: "A compound value such as the Atosa MBF8003GR voltage stays a conflict rather than being reduced to one number." },
+    "n-spec": { sub: "Phase 2, optional", input: "upload", output: "to Extract facts",
+      steps: [["Upload file", "PDF, HTML, TXT", "rust"], ["Text check", "Scans rejected", "rust"],
+              ["Suggest model", "From title and SKU", "ai"], ["Confirm match", "Merchant checks", "blue"],
+              ["Extract", "Same pipeline", "rust"]],
+      note: "Optional. A scan never waits on files, and store versus file disagreements become conflicts." },
+    "n-query": { sub: "Attribute constraints", input: "categories", output: "to Simulator",
+      steps: [["Category attrs", "Shopify taxonomy", "amber"], ["Templates", "Constraint combos", "amber"],
+              ["Phrase", "Natural wording", "ai"], ["Dedupe", "Embedding similarity", "amber"],
+              ["Store query", "Attr, op, value", "green"]],
+      note: "Example: “115V single-phase reach-in freezer” is stored as voltage = 115 V, phase = 1, type = reach-in freezer." },
+    "n-sim": { sub: "Coverage, retrieval", input: "queries", output: "to Review",
+      steps: [["Load queries", "Per category", "amber"], ["Coverage", "Every constraint met?", "amber"],
+              ["Hybrid search", "BM25 + vectors", "amber"], ["Rerank", "Top 20", "ai"],
+              ["Score", "Misses per product", "amber"]],
+      note: "Coverage is the primary score and names the exact missing attribute. Retrieval recall@5 is a labelled proxy, not a measurement of any real agent." },
+    "n-review": { sub: "Merchant approves", input: "scores", output: "approved",
+      steps: [["Store score", "With history", "blue"], ["Product misses", "Queries missed", "blue"],
+              ["Proposals", "Value and evidence", "blue"], ["Bulk approve", "Supported only", "blue"],
+              ["Send batch", "To write back", "purple"]],
+      note: "Conflict and missing rows are visible but can’t be approved. Review minutes are tracked, as in the prototype." },
+    "n-write": { sub: "Snapshot, metafields", input: "batch",
+      steps: [["Approved batch", "From review", "blue"], ["Snapshot", "Prior values", "green"],
+              ["metafieldsSet", "Metafields only", "purple"]],
+      branch: { yes: ["Re-score", "Simulator reruns", "amber"], yesLabel: "success",
+                no: ["Restore", "From snapshot", "purple"], noLabel: "error or undo" },
+      note: "Rollback works per product, per batch or for the whole store. Titles, descriptions and images are never touched." }
+  };
+
+  function box(x, y, item) {
+    var cls = item[2] === "ai" ? "ai" : item[2];
+    return '<g class="dnode ' + cls + '"><rect x="' + x + '" y="' + y + '" width="200" height="80" rx="12"/>' +
+      '<text class="th" x="' + (x + 100) + '" y="' + (y + 35) + '">' + item[0] + '</text>' +
+      '<text class="ts" x="' + (x + 100) + '" y="' + (y + 61) + '">' + item[1] + '</text></g>';
+  }
+  function line(x1, y1, x2, y2, cls, marker) {
+    return '<line class="' + cls + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" marker-end="url(#' + marker + ')"/>';
+  }
+
+  function buildDetail(d) {
+    var start = 160, step = 250, top = 50;
+    var n = d.steps.length;
+    var lastX = start + (n - 1) * step;
+    var width = lastX + 200 + (d.branch ? 40 : 170);
+    var height = d.branch ? 360 : 180;
+    var mk = function (id, cls) {
+      return '<marker id="' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="' + cls + '" d="M1.5,1.5 L8.5,5 L1.5,8.5"/></marker>';
+    };
+    var s = '<svg viewBox="0 0 ' + width + ' ' + height + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inner flow diagram">';
+    s += '<defs>' + mk("dah", "ah") + mk("dah-yes", "ah-yes") + mk("dah-no", "ah-no") + '</defs>';
+
+    // input arrow
+    s += line(20, top + 40, start - 8, top + 40, "flow", "dah");
+    s += '<text class="dlbl" x="16" y="' + (top + 24) + '">' + d.input + '</text>';
+
+    d.steps.forEach(function (item, i) {
+      var x = start + i * step;
+      s += box(x, top, item);
+      if (i < n - 1) s += line(x + 206, top + 40, x + step - 8, top + 40, "flow", "dah");
+    });
+
+    if (d.branch) {
+      var by = top + 200;
+      var cx = lastX + 100;
+      s += box(lastX, by, d.branch.yes);
+      s += line(cx, top + 86, cx, by - 8, "yes-line", "dah-yes");
+      s += '<text class="lbl-yes" x="' + (cx + 12) + '" y="' + (top + 146) + '">' + d.branch.yesLabel + '</text>';
+      var noX = lastX - step;
+      s += box(noX, by, d.branch.no);
+      s += line(lastX + 30, top + 86, noX + 170, by - 8, "no-line", "dah-no");
+      s += '<text class="lbl-no" x="' + (lastX - 48) + '" y="' + (top + 146) + '" text-anchor="end">' + d.branch.noLabel + '</text>';
+    } else {
+      s += line(lastX + 206, top + 40, width - 20, top + 40, "flow", "dah");
+      s += '<text class="dlbl" x="' + (width - 16) + '" y="' + (top + 24) + '" text-anchor="end">' + d.output + '</text>';
+    }
+    return s + '</svg>';
+  }
+
+  var dialog = document.getElementById("detail");
+  var lastFocus = null;
+  function openDetail(id) {
+    var d = details[id];
+    if (!d) return;
+    var node = document.getElementById(id);
+    document.getElementById("detail-title").textContent = node.querySelector(".th").textContent;
+    document.getElementById("detail-sub").textContent = "Inner flow: " + d.sub;
+    document.getElementById("detail-svg").innerHTML = buildDetail(d);
+    document.getElementById("detail-note").textContent = d.note;
+    lastFocus = node;
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
+  }
+  document.getElementById("detail-close").addEventListener("click", function () { dialog.close(); });
+  dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", function () { if (lastFocus) lastFocus.focus(); });
+
+  Object.keys(details).forEach(function (id) {
+    var node = document.getElementById(id);
+    if (!node) return;
+    var name = node.querySelector(".th").textContent;
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("role", "button");
+    node.setAttribute("aria-label", "Open inner flow: " + name);
+    node.addEventListener("click", function () { openDetail(id); });
+    node.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(id); }
+    });
+  });
+
+  prevBtn.addEventListener("click", function () { if (current > 0) { current--; render(); } });
+  nextBtn.addEventListener("click", function () { if (current < steps.length - 1) { current++; render(); } });
+  document.addEventListener("keydown", function (e) {
+    if (dialog.open || (e.target.closest && e.target.closest("input, textarea"))) return;
+    if (e.key === "ArrowRight" && current < steps.length - 1) { current++; render(); }
+    if (e.key === "ArrowLeft" && current > 0) { current--; render(); }
+  });
+  render();
+</script>
+</body>
+</html>

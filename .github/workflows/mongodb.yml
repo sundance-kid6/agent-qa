@@ -1,0 +1,48 @@
+name: MongoDB storage checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  mongodb:
+    name: MongoDB workflows, migration, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: mongodb://127.0.0.1:27017/agent_qa_mongo_test?replicaSet=agentQaCi
+      SOURCE_DATABASE_URL: file:/tmp/agent-qa-copy-source-test.db
+      MONGODB_DATABASE_URL: mongodb://127.0.0.1:27017/agent_qa_copy_test?replicaSet=agentQaCi
+      SHOPIFY_API_KEY: ci-placeholder-not-a-real-key
+      SHOPIFY_API_SECRET: ci-placeholder-not-a-real-secret
+      SHOPIFY_APP_URL: http://localhost:3000
+      SCOPES: read_products
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Start isolated MongoDB replica set
+        run: |
+          docker run -d --name agent-qa-mongo -p 127.0.0.1:27017:27017 mongo:8.0.1 --replSet agentQaCi --bind_ip_all
+          for attempt in $(seq 1 30); do
+            if docker exec agent-qa-mongo mongosh --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec agent-qa-mongo mongosh --quiet --eval 'rs.initiate({_id:"agentQaCi",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 30); do
+            if docker exec agent-qa-mongo mongosh --quiet --eval 'if (!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec agent-qa-mongo mongosh --quiet --eval 'if (!db.hello().isWritablePrimary) quit(1)'
+      - run: npm ci
+      - run: npm run db:validate:mongo
+      - run: npm run db:generate:mongo
+      - run: npm run db:push:mongo
+      - run: npm run db:mongo:prepare-copy -- --source=sqlite
+      - run: npm run test:mongo
+      - run: npm run typecheck
+      - run: npm run build
+      - run: NODE_ENV=test node scripts/check-action-origin.mjs

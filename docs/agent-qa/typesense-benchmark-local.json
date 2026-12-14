@@ -1,0 +1,10 @@
+{
+  "environment": "Isolated localhost Typesense 30.2; synthetic data; no Shopify or AI latency",
+  "products": 10000,
+  "indexRecords": 20000,
+  "queries": 100,
+  "ingestionMs": 1488,
+  "retrievalP50Ms": 1.46,
+  "retrievalP95Ms": 2.2,
+  "allExactProductMatches": true
+}

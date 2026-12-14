@@ -1,0 +1,16 @@
+{
+  "environment": "Local MongoDB replica set; synthetic sources; no AI or network latency included",
+  "indexScan": true,
+  "indexDocumentsExamined": 6,
+  "documents": 100,
+  "pages": 500,
+  "products": 10000,
+  "terms": 54800,
+  "ingestionMs": 4525,
+  "queries": 100,
+  "retrievalP50Ms": 3.98,
+  "retrievalP95Ms": 11.9,
+  "maxSourceCharacters": 10727,
+  "libraryMs": 25.44,
+  "loadedConversationSources": 1
+}

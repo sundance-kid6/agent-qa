@@ -1,0 +1,20 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { performance } from 'node:perf_hooks';
+import Papa from 'papaparse';
+import { analyzeCatalog, readSource } from '../app/services/intake-prototype.server';
+import { validationRows } from '../app/services/validation-report';
+// Downloaded sources are local research inputs, not bundled third-party files.
+const output='outputs/merchant-validation-2026-11-04/';
+const models=['MBF8001GR','MBF8002GR','MBF8003GR','MBF15FSGR','M3R24-1-N'];
+const catalog=Papa.unparse(models.map((model,i)=>({Handle:`research-${i+1}`,Title:`Public-source sample ${model}`,'Variant SKU':`TEST-${i+1}`})));
+const mapping=Papa.unparse(models.map((model,i)=>({'Variant SKU':`TEST-${i+1}`,Model:model,'Source File':i<4?'atosa-source.pdf':'turbo-air-source.pdf'})));
+const start=performance.now();
+const pages=[...await readSource('atosa-source.pdf',new Uint8Array(await readFile('outputs/catalog-prototype-2026-11-04/atosa-source.pdf'))),...await readSource('turbo-air-source.pdf',new Uint8Array(await readFile(output+'turbo-air-source.pdf')))];
+const findings=analyzeCatalog(catalog,mapping,pages);
+const elapsedMs=Math.round(performance.now()-start);
+await mkdir(output,{recursive:true});
+await writeFile(output+'five-product-catalog.csv',catalog);
+await writeFile(output+'five-product-source-map.csv',mapping);
+await writeFile(output+'five-product-results.json',JSON.stringify({scope:'Public manufacturer files and test SKUs, not merchant validation or competitor benchmark',elapsedMs,models:5,fields:findings.length,findings},null,2));
+await writeFile(output+'five-product-validation.csv',Papa.unparse(validationRows(findings,{}),{escapeFormulae:true}));
+console.log(JSON.stringify({models:5,fields:findings.length,supported:findings.filter(f=>f.status==='supported').length,conflict:findings.filter(f=>f.status==='conflict').length,missing:findings.filter(f=>f.status==='missing').length,elapsedMs,turboAir:findings.filter(f=>f.model==='M3R24-1-N').map(f=>({field:f.field,status:f.status,value:f.value}))},null,2));

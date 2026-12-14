@@ -1,0 +1,95 @@
+{
+  "name": "agent-qa",
+  "version": "0.1.0",
+  "description": "Agent QA \u2014 Synthetic Buyer QA & Policy Truth Engine for Agentic Commerce",
+  "type": "module",
+  "scripts": {
+    "audit": "tsx archive/engine/cli/audit.ts",
+    "test:schema": "node --import tsx archive/shared/schema/test.ts",
+    "test:scoring": "node --import tsx archive/shared/scoring/test.ts",
+    "prisma:studio": "prisma studio --schema app/db/schema.prisma",
+    "typecheck": "npm run typecheck:engine && npm run typecheck:app",
+    "dev": "shopify app dev",
+    "build": "react-router build",
+    "start": "react-router-serve ./build/server/index.js",
+    "shopify": "shopify",
+    "db:generate": "prisma generate --schema app/db/schema.prisma",
+    "db:validate": "prisma validate --schema app/db/schema.prisma",
+    "db:push:dev": "prisma db push --schema app/db/schema.prisma",
+    "typecheck:engine": "tsc --noEmit",
+    "typecheck:app": "react-router typegen && tsc --noEmit -p tsconfig.app.json",
+    "test:app": "node --import tsx --test tests/*.test.ts",
+    "test": "npm run test:app",
+    "demo:catalog": "node --import tsx archive/prototype/scripts/demo-catalog.ts",
+    "qa:reference": "node --import tsx scripts/evaluate-qa-reference.ts",
+    "qa:evaluate-reviewed": "node --import tsx scripts/evaluate-qa-reviewed.ts",
+    "db:generate:production": "prisma generate --schema app/db/postgres/schema.prisma",
+    "db:migrate:production": "prisma migrate deploy --schema app/db/postgres/schema.prisma",
+    "db:validate:mongo": "prisma validate --schema app/db/mongodb/schema.prisma",
+    "db:generate:mongo": "prisma generate --schema app/db/mongodb/schema.prisma",
+    "db:push:mongo": "prisma db push --schema app/db/mongodb/schema.prisma",
+    "db:mongo:prepare-copy": "node scripts/prepare-mongo-copy-clients.mjs",
+    "db:mongo:copy": "node scripts/copy-to-mongodb.mjs",
+    "test:mongo": "node --import tsx --test tests/mongodb-storage.integration.mts",
+    "test:typesense": "node --import tsx --test --test-concurrency=1 tests/typesense*.integration.mts",
+    "search:purge": "node --import tsx scripts/purge-typesense.ts",
+    "search:benchmark": "node --import tsx scripts/benchmark-typesense.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^2.32.0",
+    "@prisma/client": "^6.19.0",
+    "@react-router/node": "7.18.7",
+    "@react-router/serve": "7.18.7",
+    "@shopify/app-bridge-react": "^4.2.4",
+    "@shopify/shopify-app-react-router": "^3.0.1",
+    "@shopify/shopify-app-session-storage-prisma": "^11.0.0",
+    "commander": "^12.1.0",
+    "dotenv": "^16.4.5",
+    "isbot": "^5.1.31",
+    "papaparse": "^5.4.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router": "7.18.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@shopify/app-bridge-types": "^0.7.3",
+    "@shopify/cli": "^5.0.0",
+    "@shopify/polaris-types": "1.0.1",
+    "@types/node": "^25.5.2",
+    "@types/papaparse": "^5.3.15",
+    "@types/react": "^18.3.25",
+    "@types/react-dom": "^18.3.7",
+    "prisma": "^6.19.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "@react-router/dev": "7.18.7",
+    "vite-tsconfig-paths": "^6.0.4"
+  },
+  "keywords": [
+    "shopify",
+    "geo",
+    "aeo",
+    "b2b",
+    "compliance",
+    "restaurant-equipment",
+    "ppe"
+  ],
+  "author": "shopify-ai team",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "prisma": {
+    "schema": "app/db/schema.prisma"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
+    }
+  }
+}

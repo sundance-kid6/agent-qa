@@ -1,0 +1,291 @@
+{
+  "status": "requires_source_and_human_review",
+  "productCount": 10,
+  "questionCount": 20,
+  "issues": [
+    {
+      "questionId": "Q02",
+      "sku": "SKU-002",
+      "field": "specs.door_count",
+      "kind": "missing_expected_fact",
+      "message": "The expected product lacks the structured fact required by this question."
+    },
+    {
+      "questionId": "Q02",
+      "field": "specs.amperage",
+      "kind": "boundary_wording_review",
+      "message": "Strict under/over wording is paired with an inclusive predicate. Confirm the intended boundary."
+    },
+    {
+      "questionId": "Q03",
+      "sku": "SKU-003",
+      "field": "specs.door_count",
+      "kind": "missing_expected_fact",
+      "message": "The expected product lacks the structured fact required by this question."
+    },
+    {
+      "questionId": "Q04",
+      "field": "specs.voltage",
+      "kind": "voltage_requirement_widened",
+      "message": "An explicit voltage query is paired with a range. Electrical compatibility must not be inferred from that range."
+    },
+    {
+      "questionId": "Q07",
+      "field": "specs.total_btu",
+      "kind": "boundary_wording_review",
+      "message": "Strict under/over wording is paired with an inclusive predicate. Confirm the intended boundary."
+    },
+    {
+      "questionId": "Q08",
+      "sku": "SKU-005",
+      "field": "specs.width_in",
+      "kind": "expected_match_contradicts_criterion",
+      "message": "The expected product fails a predicate in the supplied fixture."
+    },
+    {
+      "questionId": "Q10",
+      "field": "specs.total_btu",
+      "kind": "boundary_wording_review",
+      "message": "Strict under/over wording is paired with an inclusive predicate. Confirm the intended boundary."
+    },
+    {
+      "questionId": "Q12",
+      "sku": "SKU-001",
+      "field": "specs.door_count",
+      "kind": "missing_expected_fact",
+      "message": "The expected product lacks the structured fact required by this question."
+    },
+    {
+      "questionId": "Q12",
+      "field": "specs.width_in",
+      "kind": "boundary_wording_review",
+      "message": "Strict under/over wording is paired with an inclusive predicate. Confirm the intended boundary."
+    },
+    {
+      "questionId": "Q13",
+      "field": "specs.width_in",
+      "kind": "boundary_wording_review",
+      "message": "Strict under/over wording is paired with an inclusive predicate. Confirm the intended boundary."
+    },
+    {
+      "questionId": "Q14",
+      "sku": "SKU-003",
+      "field": "specs.door_count",
+      "kind": "missing_expected_fact",
+      "message": "The expected product lacks the structured fact required by this question."
+    },
+    {
+      "questionId": "Q15",
+      "field": "specs.width_in",
+      "kind": "boundary_wording_review",
+      "message": "Strict under/over wording is paired with an inclusive predicate. Confirm the intended boundary."
+    },
+    {
+      "questionId": "Q15",
+      "field": "specs.depth_in",
+      "kind": "boundary_wording_review",
+      "message": "Strict under/over wording is paired with an inclusive predicate. Confirm the intended boundary."
+    },
+    {
+      "questionId": "Q16",
+      "field": "specs.height_in",
+      "kind": "boundary_wording_review",
+      "message": "Strict under/over wording is paired with an inclusive predicate. Confirm the intended boundary."
+    }
+  ],
+  "rows": [
+    {
+      "questionId": "Q01",
+      "proposedExpected": [
+        "SKU-001",
+        "SKU-003"
+      ],
+      "knownPredicateMatches": [
+        "SKU-001",
+        "SKU-003"
+      ],
+      "issueCount": 0
+    },
+    {
+      "questionId": "Q02",
+      "proposedExpected": [
+        "SKU-002"
+      ],
+      "knownPredicateMatches": [],
+      "issueCount": 2
+    },
+    {
+      "questionId": "Q03",
+      "proposedExpected": [
+        "SKU-003"
+      ],
+      "knownPredicateMatches": [],
+      "issueCount": 1
+    },
+    {
+      "questionId": "Q04",
+      "proposedExpected": [
+        "SKU-008"
+      ],
+      "knownPredicateMatches": [
+        "SKU-008"
+      ],
+      "issueCount": 1
+    },
+    {
+      "questionId": "Q05",
+      "proposedExpected": [
+        "SKU-009"
+      ],
+      "knownPredicateMatches": [
+        "SKU-009"
+      ],
+      "issueCount": 0
+    },
+    {
+      "questionId": "Q06",
+      "proposedExpected": [
+        "SKU-010"
+      ],
+      "knownPredicateMatches": [
+        "SKU-010"
+      ],
+      "issueCount": 0
+    },
+    {
+      "questionId": "Q07",
+      "proposedExpected": [
+        "SKU-004"
+      ],
+      "knownPredicateMatches": [
+        "SKU-004"
+      ],
+      "issueCount": 1
+    },
+    {
+      "questionId": "Q08",
+      "proposedExpected": [
+        "SKU-005"
+      ],
+      "knownPredicateMatches": [],
+      "issueCount": 1
+    },
+    {
+      "questionId": "Q09",
+      "proposedExpected": [
+        "SKU-004"
+      ],
+      "knownPredicateMatches": [
+        "SKU-004"
+      ],
+      "issueCount": 0
+    },
+    {
+      "questionId": "Q10",
+      "proposedExpected": [
+        "SKU-005"
+      ],
+      "knownPredicateMatches": [
+        "SKU-005"
+      ],
+      "issueCount": 1
+    },
+    {
+      "questionId": "Q11",
+      "proposedExpected": [
+        "SKU-005"
+      ],
+      "knownPredicateMatches": [
+        "SKU-005"
+      ],
+      "issueCount": 0
+    },
+    {
+      "questionId": "Q12",
+      "proposedExpected": [
+        "SKU-001"
+      ],
+      "knownPredicateMatches": [],
+      "issueCount": 2
+    },
+    {
+      "questionId": "Q13",
+      "proposedExpected": [
+        "SKU-002"
+      ],
+      "knownPredicateMatches": [
+        "SKU-002"
+      ],
+      "issueCount": 1
+    },
+    {
+      "questionId": "Q14",
+      "proposedExpected": [
+        "SKU-003"
+      ],
+      "knownPredicateMatches": [],
+      "issueCount": 1
+    },
+    {
+      "questionId": "Q15",
+      "proposedExpected": [
+        "SKU-006"
+      ],
+      "knownPredicateMatches": [
+        "SKU-006"
+      ],
+      "issueCount": 2
+    },
+    {
+      "questionId": "Q16",
+      "proposedExpected": [
+        "SKU-009"
+      ],
+      "knownPredicateMatches": [
+        "SKU-009"
+      ],
+      "issueCount": 1
+    },
+    {
+      "questionId": "Q17",
+      "proposedExpected": [
+        "SKU-006"
+      ],
+      "knownPredicateMatches": [
+        "SKU-006"
+      ],
+      "issueCount": 0
+    },
+    {
+      "questionId": "Q18",
+      "proposedExpected": [
+        "SKU-007"
+      ],
+      "knownPredicateMatches": [
+        "SKU-007"
+      ],
+      "issueCount": 0
+    },
+    {
+      "questionId": "Q19",
+      "proposedExpected": [
+        "SKU-008"
+      ],
+      "knownPredicateMatches": [
+        "SKU-008"
+      ],
+      "issueCount": 0
+    },
+    {
+      "questionId": "Q20",
+      "proposedExpected": [
+        "SKU-010"
+      ],
+      "knownPredicateMatches": [
+        "SKU-010"
+      ],
+      "issueCount": 0
+    }
+  ],
+  "accuracy": null
+}

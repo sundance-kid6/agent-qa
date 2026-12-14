@@ -1,0 +1,356 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model ProductSnapshot {
+  id                   String    @id @default(uuid())
+  productId            String // Shopify Product GID: gid://shopify/Product/123456
+  shop                 String
+  originalTitle        String
+  originalBodyHtml     String
+  originalMetafields   String // JSON string for SQLite compatibility
+  enrichedTitle        String
+  enrichedMetafields   String // JSON string for SQLite compatibility
+  readinessScoreBefore Int
+  readinessScoreAfter  Int
+  status               String    @default("PENDING") // PENDING, APPLIED, REVERTED
+  appliedAt            DateTime?
+  revertedAt           DateTime?
+  createdAt            DateTime  @default(now())
+
+  @@index([shop, productId])
+  @@index([status])
+}
+
+model BatchAudit {
+  id            String   @id @default(uuid())
+  shop          String
+  totalProducts Int
+  averageScore  Int
+  criticalGaps  Int
+  createdAt     DateTime @default(now())
+}
+
+model QASettings {
+  shop            String    @id
+  installed       Boolean   @default(true)
+  catalogChangedAt DateTime?
+  scheduleEnabled Boolean   @default(false)
+  intervalHours   Int       @default(24)
+  nextRunAt       DateTime?
+  activeRunId     String?
+  retentionDays   Int       @default(30)
+  country         String    @default("US")
+  language        String    @default("en")
+  alertsEnabled   Boolean   @default(true)
+  updatedAt       DateTime  @updatedAt
+  refundPolicyDraft RefundPolicyDraft?
+}
+
+model QARun {
+  id            String     @id @default(uuid())
+  shop          String
+  trigger       String     @default("manual")
+  status        String     @default("queued")
+  createdAt     DateTime   @default(now())
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  leaseToken    String?
+  leaseUntil    DateTime?
+  truthJson     String?
+  finalTruthJson String?
+  requestJson   String?
+  parentRunId   String?
+  notBefore     DateTime?
+  retryCount    Int        @default(0)
+  discoveryJson String?
+  summaryJson   String?
+  error         String?
+  results       QAResult[]
+  coverageResults QACatalogCoverageResult[]
+
+  @@index([shop, createdAt])
+  @@index([status, createdAt])
+}
+
+model QAResult {
+  id              String    @id @default(uuid())
+  runId           String
+  run             QARun     @relation(fields: [runId], references: [id], onDelete: Cascade)
+  questionId      String
+  question        String
+  answer          String?
+  transport       String
+  verdict         String
+  explanation     String
+  evidenceJson    String
+  rawJson         String
+  elapsedMs       Int
+  reviewedVerdict String?
+  reviewNote      String?
+  reviewedAt      DateTime?
+
+  @@unique([runId, questionId])
+}
+
+model QAAlert {
+  id          String    @id @default(uuid())
+  shop        String
+  runId       String
+  kind        String
+  message     String
+  fingerprint String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([shop, fingerprint])
+  @@index([shop, createdAt])
+}
+
+model CatalogReviewRun {
+  id             String            @id @default(uuid())
+  shop           String
+  schemaVersion  String            @default("catalog-review-v1")
+  sourcesJson    String
+  unresolvedJson String
+  budgetJson     String
+  moreProducts   Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  proposals      CatalogProposal[]
+
+  @@index([shop, createdAt])
+}
+
+model CatalogProposal {
+  id           String               @id @default(uuid())
+  runId        String
+  run          CatalogReviewRun     @relation(fields: [runId], references: [id], onDelete: Cascade)
+  proposalJson String
+  targetKey    String
+  status       String               @default("pending")
+  revision     Int                  @default(0)
+  updatedAt    DateTime             @updatedAt
+  events       CatalogReviewEvent[]
+
+  @@unique([runId, targetKey])
+  @@index([runId, status])
+}
+
+model CatalogReviewEvent {
+  id         String          @id @default(uuid())
+  proposalId String
+  proposal   CatalogProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  action     String
+  beforeJson String
+  afterJson  String
+  createdAt  DateTime        @default(now())
+
+  @@index([proposalId, createdAt])
+}
+
+
+model RefundPolicyDraft {
+  shop          String     @id
+  settings      QASettings @relation(fields: [shop], references: [shop], onDelete: Cascade)
+  revision      String     @default(uuid())
+  sourceHash    String
+  proposedText  String
+  originalBody  String?
+  approvedAt    DateTime?
+  updatedAt     DateTime   @updatedAt
+}
+
+// Private source documents and their independent testing conversations.
+model QADocument {
+  id              String @id @default(uuid())
+  shop            String
+  fileName        String
+  mimeType        String
+  bytes           Bytes
+  sha256          String
+  status          String @default("queued")
+  extractionJson  String?
+  sourceReviewedAt DateTime?
+  revision        Int @default(0)
+  errorCode       String?
+  leaseToken      String?
+  leaseUntil      DateTime?
+  attempts        Int @default(0)
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+  questions       QADocumentQuestion[]
+  librarySources  QALibrarySource[]
+  pages           QADocumentPage[]
+  products        QADocumentProduct[]
+  facts           QADocumentFact[]
+  terms           QADocumentTerm[]
+
+  @@index([shop, createdAt])
+  @@index([status, createdAt])
+  @@index([expiresAt])
+}
+
+model QADocumentQuestion {
+  id              String @id @default(uuid())
+  shop            String
+  documentId      String
+  document        QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  question        String
+  sku             String
+  parentId        String?
+  sourceRevision  Int
+  status          String @default("queued")
+  resultJson      String?
+  reviewedVerdict String?
+  reviewedAt      DateTime?
+  leaseToken      String?
+  leaseUntil      DateTime?
+  createdAt       DateTime @default(now())
+  finishedAt      DateTime?
+
+  @@index([shop, createdAt])
+  @@index([documentId, createdAt])
+  @@index([status, createdAt])
+}
+
+model QADocumentUsage {
+  id        String @id
+  shop      String
+  day       String
+  uploads   Int @default(0)
+  questions Int @default(0)
+
+  @@index([shop, day])
+}
+
+// Derived records; original extraction snapshots remain available for audit history.
+model QADocumentPage {
+  id String @id
+  shop String
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision Int
+  page Int
+  text String
+  readable Boolean
+  @@unique([documentId, revision, page])
+  @@index([shop, documentId, revision])
+}
+
+// Derived records; original extraction snapshots remain available for audit history.
+model QADocumentProduct {
+  id String @id
+  shop String
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision Int
+  sku String
+  page Int
+  quote String
+  @@index([shop, documentId, revision, sku])
+  @@index([shop, documentId, revision])
+}
+
+// Derived records; original extraction snapshots remain available for audit history.
+model QADocumentFact {
+  id String @id
+  shop String
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision Int
+  sku String
+  field String
+  value String
+  unit String
+  page Int
+  quote String
+  @@index([shop, documentId, revision, page])
+  @@index([shop, documentId, revision])
+}
+
+// Derived records; original extraction snapshots remain available for audit history.
+model QADocumentTerm {
+  id String @id
+  shop String
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision Int
+  term String
+  page Int
+  @@index([shop, documentId, revision, term])
+  @@index([shop, documentId, revision])
+  @@index([shop, term, documentId, revision])
+}
+
+model QACatalogCoverageResult {
+  id String @id @default(uuid())
+  shop String
+  runId String
+  run QARun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  productId String
+  title String
+  categoryId String?
+  categoryPath String?
+  categorySearch String?
+  variants Int
+  coveragePercent Int
+  checksJson String
+  issuesJson String
+  @@unique([runId, productId])
+  @@index([shop, runId, productId])
+  @@index([shop, runId, categorySearch])
+}
+
+model QALibraryQuestion {
+  id String @id @default(uuid())
+  shop String
+  question String
+  parentId String?
+  status String @default("queued")
+  resultJson String?
+  leaseToken String?
+  leaseUntil DateTime?
+  createdAt DateTime @default(now())
+  finishedAt DateTime?
+  expiresAt DateTime
+  sources QALibrarySource[]
+  @@index([shop, createdAt])
+  @@index([shop, status, createdAt])
+  @@index([expiresAt])
+}
+model QALibrarySource {
+  id String @id @default(uuid())
+  shop String
+  questionId String
+  question QALibraryQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  documentId String
+  document QADocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision Int
+  @@unique([questionId, documentId])
+  @@index([shop, documentId])
+}
